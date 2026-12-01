@@ -10,6 +10,9 @@ import {WebSocketServer} from "ws";
 import {GATED, newFloor, act as fuseAct} from "../shared/fuses.js";
 import {SWITCH_FLOORS, newSwitches, flip as flipSwitch} from "../shared/switches.js";
 import {POWER_SOURCES, newPower, throwPower} from "../shared/power.js";
+import {createMemoryStore} from "./store/memory.js";
+import {createSessions} from "./auth/session.js";
+import {createDiscord, SignInError} from "./auth/discord.js";
 import {ALARM_MS, newRun, exitPlayer, done as runDone, finish, results as runResults, score, runRecord} from "../shared/finish.js";
 import {LOOT_FLOORS, newLoot, takeLocker, takePack, takeBeacon, putBack} from "../shared/loot.js";
 import {KEYPAD_FLOORS, newKeypad, view as keypadView, find as keypadFind, tryCode} from "../shared/keypad.js";
@@ -19,7 +22,7 @@ import {Floor} from "./floorsim.js";
 import * as PS from "./playerstate.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SERVE = new Set(["index.html", "world", "monsters", "characters", "shared", "models", "audio", "games"]);            // nothing else in the repo is public
+const SERVE = new Set(["index.html", "privacy.html", "terms.html", "world", "monsters", "characters", "shared", "models", "audio", "games"]);            // nothing else in the repo is public
 const TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json", ".glb": "model/gltf-binary", ".jpg": "image/jpeg", ".js": "text/javascript", ".ogg": "audio/ogg", ".m4a": "audio/mp4"};
 const RATE_BURST = 240, RATE_PER_S = 90, RATE_KICK = 600;                                   // messages: a burst of 240, 90 a second after (the game sends about 25 a second)
 const NUM_CHARS = 5, DEFAULT_MODE = "original", MAX_PLAYERS = REGISTRY.maxPlayers(DEFAULT_MODE), COLORS = ["#e0a040", "#4fc3f7", "#9ccc65", "#f06292", "#ba68c8", "#ffd54f", "#4db6ac", "#ff8a65", "#7986cb", "#90a4ae"];
@@ -28,7 +31,107 @@ if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MA
 const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
-export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line)} = {}) {
+export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret, discord: discordCfg = null, leaderboardPage = 20} = {}) {
+  // accounts (docs/BACKEND.md): the page gets a session cookie, and a join that carries it has an account in the store. What the server itself sees that account
+  // earn is kept there. With no secret given the cookies are good until this process ends, which is all the in-memory store lasts anyway.
+  const sessions = createSessions(sessionSecret ? {secret: sessionSecret} : {});
+  // "Continue with Discord" is there only when the server was given the application's id, secret and redirect address (and so a session secret)
+  const discord = discordCfg ? createDiscord({...discordCfg, secret: sessionSecret}) : null;
+  // a budget per address, refilled over a minute: one for the sign-in routes, one for the leaderboard
+  const budget = perMin => { const hits = new Map(); return req => {
+    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?", now = Date.now(), h = hits.get(ip) || {n: perMin, t: now};
+    h.n = Math.min(perMin, h.n + (now - h.t) / 60000 * perMin); h.t = now; hits.set(ip, h);
+    if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 120000) hits.delete(k);
+    if (h.n < 1) return false; h.n--; return true;
+  }; };
+  const authAllowed = budget(20), boardAllowed = budget(60);
+  const isSecure = req => req.headers["x-forwarded-proto"] === "https";
+  const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };          // a request another site's page made is refused
+  const json = (res, code, body, headers = {}) => { res.writeHead(code, {"content-type": "application/json", "cache-control": "no-store", ...headers}); res.end(JSON.stringify(body)); };
+  const redirect = (res, to, cookies = []) => { res.writeHead(302, {location: to, "cache-control": "no-store", ...(cookies.length ? {"set-cookie": cookies} : {})}); res.end(); };
+  // the account routes: who am I, sign in with Discord (start and the way back), sign out. Returns true when the request was one of them.
+  const BOARD_SIZES = {solo: "solo", "2-4": "small", "5-10": "large"};
+  function accountRoute(req, res, url) {
+    const p = url.pathname; if (p !== "/me" && p !== "/leaderboard" && !p.startsWith("/auth/") && !p.startsWith("/account/")) return false;
+    const secure = isSecure(req), fail = (at, e) => log(JSON.stringify({event: "store_error", at, error: e.message}));
+    if (p === "/leaderboard") {          // read only: a board is built from what the server stored at the end of rounds, never from a request (RND-26)
+      if (req.method !== "GET") { json(res, 405, {error: "read_only"}, {allow: "GET"}); return true; }
+      if (!boardAllowed(req)) { json(res, 429, {error: "slow_down"}); return true; }
+      const q = url.searchParams, mode = q.get("mode"), size = q.get("players"), by = q.get("by"), page = q.get("page") === null ? 1 : Number(q.get("page"));
+      if (!mode || !Object.hasOwn(modes, mode) || !Object.hasOwn(BOARD_SIZES, size || "") || (by !== "time" && by !== "score") || !Number.isInteger(page) || page < 1 || page > 100000) { json(res, 400, {error: "bad_query"}); return true; }
+      (async () => {
+        const key = sessions.read(req.headers.cookie), accountId = key ? await store.peekSession(key) : null;
+        const b = await store.leaderboard({mode, bucket: BOARD_SIZES[size], by, limit: leaderboardPage, offset: (page - 1) * leaderboardPage, accountId});
+        const row = r => r && {rank: r.rank, name: r.name, ms: r.ms, score: r.score, deaths: r.deaths, revives: r.revives, players: r.players, date: new Date(r.endedAt).toISOString().slice(0, 10), me: r.me};
+        json(res, 200, {mode, players: size, by, page, pages: Math.max(1, Math.ceil(b.total / leaderboardPage)), total: b.total, rows: b.rows.map(row), me: row(b.me)});
+      })().catch(e => { fail("leaderboard", e); json(res, 503, {error: "unavailable"}); });
+      return true;
+    }
+    if (p === "/me" && req.method === "GET") {
+      (async () => {
+        const key = sessions.read(req.headers.cookie), id = key ? await store.peekSession(key) : null, a = id ? await store.getAccount(id) : null;
+        json(res, 200, {account: !!a, linked: !!a && a.kind === "linked", adult: !!a && !!a.adultConfirmedAt, name: a && a.kind === "linked" ? a.displayName : null, flags: a ? await store.flagsOf(a.id) : [], discord: !!discord});
+      })().catch(e => { fail("me", e); json(res, 200, {account: false, linked: false, adult: false, name: null, flags: [], discord: !!discord}); });
+      return true;
+    }
+    if (!authAllowed(req)) { json(res, 429, {error: "slow_down"}); return true; }
+    if (p === "/auth/logout" && req.method === "POST") {
+      if (!sameOrigin(req)) { json(res, 403, {error: "origin"}); return true; }
+      const key = sessions.read(req.headers.cookie);
+      (key ? store.endSession(key) : Promise.resolve()).catch(e => fail("logout", e)).then(() => { res.writeHead(204, {"set-cookie": sessions.setCookie(sessions.issue().value, {secure}), "cache-control": "no-store"}); res.end(); });          // a new cookie: anonymous again
+      return true;
+    }
+    // ---- privacy (build step 5): the 18+ confirmation and "delete my account". Both only from the game's own page, and only for a session this server issued.
+    if (p === "/account/adult" || p === "/account/delete") {
+      if (req.method !== "POST") { json(res, 405, {error: "post_only"}, {allow: "POST"}); return true; }
+      if (!sameOrigin(req)) { json(res, 403, {error: "origin"}); return true; }
+      const key = sessions.read(req.headers.cookie); if (!key) { json(res, 401, {error: "no_session"}); return true; }
+      if (p === "/account/adult") {          // "I am 18 or older": stored with its time on the session's account (made now if this browser has not joined yet). It cannot verify an age.
+        store.sessionAccount(key, {ttlMs: sessions.ttlMs}).then(id => store.confirmAdult(id)).then(() => { res.writeHead(204, {"cache-control": "no-store"}); res.end(); }, e => { fail("adult", e); json(res, 503, {error: "unavailable"}); });
+        return true;
+      }
+      let body = ""; req.on("data", d => { body += d; if (body.length > 1024) req.destroy(); });
+      req.on("end", () => {
+        let said = null; try { said = JSON.parse(body).confirm; } catch {}
+        if (said !== "delete") return json(res, 400, {error: "confirm"});          // it has to be said in so many words: {"confirm": "delete"}
+        (async () => {
+          const id = await store.peekSession(key);
+          if (id) {
+            await store.deleteAccount(id);
+            for (const room of rooms.values()) { for (const pl of room.players.values()) if (pl.account === id) pl.account = null; for (const o of (room.out || new Map()).values()) if (o.account === id) o.account = null; }          // a round they are in goes on, tied to nobody
+            log(JSON.stringify({event: "account_deleted"}));          // that one was, not whose
+          }
+          res.writeHead(204, {"set-cookie": sessions.setCookie(sessions.issue().value, {secure}), "cache-control": "no-store"}); res.end();
+        })().catch(e => { fail("delete", e); json(res, 503, {error: "unavailable"}); });
+      });
+      return true;
+    }
+    if (!discord || req.method !== "GET") { res.writeHead(404); res.end("not found"); return true; }
+    if (p === "/auth/discord") {
+      let key = sessions.read(req.headers.cookie); const cookies = [];
+      if (!key) { const c = sessions.issue(); key = c.key; cookies.push(sessions.setCookie(c.value, {secure})); }
+      // an account that lasts is for adults: the 18+ confirmation comes first (the lobby asks for it), or it is back to the lobby
+      store.peekSession(key).then(id => id ? store.getAccount(id) : null).then(a => {
+        if (!a || !a.adultConfirmedAt) return redirect(res, "/?signin=adult", cookies);
+        const go = discord.start(key, {secure}); redirect(res, go.url, [...cookies, go.cookie]);
+      }, e => { fail("signin", e); redirect(res, "/?signin=failed", cookies); });
+      return true;
+    }
+    if (p === "/auth/discord/callback") {
+      const key = sessions.read(req.headers.cookie), clear = [discord.clearCookie({secure})];
+      discord.finish({query: url.searchParams, cookieHeader: req.headers.cookie, sessionKey: key})
+        .then(identity => store.signIn(key, identity, {ttlMs: sessions.ttlMs}))
+        .then(r => { log(JSON.stringify({event: "signin", provider: "discord", merged: r.merged, created: r.created})); redirect(res, "/", clear); },          // no ids and no names in the log
+              e => { if (e instanceof SignInError) log(JSON.stringify({event: "signin_failed", why: e.code})); else fail("signin", e); redirect(res, "/?signin=failed", clear); });
+      return true;
+    }
+    res.writeHead(404); res.end("not found"); return true;
+  }
+  const accountOf = async req => {
+    const key = sessions.read(req.headers.cookie); if (!key) return null;
+    try { const id = await store.sessionAccount(key, {ttlMs: sessions.ttlMs}); return {id, flags: await store.flagsOf(id)}; }
+    catch (e) { log(JSON.stringify({event: "store_error", at: "session", error: e.message})); return null; }          // the game goes on without the account
+  };
   const docs = new Map(), readJson = rel => JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
   const worldDoc = scene => { if (!docs.has(scene)) docs.set(scene, readJson(`world/${scene}.json`)); return docs.get(scene); };
   let monCfgCache = null; const monCfg = () => monCfgCache ||= readJson("world/monsters.json");
@@ -41,12 +144,15 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
       const list = [...rooms.values()].filter(r => (mode === null || r.mode === mode) && r.players.size < r.max).map(r => ({mode: r.mode, code: r.code, players: r.players.size, max: r.max, state: r.phase}));
       res.writeHead(200, {"content-type": "application/json", "cache-control": "no-store"}); return res.end(JSON.stringify({rooms: list}));
     }
+    if (accountRoute(req, res, url)) return;
     if (url.pathname === "/health") { res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({ok: true, rooms: rooms.size})); }
     let rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    if (rel === "privacy" || rel === "terms") rel += ".html";
     const file = path.resolve(root, rel);
     if (!file.startsWith(root + path.sep) || !SERVE.has(rel.split("/")[0])) { res.writeHead(404); return res.end("not found"); }
     fs.readFile(file, (err, buf) => {
       if (err) { res.writeHead(404); return res.end("not found"); }
+      if (rel === "index.html" && !sessions.read(req.headers.cookie)) res.setHeader("set-cookie", sessions.setCookie(sessions.issue().value, {secure: req.headers["x-forwarded-proto"] === "https"}));          // the page comes with a session; its account is made at the first join
       res.writeHead(200, {"content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": /\.(ogg|m4a)$/.test(file) ? "public, max-age=86400" : "no-cache"});
       res.end(buf);
     });
@@ -132,6 +238,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     // one JSON line per finished round, with no player names; nothing is stored
     log(JSON.stringify({event: "run", ...runRecord({roomCode: room.code, mode: room.mode, startedAt: room.run.startedAt, endedAt: Date.now(), floors: room.floorList(),
       players: room.final.map(r => ({char: r.char, place: r.place, ms: r.ms, downs: r.downs, deaths: r.deaths, revives: r.revives, shots: r.shots}))})}));
+    // and the record itself goes to the store, built here from what the server measured: who (by account, when they have one), their place, time and score
+    store.saveRun({roomCode: room.code, mode: room.mode, startedAt: room.run.startedAt, endedAt: Date.now(), floors: room.floorList(),
+      players: room.final.map(r => ({accountId: (room.out.get(r.id) || {}).account || null, name: r.name, char: r.char ?? 0, place: r.place, ms: Math.round(r.ms), downs: r.downs, deaths: r.deaths, revives: r.revives, shots: r.shots, score: r.score}))})
+      .catch(e => log(JSON.stringify({event: "store_error", at: "run", error: e.message})));          // (no line on success: the round's one log line is the one above)
   }
   // ---- presence in page scenes (session 17). A scene the manifest marks `presence` (the parking lot, the street) is a place a room's players can be together. The
   // server runs nothing there: it knows who is in it and relays their position snapshots to the others of the room in the same scene. Each player's City clock, needs,
@@ -140,7 +250,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
   // `original_complete`, which it also knows for itself once the player has finished a round in this room.
   const PRESENCE = registry.presence, GAME_PLACES = registry.gamePlaces, FLAG_NAMES = new Set(registry.manifest.flags), PRESENCE_REACH = 2000;          // a presence scene can be long (Hallam Row runs 130 m); a position past this is not one
   function claimFlags(p, list) { p.claimed = new Set((Array.isArray(list) ? list : []).filter(f => FLAG_NAMES.has(f))); p.flags = new Set([...p.earned, ...p.claimed]); }
-  function earnFlag(p, flag) { if (!p) return; p.earned.add(flag); p.flags.add(flag); }
+  function earnFlag(p, flag) {          // only the server's own round code comes here: a client's claim is never stored (RND-26)
+    if (!p) return; p.earned.add(flag); p.flags.add(flag);
+    if (p.account) store.setFlag(p.account, flag).catch(e => log(JSON.stringify({event: "store_error", at: "flag", error: e.message})));
+  }
   // the presence scene a player asks to be in, or null (told why once, not with every snapshot)
   function presencePlace(room, p, wanted) {
     if (typeof wanted !== "string" || !(Object.hasOwn(PRESENCE, wanted) || Object.hasOwn(GAME_PLACES, wanted))) { p.noEntry = null; return null; }          // a game's room (`rdwe:teal`) is a place like the lot: relayed, not run (session 11)
@@ -167,10 +280,12 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     }
     broadcast(room, lobbyMsg(room));
   }
-  wss.on("connection", ws => {
+  wss.on("connection", (ws, req) => {
     let room = null, me = null;
+    let account = null; const signedIn = sessions.read(req.headers.cookie) ? accountOf(req).then(a => { account = a; }) : null;          // a join with no cookie waits for nothing
     let tokens = RATE_BURST, lastMsg = Date.now(), dropped = 0;                // a message budget per connection: a burst, then RATE_PER_S; a flood is dropped, and a flooder is disconnected
-    ws.on("message", raw => {
+    ws.on("message", async raw => {
+      if (signedIn) await signedIn;          // messages keep their order: they all wait on the one lookup
       const nowMs = Date.now(); tokens = Math.min(RATE_BURST, tokens + (nowMs - lastMsg) / 1000 * RATE_PER_S); lastMsg = nowMs;
       if (tokens < 1) { if (++dropped > RATE_KICK) ws.close(1008, "too many messages"); return; }
       tokens--; dropped = Math.max(0, dropped - 0.1);
@@ -192,9 +307,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         me = {id: ++room.seq, seq: room.seq, ws, scene: null, ready: false, ps: newPlayerPS(room), st: null, char, earned: new Set(), claimed: new Set(), flags: new Set(), noEntry: null, name: String(m.name || "Player").replace(/[^\w .-]/g, "").slice(0, 16) || "Player",
               color: COLORS.find(c => !used.has(c)) || COLORS[0]};
         me.unit = FIRST_UNIT + COLORS.indexOf(me.color);                              // your own room on the hotel's floor 3: one per colour, so ten for ten players, and freed with the colour
+        if (account) { me.account = account.id; for (const f of account.flags) if (FLAG_NAMES.has(f)) me.earned.add(f); }          // what the account holds, the server already knows
         claimFlags(me, m.flags);
         room.players.set(me.id, me);
-        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
+        send(me, {t: "welcome", now: Date.now(), id: me.id, flags: [...me.earned].sort(), unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
         broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char, unit: me.unit}, me.id);
         lobbyChanged(room);
         return;
@@ -321,7 +437,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         case "exit": {                                                // walked out of the store onto the parking lot
           if (me.scene !== "L4" || !room.power.on || !room.run) break;
           const r = exitPlayer(room.run, me.id, Date.now(), me.name);
-          if (r) { room.run = r.run; room.out.set(me.id, {...PS.statsOf(me.ps), char: me.char}); broadcast(room, {t: "exited", ...r.entry}); checkDone(room); }
+          if (r) { room.run = r.run; room.out.set(me.id, {...PS.statsOf(me.ps), char: me.char, account: me.account || null}); broadcast(room, {t: "exited", ...r.entry}); checkDone(room); }
           break;
         }
         case "switch": {                                              // flip one switch on the floor you are on
@@ -369,6 +485,13 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.argv[2] || process.env.PORT || 8080);
-  const s = await createServer({port});
+  // with DATABASE_URL the accounts live in PostgreSQL (pending migrations are applied first); without it they live in memory and end with the process
+  const url = process.env.DATABASE_URL, secret = process.env.SESSION_SECRET;
+  if (url && !secret) { console.error("DATABASE_URL is set but SESSION_SECRET is not: sessions would be lost at every restart. Set SESSION_SECRET (32 random bytes or more)."); process.exit(1); }
+  const store = url ? await (await import("./store/index.js")).openPgStore(url, {log: l => console.log(l)}) : undefined;
+  // Discord sign-in is on when all three are set (and the session secret): the application's id and secret, and the redirect address registered for it
+  const d = {clientId: process.env.DISCORD_CLIENT_ID, clientSecret: process.env.DISCORD_CLIENT_SECRET, redirectUri: process.env.DISCORD_REDIRECT_URI}, dSet = Object.values(d).filter(Boolean).length;
+  if (dSet && (dSet < 3 || !secret)) { console.error("Discord sign-in needs DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET: set all four or none."); process.exit(1); }
+  const s = await createServer({port, ...(store ? {store} : {}), ...(secret ? {sessionSecret: secret} : {}), ...(dSet ? {discord: d} : {})});
   console.log(`Look Over There: http://localhost:${s.port}/   (rooms: ?room=CODE)`);
 }

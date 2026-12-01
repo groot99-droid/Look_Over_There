@@ -13,7 +13,9 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json server/
 RUN cd server && npm ci --omit=dev
 COPY server/server.js server/floorsim.js server/playerstate.js server/
-COPY index.html ./
+COPY server/store server/store
+COPY server/auth server/auth
+COPY index.html privacy.html terms.html ./
 COPY world world
 COPY monsters monsters
 COPY characters characters
