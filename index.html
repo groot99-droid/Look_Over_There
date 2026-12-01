@@ -918,6 +918,7 @@ function randomSpawn(level) {
   const away = monsters.filter(m => m.level === level).map(m => [m.pos.x, m.pos.z]);
   const spots = pickSpots(level, 12, Math.random, away, 3), all = spots.length ? spots : pickSpots(level, 12, Math.random, [], 3);
   const s = all.find(q => standable(q[0], q[1])) || all[0];
+  if (!s) { const m = (S.markers || []).find(x => x.name === "Spawn"); return m ? [m.position[0], S.floor, m.position[2]] : [0, S.floor, 0]; }          // a scene beyond the monsters' grid (the street of jobs, #140): its own Spawn
   return [s[0], S.floor, s[1]];
 }
 
