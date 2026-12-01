@@ -176,7 +176,6 @@ export const FARWAY = {
      returnTo: {area: "dreamcore_forest", scene: "meadow", arrive: [0.0, 0.0, -57.5], face: [0.0, 1.0]}, note: "The house is much bigger inside."},
     plan("forest.shed>addon", {area: "dreamcore_forest", scene: "meadow", door: "shed"}, {area: "future_addon_shed"}, "gate", {note: "Leads to its own addon later. Also a puzzle."}),
     plan("overworld.treehouse>addon", {area: "overworld", scene: "tree_house", door: "addon"}, {area: "future_addon_treehouse"}, "gate", {note: "Leads to its own addon later. Also a puzzle."}),
-    plan("hotel.sub_pools>lot.B1", {area: "hotel", scene: "sub_pool_11", door: "under_b1"}, {area: "lot", scene: "B1"}, "pool_route", {note: "Separate pools connected underwater, a long way with many levels between."}),
     // slice 13: the street's MALL door and back. In by day (08:00 to 20:00); at 20:00 the doors lock until 06:00 with you inside; solo only.
     {id: "city.street>mall", status: "built", connector: "doors", soloOnly: true, from: {area: "city", scene: "street", door: "mall"}, to: {area: "mall", scene: "entrance", arrive: [0.0, 0.0, 10.4], face: [0.0, -1.0]},
      note: "The mall can lock you in."},
