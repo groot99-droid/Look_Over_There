@@ -4,7 +4,7 @@
 import {worldFromDoc, stepDoors, buildNav} from "../shared/world.js";
 import {MonsterSim, spawnPlan, resolveShot, swarmApart, stunNear} from "../shared/monsters.js";
 import {HIT_DMG, mayHit} from "../shared/health.js";
-import {hazardsOf, hazardAt, touches} from "../shared/hazards.js";
+import {hazardsOf, hazardAt, touches, hazardKills} from "../shared/hazards.js";
 import {LURE_S, reverse as reverseLure} from "../shared/beacon.js";
 import {STUN_S} from "../shared/cloak.js";
 import {ALARM_MS} from "../shared/finish.js";
@@ -145,7 +145,7 @@ export class Floor {
     const b = this.lures[best] = reverseLure(this.lures[best], this.t);
     this.io.toFloor({t: "reverse", scene: this.scene, from: p.id, x: b.x, z: b.z, secs: b.repelUntil - this.t}); return true;
   }
-  // the hazards (the owner, 2026-12-01): they always run; each touch is a monster hit, no more often than a monster's (HIT_GAP), and a monster they touch is dead
+  // the hazards (the owner, 2026-12-01): they always run; each touch is a monster hit, no more often than a monster's (HIT_GAP), and a monster they touch is dead (not one on patrol)
   stepHazards() {
     for (const h of this.hazards) {
       const st = hazardAt(h, this.t); if (!st.on) continue;
@@ -154,7 +154,7 @@ export class Floor {
         const f = this.flags(p); if (f.dead || f.imm || !touches(h, p.st, this.t, st) || !mayHit(this.hzHit.get(p.id), this.t)) continue;
         this.hzHit.set(p.id, this.t); this.onHit(p.id, HIT_DMG, null);
       }
-      for (const m of [...this.monsters]) if (touches(h, {x: m.pos.x, y: m.fy, z: m.pos.z}, this.t, st)) this.kill(m, 0);
+      for (const m of [...this.monsters]) if (hazardKills(m) && touches(h, {x: m.pos.x, y: m.fy, z: m.pos.z}, this.t, st)) this.kill(m, 0);
     }
   }
   alertNear(x, z, r = ALERT_R) { for (const m of this.monsters) if (Math.hypot(m.pos.x - x, m.pos.z - z) < r) m.alert(x, z); }

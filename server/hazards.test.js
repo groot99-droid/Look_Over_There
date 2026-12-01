@@ -37,7 +37,7 @@ test("the wave tells the chamber's clock (hz), so a page runs the hazards in ste
   a.ws.close(); b.ws.close(); await srv.close();
 });
 
-test("the lava hurts a player standing on it, a monster hit at a time, and leaves the one beyond its front alone; a monster on it dies", async () => {
+test("the lava hurts a player standing on it, a monster hit at a time, and leaves the one beyond its front alone; a monster that runs onto it dies, one on its rounds does not", async () => {
   const clk = clockOf(), srv = await createServer({countdownMs: 60, clock: clk.now}), {ps: [a, b], room} = await party(srv, "HZ2");
   at(a, START, 20, -1); await a.next(kind("wave")); at(b, START, 21, -1); await b.next(kind("wave"));
   const floor = room.floors[START], lava = floor.hazards[0], pa = room.players.get(a.id), pb = room.players.get(b.id);
@@ -53,9 +53,12 @@ test("the lava hurts a player standing on it, a monster hit at a time, and leave
   clk.adv(HIT_GAP); floor.t = half + HIT_GAP + 0.1; floor.step(0.05);                          // a monster's pause later, on both clocks (the lava is still on: its front is past Ann)
   assert.equal(pa.ps.hp.hp, MAX_HP - 2 * HIT_DMG, "but again after a monster's pause");
   // a monster on the lava
-  const n = floor.monsters.length, m0 = floor.monsters[0], wid = m0.wid; m0.pos.set(-22, m0.fy, -1);
+  const n = floor.monsters.length, [m0, m1] = floor.monsters, wid = m0.wid;
+  const hold = m => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.path = []; m.wait = 1e9; };          // standing where it is put
+  hold(m0); hold(m1); m0.pos.set(-22, m0.fy, -1); m1.pos.set(-22, m1.fy, 2); m0.state = "chase"; m1.state = "patrol";
   a.inbox.length = 0; floor.t = half; floor.step(0.05);
-  assert.equal(floor.monsters.length, n - 1, "the monster on the lava is dead");
+  assert.ok(!floor.monsters.includes(m0) && floor.monsters.length === n - 1, "the monster chasing across the lava is dead");
+  assert.ok(floor.monsters.includes(m1), "one going its rounds steps round it");
   const k = await a.next(kind("kill")); assert.equal(k.id, wid); assert.equal(k.by, 0); assert.equal(k.kills, floor.wave.kills);
   a.ws.close(); b.ws.close(); await srv.close();
 });

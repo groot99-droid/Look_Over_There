@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {hazardsOf, hazardAt, touches, partAt, BLADE_R, LAVA_ON, GAS_FULL} from "./hazards.js";
+import {hazardsOf, hazardAt, touches, partAt, hazardKills, BLADE_R, LAVA_ON, GAS_FULL} from "./hazards.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const doc = id => JSON.parse(fs.readFileSync(path.join(ROOT, "world", `${id}.json`), "utf8"));
@@ -76,4 +76,8 @@ test("the tide rises from y_from to y_to and falls; it drags at you while it is 
 test("the same moment on every clock: a hazard repeats each period, whatever the time", () => {
   const h = one("gbi_L4_2", "Hazard_blade_2");
   for (const t of [0.3, 2.7, 7.1]) assert.ok(Math.abs(hazardAt(h, t).e - hazardAt(h, t + h.period * 7).e) < 1e-9);
+});
+
+test("a hazard kills a monster that is chasing, searching or lured, never one going its rounds", () => {
+  assert.deepEqual(["chase", "search", "patrol"].map(state => hazardKills({state})), [true, true, false]);
 });

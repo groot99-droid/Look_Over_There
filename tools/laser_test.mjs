@@ -18,7 +18,7 @@ const st = () => page.evaluate(() => { const g = window.__game, l = g.LASER.st, 
 // stand somewhere with a clear line of `clear` m at eye and body height; monster 0 is d0 m ahead, standing still (speeds zero); the others far away.
 // `walk` m: the walker's body must also fit at every half metre of the way ahead (a low box the two rays pass over would stop a walk short)
 const stage = (d0, clear = d0 + 1, walk = 0) => page.evaluate(([d0, clear, walk]) => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 40000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];

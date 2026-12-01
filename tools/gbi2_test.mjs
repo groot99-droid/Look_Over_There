@@ -16,7 +16,7 @@ const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__ga
 const st = () => page.evaluate(() => { const g = window.__game; return {owned: g.owned(), rounds: g.LT.rounds, bolts: g.BOW.st.bolts, cool: g.BOW.st.cool, mons: g.monsters.length, kills: g.GB.wave && g.GB.wave.kills, cleared: g.GB.wave && g.GB.wave.cleared, carry: g.GB.load && g.GB.load.carry, stash: g.GB.load && g.GB.load.stash, held: g.HELD.item}; });
 // a clear line of 6 m on the floor: stand at one end looking at the other, with monster 0 at the far end
 const lineUp = () => page.evaluate(() => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 4000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a), qx = x + fx * 6, qz = z + fz * 6;
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];

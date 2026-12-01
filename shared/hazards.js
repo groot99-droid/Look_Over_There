@@ -10,10 +10,12 @@
 //   gas   "drift"    a cloud drifts from a to b and back: it hurts within GAS_R of the cloud
 //   gas   "fill"     the cloud swells to fill its zone, holds, and clears: it hurts in the whole zone while it is full (GAS_FULL of the cycle)
 //   tide  "rise"     the water rises from y_from to y_to and falls: you can swim in it, and it hurts (the current drags you) while it is in its top half
-// Each touch is a monster hit (HIT_DMG, no more often than HIT_GAP for one player). A monster touched by one is dead.
+// Each touch is a monster hit (HIT_DMG, no more often than HIT_GAP for one player). A monster touched by one is dead, unless it is patrolling: a monster going its rounds
+// knows the room and steps round them, so a wave does not clear itself; one chasing you, searching for a noise or drawn by a lure runs straight in.
 
 export const BLADE_R = 0.9, GAS_R = 2.0, LAVA_ON = 0.75, GAS_FULL = [0.35, 0.75], TIDE_HURT = 0.5, CRUSH_ON = 0.1, BODY_R = 0.3, FEET_UP = 0.6;
 export const HAZARD_KINDS = ["blade", "crush", "lava", "gas", "tide"];
+export const hazardKills = m => !!m && m.state !== "patrol";          // a monster a hazard can kill: one that is not going its rounds
 
 const kindOf = name => (/^Hazard_([a-z]+)_\d+$/.exec(name) || [])[1];
 const axisOf = (a, b) => (Math.abs(b[0] - a[0]) >= Math.abs(b[2] - a[2]) ? 0 : 2);

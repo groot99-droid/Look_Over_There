@@ -48,9 +48,11 @@ try {
   const lava = hz("gbi_L4_1", "Hazard_lava_1"), half = lava.period * LAVA_ON / 2;          // the front is halfway along: x 0
   await standAt([0, 9.62, 20]); await clockTo(half);
   const before = await page.evaluate(() => window.__game.monsters.length);
-  await page.evaluate(() => { const m = window.__game.monsters[0]; m.pos.set(-15, m.fy, -1); });
-  check("a monster on the lava dies, and counts toward the wave", await wait(n => window.__game.monsters.length === n - 1 && window.__game.GB.wave.kills === 1, before, 10000),
+  await page.evaluate(() => { const g = window.__game; for (const m of g.monsters) { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.path = []; m.wait = 1e9; }          // they stand where they are put
+    const [m0, m1] = g.monsters; m0.pos.set(-15, m0.fy, -1); m0.state = "search"; m1.pos.set(-15, m1.fy, 2); m1.state = "patrol"; });
+  check("a monster that comes onto the lava searching dies, and counts toward the wave", await wait(n => window.__game.monsters.length === n - 1 && window.__game.GB.wave.kills === 1, before, 10000),
     JSON.stringify(await page.evaluate(() => ({n: window.__game.monsters.length, wave: window.__game.GB.wave}))));
+  check("one going its rounds steps round the lava", await page.evaluate(() => window.__game.monsters.some(m => m.state === "patrol" && Math.abs(m.pos.x + 15) < 0.01)));
   const lv = await page.evaluate(() => { const x = window.__game.S.hazards[0]; return {visible: x.node.visible, sx: x.node.scale.x}; });
   check("the lava's part covers the floor it has reached", lv.visible && lv.sx > 50, JSON.stringify(lv));
   await standAt([-15, 9.62, -1]); await clockTo(half);

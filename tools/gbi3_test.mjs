@@ -18,7 +18,7 @@ const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__ga
 const st = () => page.evaluate(() => { const g = window.__game; return {n: g.GB.kit && {...g.GB.kit.n}, e: g.GB.kit && g.GB.kit.e, mons: g.monsters.length, kills: g.GB.wave && g.GB.wave.kills, cleared: g.GB.wave && g.GB.wave.cleared, traps: g.TRAPS.list.filter(t => !t.done).length, stun: g.monsters.map(m => m.stunT > 0), bolts: g.BOW.st.bolts, rounds: g.LT.rounds}; });
 // stand somewhere open on a floor with a clear 6 m line ahead; returns the spot and the point 6 m ahead. All monsters are parked far away (the test moves them where it wants them).
 const stand = () => page.evaluate(() => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 4000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a), qx = x + fx * 6, qz = z + fz * 6;
     if (!g.rayClear([x, g.S.floor + g.P.eye, z], [fx, 0, fz], 6.3) || g.collide({x: qx, y: g.S.floor + 0.02, z: qz}) || g.collide({x, y: g.S.floor + 0.02, z})) continue;
