@@ -41,8 +41,8 @@ const idOf = page => page.evaluate(() => window.__game.net.id);
 // what a page knows about one peer
 const peerOn = (page, id) => page.evaluate(id => { const g = window.__game, p = g.net.peers.get(id); return p ? {scene: p.scene, visible: p.obj.visible, tx: p.tx, ty: p.ty, tz: p.tz, x: p.x, z: p.z, tag: !!p.tex, name: p.name} : null; }, id);
 // puts the page's player at (x, z) on the scene's ground, then waits for the server to have them there
-async function stand(page, id, scene, x, z, label) {
-  const free = await page.evaluate(([x, z]) => { const g = window.__game, y = g.S.floor + 0.02; if (g.collide({x, y, z})) return false; g.P.p.set(x, y, z); g.P.v.set(0, 0, 0); return true; }, [x, z]);
+async function stand(page, id, scene, x, z, label, up = 0) {          // up: standing on something above the scene's floor (the bus station's platform)
+  const free = await page.evaluate(([x, z, up]) => { const g = window.__game, y = g.S.floor + up + 0.02; if (g.collide({x, y, z})) return false; g.P.p.set(x, y, z); g.P.v.set(0, 0, 0); return true; }, [x, z, up]);
   if (!free) return check(`${label}: the spot is open ground`, false, `(${x}, ${z}) is inside a collider`);
   return serverUntil(`${label}: the server has them there`, () => serverHas(id, scene, x, z), () => xzOf(playerOf(id)));
 }
@@ -116,14 +116,14 @@ try {
   check("the manifest: the street and the apartment are presence scenes; the bus and the tower door are for rooms too, every other street door is solo only",
     REGISTRY.presence.street === 0 && REGISTRY.presence.apartment === 0 && !bus.soloOnly && !busBack.soloOnly && streetLinks.every(l => !!l.soloOnly === !["bus_stop", "tower"].includes(l.from.door)), streetLinks.filter(l => !l.soloOnly).map(l => l.id).join());
   const toastOf = pg => pg.evaluate(() => document.getElementById("toast").textContent), promptOf = pg => pg.evaluate(() => window.__game.cityPrompt());
-  await stand(a, idA, "parking_lot", BUS_LOT.at[0], BUS_LOT.at[1], "Ann at the lot's bus stop");
+  await stand(a, idA, "parking_lot", BUS_LOT.at[0], BUS_LOT.at[1], "Ann at the lot's bus stop", 0.15);
   check("the bus stop offers the ride to a player in a room", /take the bus to Hallam Row/.test(await promptOf(a)), await promptOf(a));
   await a.evaluate(() => { window.__game.tryCity(); }); await settled(a, "street");
   await serverUntil("Ann rode the bus: the server has her on the street", () => serverHas(idA, "street", bus.to.arrive[0], bus.to.arrive[2]), () => xzOf(playerOf(idA)));
   const hudOf = pg => pg.evaluate(() => document.getElementById("hud").textContent);
   check("in the City the HUD says, for as long as you are there, that only presence is shared", /you only see each other; clocks, money and jobs are your own/.test(await hudOf(a)) && !/your own/.test(await hudOf(b)), `${await hudOf(a)} | ${await hudOf(b)}`);
   await until("Bob, still in the lot, sees that Ann went to the street and no longer draws her", b, id => { const p = window.__game.net.peers.get(id); return p && p.scene === "street" && !p.obj.visible; }, idA);
-  await stand(b, idB, "parking_lot", BUS_LOT.at[0], BUS_LOT.at[1], "Bob at the lot's bus stop");
+  await stand(b, idB, "parking_lot", BUS_LOT.at[0], BUS_LOT.at[1], "Bob at the lot's bus stop", 0.15);
   await b.evaluate(() => { window.__game.tryCity(); }); await settled(b, "street");
   await serverUntil("Bob rode the bus too", () => serverHas(idB, "street"), () => xzOf(playerOf(idB)));
   check("the server runs nothing for the street", Object.keys(room().floors).every(f => REGISTRY.floors[f] !== undefined), Object.keys(room().floors).join());

@@ -16,7 +16,9 @@ table_and_chairs and bus_station are sets that stay part of the lot (the greybox
 the set only, never ground (the lot's own asphalt is under them in the game). The lot round them (the greybox's ctx_ boxes) is built into a
 Context collection that the stills show and the AO bake's rays hit (so the legs and the platform meet the ground), and that is never exported.
 The greybox gives the table and the chairs colliders with decor_ parts; here each becomes one solid object of the collider's name (the top
-and the foot, the seat, the back and the foot), so the layout check's COVER rule holds.
+and the foot, the seat, the back and the foot), so the layout check's COVER rule holds. The set is built and baked in its own frame; after
+pack_scene.py, run `python tools/blender/place_lot_sets.py`, which moves world/<set>.glb into the lot's frame (a root node at its ATTACH place)
+for the page to draw with the lot, whose layout (world/parking_lot.json) holds the set's colliders.
 
 Stages (all by default, in one run): art (builds, saves blender/scenes/<scene>.blend, writes the layout and runs the layout check) -> bake
 (merges by material into the Export collection, a shared second UV set, a Cycles AO bake, OIDN; work/ow_<scene>/<scene>_0.png) -> export
