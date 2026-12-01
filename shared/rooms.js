@@ -36,3 +36,13 @@ export function placeRoom(door, room) {
     spots: (room.spots || []).map(s => ({...s, room: door.room || null, position: placePoint(s.position, at, deg), face: s.face ? turn(s.face[0], s.face[1], deg) : s.face})),
   };
 }
+
+// The connector kit's elevator (blender/kit/README.md; world/kit/elevator.glb and .json): a scene's lift door (a door with `car`) is the kit's own door `DoorLeaf_lift`
+// (hinge [0.6, 0, 0], closed_yaw_deg 180) moved and turned onto the scene's. The kit is drawn there; its car is behind the doorway, its leaves slide apart along the door.
+export const KIT_LIFT = {hinge: [0.6, 0, 0], yaw: 180, car: [0, 0, -1.3], out: [0, 1]};
+export function liftPlacement(door, kit = KIT_LIFT) {
+  const deg = door.closed_yaw_deg - kit.yaw, [hx, hz] = turn(kit.hinge[0], kit.hinge[2], deg);
+  const at = [door.hinge[0] - hx, door.hinge[1] - kit.hinge[1], door.hinge[2] - hz];
+  return {at, deg, yaw: deg * DEG, car: placePoint(kit.car, at, deg), face: turn(kit.out[0], kit.out[1], deg)};
+}
+export const liftDoors = doc => (doc.doors || []).filter(d => d.car && d.leaves);
