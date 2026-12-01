@@ -12,6 +12,9 @@ import {BUS_STREET} from "./city.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const clone = o => structuredClone(o);
 const worldDocs = () => Object.fromEntries(REGISTRY.modes.original.floors.map(id => [id, JSON.parse(fs.readFileSync(path.join(ROOT, `world/${id}.json`), "utf8"))]));
+// a planned area for the checks that need one (the street of jobs, the last, was built by #140): the street's next stretch, not made yet
+const PLANNED = "jobs_north";
+const withPlanned = d => { d.areas.push({id: PLANNED, name: "Hallam Row, further north", status: "planned", scenes: [{id: "street_north"}]}); return d; };
 const bad = (mutate, expect) => { const d = clone(FARWAY); mutate(d); const e = validateManifest(d); assert.ok(e.some(m => expect.test(m)), `wanted ${expect}, got ${JSON.stringify(e)}`); };
 
 // ---- the values that used to be written out by hand in six files. If one of these changes, a rule of the game changed: say so on purpose.
@@ -82,19 +85,19 @@ test("the games' ways in say where to return to; both games are coop (a room can
 test("each kind of mistake is reported", () => {
   bad(d => { d.manifestVersion = 2; }, /manifestVersion/);
   bad(d => { d.areas.push({...d.areas[0]}); }, /duplicate area id lot/);
-  bad(d => { d.areas.find(a => a.id === "jobs").scenes.push({id: "B1"}); }, /duplicate scene id B1/);          // the street of jobs is still planned (the hotel was built on 2026-11-28)
+  bad(d => { withPlanned(d).areas.find(a => a.id === PLANNED).scenes.push({id: "B1"}); }, /duplicate scene id B1/);
   bad(d => { d.areas[0].scenes[0].puzzle = "lasers"; }, /puzzle must be one of/);
   bad(d => { d.areas[0].scenes[0].files = []; }, /at least one file/);
   bad(d => { d.areas[0].scenes[0].files = ["../secret"]; }, /relative paths/);
   bad(d => { delete d.areas[0].scenes[0].floorY; }, /needs a floorY/);
   bad(d => { d.areas[0].scenes[0].loot = {lockers: -1, packs: 3}; }, /loot needs/);
-  bad(d => { d.areas.find(a => a.id === "jobs").scenes[0].multiplayer = true; }, /only a built scene can be multiplayer/);
+  bad(d => { withPlanned(d).areas.find(a => a.id === PLANNED).scenes[0].multiplayer = true; }, /only a built scene can be multiplayer/);
   bad(d => { d.links[0].to.area = "nowhere"; }, /not an area/);
   bad(d => { d.links[0].to.scene = "L9"; }, /not a scene of lot/);
   bad(d => { d.links[0].connector = "teleport"; }, /unknown connector/);
   bad(d => { d.links[0].requires = ["no_such_flag"]; }, /undeclared flag/);
   bad(d => { d.links[1].id = d.links[0].id; }, /duplicate link id/);
-  bad(d => { d.links[0].to.area = "jobs"; delete d.links[0].to.scene; }, /built link cannot touch the planned area/);
+  bad(d => { withPlanned(d).links[0].to.area = PLANNED; delete d.links[0].to.scene; }, /built link cannot touch the planned area/);
   bad(d => { d.links[0].returnTo = {area: "lot", scene: "nope"}; }, /returnTo is not a place/);
   bad(d => { d.modes.original.floors.push("L9"); }, /floor L9 is not a scene/);
   bad(d => { d.modes.original.players = {min: 5, max: 2}; }, /players needs/);
@@ -120,10 +123,12 @@ test("the registry is frozen, so nothing can edit the floors at run time", () =>
 });
 
 test("a planned scene never reaches the page or the server", () => {
-  for (const id of ["street_of_jobs", "bus_stop"]) { assert.equal(REGISTRY.floors[id], undefined); assert.equal(REGISTRY.pageScenes[id], undefined); }
+  assert.equal(REGISTRY.floors.bus_stop, undefined); assert.equal(REGISTRY.pageScenes.bus_stop, undefined);
+  const r = buildRegistry(withPlanned(clone(FARWAY))); assert.equal(r.floors.street_north, undefined); assert.equal(r.pageScenes.street_north, undefined);
+  assert.deepEqual(REGISTRY.pageScenes.street_of_jobs, {glbs: ["world/street_of_jobs.glb"], floor: 0}, "the street of jobs is built now (#140)");
   assert.equal(REGISTRY.linkFrom("L4", "front_doors").id, "lot.L4.front_doors>overworld", "the built link is found by its door name");
   assert.equal(REGISTRY.linkFrom("lot", "overworld.bus>city"), undefined);
-  assert.ok(REGISTRY.links.some(l => l.id === "city.street>jobs" && l.status === "planned"), "planned links are listed");
+  assert.ok(REGISTRY.links.some(l => l.id === "forest.shed>addon" && l.status === "planned") && REGISTRY.links.some(l => l.id === "city.street.viaduct>jobs" && l.status === "built"), "planned links are listed");
 });
 test("the Overworld's parking lot is on the page but never a floor the server runs", () => {
   assert.equal(REGISTRY.floors.parking_lot, undefined, "the server runs nothing there (a room can be in it: see the presence tests)");
@@ -297,7 +302,7 @@ test("a room reaches a game's places through its gate, and only that game's", ()
 test("coop is checked: it needs a built game with rooms or stages, and its gate must then not say soloOnly", () => {
   bad(d => { d.areas.find(a => a.id === "rdwe").coop = "yes"; }, /coop must be true/);
   bad(d => { delete d.areas.find(a => a.id === "rdwe").rooms; }, /coop needs rooms or spine/);
-  bad(d => { d.areas.find(a => a.id === "jobs").coop = true; }, /only a built area can be coop/);          // the street of jobs is still planned (the hotel is built now)
+  bad(d => { withPlanned(d).areas.find(a => a.id === PLANNED).coop = true; }, /only a built area can be coop/);
   bad(d => { d.links.find(l => l.to.area === "intern" && l.connector === "gate" && l.status === "built").soloOnly = true; }, /soloOnly/);          // coop game, but its gate says soloOnly: say which one
   const d = withCoop(["rdwe"]); const gate = d.links.find(l => l.to.area === "rdwe" && l.status === "built");          // the meadow house's door (#133: the only way in)
   gate.to.room = "nowhere"; assert.ok(validateManifest(d).some(m => /nowhere/.test(m)), "a gate into a room the game does not have");

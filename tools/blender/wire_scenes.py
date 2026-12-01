@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 OUT = ROOT / "shared/farway.scenes.js"
 
 # builder module -> manifest area id
-AREAS = [("hotel", "hotel"), ("grocery", "grocery"), ("mall", "mall"), ("overworld", "overworld"), ("secretops", "secret_ops")]
+AREAS = [("hotel", "hotel"), ("grocery", "grocery"), ("mall", "mall"), ("overworld", "overworld"), ("secretops", "secret_ops"), ("jobs", "jobs")]
 # scenes the manifest itself lists, by hand (their files and links are written there): links to and from them are still made here
 HAND_SCENES = {"parking_lot"}
 # scenes a builder has that are not scenes of the game (the hotel's room layouts load behind doors, world/rooms/)
@@ -100,6 +100,11 @@ JOINS = [
     ("secret_ops.service_entry.freight_lift", ("secret_ops", "service_entry", "freight_lift"), ("grocery", "back_of_house", "secret_ops"), "service_corridor", {}),
     ("lab.laboratory.b2", {"area": "lab", "scene": "laboratory", "door": "b2", "at": [0.0, 0.0, -5.4]}, ("secret_ops", "b2_entry", "laboratory"), "doors", {}),
     ("secret_ops.b2_entry.laboratory", ("secret_ops", "b2_entry", "laboratory"), {"area": "lab", "scene": "laboratory", "arrive": [0.0, 0.0, -4.6], "face": [0.0, 1.0]}, "doors", {}),
+    # Hallam Row goes on north (street_of_jobs, tools/blender/build_jobs_greybox.py, in the street's own frame): through the gate in the viaduct's road arch
+    # (the street's north edge wall, z -151 to -150). The street's F spot is 0.6 m in front of the gate; you come back out 1.4 m in front of it, facing south.
+    ("city.street.viaduct>jobs", {"area": "city", "scene": "street", "door": "viaduct", "at": [0.0, 0.0, -149.4]}, ("jobs", "street_of_jobs", "street"), "doors",
+     {"note": "Through the viaduct's road arch: Hallam Row goes on north, a street of jobs that grows as they unlock."}),
+    ("jobs.street_of_jobs.street", ("jobs", "street_of_jobs", "street"), {"area": "city", "scene": "street", "arrive": [0.0, 0.0, -148.6], "face": [0.0, 1.0]}, "doors", {}),
 ]
 
 

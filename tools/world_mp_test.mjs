@@ -113,8 +113,8 @@ try {
 
   // ---- slice 2: the bus to Hallam Row, in a room. Presence only: every City rule stays each player's own.
   const bus = REGISTRY.linkFrom("parking_lot", "bus_stop"), busBack = REGISTRY.linkFrom("street", "bus_stop"), streetLinks = REGISTRY.linksFrom("street").filter(l => l.status === "built");
-  check("the manifest: the street and the apartment are presence scenes; the bus and the tower door are for rooms too, every other street door is solo only",
-    REGISTRY.presence.street === 0 && REGISTRY.presence.apartment === 0 && !bus.soloOnly && !busBack.soloOnly && streetLinks.every(l => !!l.soloOnly === !["bus_stop", "tower"].includes(l.from.door)), streetLinks.filter(l => !l.soloOnly).map(l => l.id).join());
+  check("the manifest: the street and the apartment are presence scenes; the bus, the tower door and the viaduct (the street of jobs, #140) are for rooms too, every other street door is solo only",
+    REGISTRY.presence.street === 0 && REGISTRY.presence.apartment === 0 && !bus.soloOnly && !busBack.soloOnly && streetLinks.every(l => !!l.soloOnly === !["bus_stop", "tower", "viaduct"].includes(l.from.door)), streetLinks.filter(l => !l.soloOnly).map(l => l.id).join());
   const toastOf = pg => pg.evaluate(() => document.getElementById("toast").textContent), promptOf = pg => pg.evaluate(() => window.__game.cityPrompt());
   await stand(a, idA, "parking_lot", BUS_LOT.at[0], BUS_LOT.at[1], "Ann at the lot's bus stop", 0.15);
   check("the bus stop offers the ride to a player in a room", /take the bus to Hallam Row/.test(await promptOf(a)), await promptOf(a));
