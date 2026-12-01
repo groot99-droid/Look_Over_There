@@ -190,6 +190,18 @@ try {
   await setT(22); await frames(5); await page.keyboard.press("KeyF"); await frames(5);
   s = await st();
   check("at 22:00 on day 2 the bed skips to 06:00 on day 3", Math.abs(s.hour - 6) < 0.1 && s.day === 3, JSON.stringify(s));
+  // the viaduct's gate at the street's north end (#140): F there takes you through to the street of jobs, and its way back brings you out in front of the gate
+  const via = REGISTRY.linkFrom("street", "viaduct"), viaBack = REGISTRY.linkFrom("street_of_jobs", "street");
+  await page.evaluate(() => window.__game.loadScene("street", {pos: [0, 0, -140], face: [0, 1]})); await settled("street");
+  await stand(via.from.at[0], 0.02, via.from.at[2], 0); await frames(5);
+  check("at the viaduct's gate you are offered the way on north", /Hallam Row goes on north/.test(await prompt()), await prompt());
+  await page.keyboard.press("KeyF"); await settled("street_of_jobs");
+  const sj = await page.evaluate(() => window.__game.P.p.toArray());
+  check("the gate takes you to the street of jobs, at its arrival", Math.hypot(sj[0] - via.to.arrive[0], sj[2] - via.to.arrive[2]) < 0.05, JSON.stringify(sj));
+  const back = (await page.evaluate(() => window.__game.S.sceneLinks)).find(x => x.door === "street");
+  await page.evaluate(p => { const g = window.__game; g.teleport(p); g.P.v.set(0, 0, 0); }, back.at); await page.evaluate(() => window.__game.doAction()); await settled("street");
+  const sb = await page.evaluate(() => window.__game.P.p.toArray());
+  check("and its way back brings you out in front of the gate", Math.hypot(sb[0] - viaBack.to.arrive[0], sb[2] - viaBack.to.arrive[2]) < 0.05, JSON.stringify(sb));
   check("no page errors", errors.length === 0, errors.join(" | "));
 } finally { await browser.close(); await srv.close(); }
 process.exit(failed ? 1 : 0);
