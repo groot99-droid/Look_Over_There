@@ -2672,7 +2672,19 @@ function cityProps(root) {
     shutter.visible = false; g.add(shutter); CITY.doors.push({d, shutter, lamp});
   }
   if (!art) for (const z of LAMP_ZS) for (const s of [-1, 1]) { g.add(boxMesh([s * 5.5 - 0.07, y, z - 0.07], [s * 5.5 + 0.07, y + 4.2, z + 0.07], 0x3c3c40)); const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.5), CITY.mats.lamp); l.position.set(s * 5.5, y + 4.25, z); g.add(l); }
+  viaductGate(g, y);
   anomalyProps(g, y); if (!art) shelter(g, BUS_STREET.shelter, y); root.add(g);
+}
+// the way on north (#140): the street's north wall is the railway viaduct, and the road's arch through it has a steel gate. F at it takes you through to the street of
+// jobs (the manifest's city.street.viaduct>jobs: its F spot is 0.6 m in front of the gate). The gate is drawn here: the street's art has only the wall.
+const VIADUCT = (() => { const l = REGISTRY.linkFrom(CITY_SCENE, "viaduct"); return l && Array.isArray(l.from.at) ? {at: [l.from.at[0], l.from.at[2]], reach: 2.2} : null; })();
+function viaductGate(g, y) {
+  if (!VIADUCT) return;
+  const z = VIADUCT.at[1] - 0.55, steel = 0x4a4e54;
+  g.add(boxMesh([-3.2, y, z - 0.08], [3.2, y + 3.6, z], 0x2a2c30));                                                    // the arch's dark mouth behind the bars
+  for (let x = -3; x <= 3.01; x += 0.5) g.add(boxMesh([x - 0.04, y, z], [x + 0.04, y + 3.6, z + 0.08], steel));       // the gate's bars
+  for (const h of [0.15, 1.8, 3.5]) g.add(boxMesh([-3.2, y + h - 0.06, z], [3.2, y + h + 0.06, z + 0.09], steel));     // its rails
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.78), new THREE.MeshBasicMaterial({map: signTexture("HALLAM ROW NORTH")})); sign.position.set(0, y + 4.3, z + 0.1); g.add(sign);
 }
 // the City's anomalies (rules: shared/anomalies.js, slice 8): a sign that changes a letter each time you pass it, pedestrians who all face up the street, and a lit window
 // with no building round it. Drawn only: nothing here collides, and nothing is saved (a reload puts the sign back). CITY.signPasses lasts for the page's life.
@@ -2888,6 +2900,7 @@ function cityPrompt() {
     const dd = nearCityDoor(); if (dd && dd.id === TRASH.depot) return `Press F to clock out (${CITY.tr.got.length}/${BINS.length} bins)`;
   }
   if (nearXZ(BUS_STREET.at[0], BUS_STREET.at[1], BUS_STREET.radius)) return dangerous(hourAt(CITY.t)) ? "The bus does not run at night" : CITY.tr.active ? "Press F to take the bus back (it ends your shift)" : "Press F to take the bus back";
+  if (VIADUCT && nearXZ(VIADUCT.at[0], VIADUCT.at[1], VIADUCT.reach)) return roomShut(REGISTRY.linkFrom(CITY_SCENE, "viaduct")) ? "The gate does not open in a room yet" : CITY.tr.active ? "Press F to go through the gate (it ends your shift)" : "Press F to go through the gate: Hallam Row goes on north";
   const d = nearCityDoor(); if (!d) return "";
   if (roomShut(REGISTRY.linkFrom(CITY_SCENE, d.id) || {})) return `${d.label}: a solo place for now (not in a room)`;
   const stub = stubJob(d); if (stub) { const can = canStartStub(stub, hourAt(CITY.t)); return can.ok ? `Press F to start your shift (${d.job})` : `${d.label} (${d.job}): ${can.reason}`; }
@@ -2950,6 +2963,7 @@ function tryCity() {
     const dd = nearCityDoor(); if (dd && dd.id === TRASH.depot) { endTrash("done"); return true; }
   }
   if (nearXZ(BUS_STREET.at[0], BUS_STREET.at[1], BUS_STREET.radius)) { if (dangerous(hourAt(CITY.t))) { toast("The bus does not run at night."); return true; } if (CITY.tr.active) endTrash("left"); return ride(CITY_SCENE, "bus_stop"); }   // the City's tick stops outside the City, so the bus ends the route itself
+  if (VIADUCT && nearXZ(VIADUCT.at[0], VIADUCT.at[1], VIADUCT.reach)) { if (CITY.tr.active) endTrash("left"); return ride(CITY_SCENE, "viaduct"); }          // through the viaduct's gate to the street of jobs (#140)
   const d = nearCityDoor(); if (!d) return false;
   if (roomShut(REGISTRY.linkFrom(CITY_SCENE, d.id) || {})) { toast(`${d.label}: a solo place for now. It does not open while you are in a room.`, 4200); return true; }          // the manifest's soloOnly links
   if (d.kind === "tower") return ride(CITY_SCENE, "tower");

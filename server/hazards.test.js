@@ -55,6 +55,7 @@ test("the lava hurts a player standing on it, a monster hit at a time, and leave
   // a monster on the lava
   const n = floor.monsters.length, [m0, m1] = floor.monsters, wid = m0.wid;
   const hold = m => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.path = []; m.wait = 1e9; };          // standing where it is put
+  for (const p of [pa, pb]) p.ps.immUntil = 1e15;          // the players are not targets now, so the one on its rounds does not see Ann and give chase
   hold(m0); hold(m1); m0.pos.set(-22, m0.fy, -1); m1.pos.set(-22, m1.fy, 2); m0.state = "chase"; m1.state = "patrol";
   a.inbox.length = 0; floor.t = half; floor.step(0.05);
   assert.ok(!floor.monsters.includes(m0) && floor.monsters.length === n - 1, "the monster chasing across the lava is dead");
