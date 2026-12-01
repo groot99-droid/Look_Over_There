@@ -31,7 +31,7 @@ try {
   const hs = await page.evaluate(() => window.__game.S.hazards.map(x => ({name: x.h.name, node: !!x.node})));
   check("its two blades are found, each with its part of the model", hs.length === 2 && hs.every(x => x.node), JSON.stringify(hs));
   await clockTo(blade.period / 4); await page.waitForTimeout(300);
-  const seen = await page.evaluate(() => { const g = window.__game, x = g.S.hazards.find(x => x.h.name === "Hazard_blade_1"); return {pos: x.node.position.toArray(), t: g.hzClock()}; });
+  const seen = await page.evaluate(() => { const g = window.__game, x = g.S.hazards.find(x => x.h.name === "Hazard_blade_1"); return {pos: x.node.position.toArray(), t: g.HZ.t}; });          // the clock of the frame that placed it
   const want = partAt(blade, seen.t).pos;
   check("the blade's part stands where the rules put it", Math.hypot(seen.pos[0] - want[0], seen.pos[2] - want[2]) < 0.05, JSON.stringify({seen, want}));
   // stand ahead of the blade: it comes to you and hits you once, then once more only after a monster's pause

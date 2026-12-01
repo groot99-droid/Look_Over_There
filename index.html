@@ -1906,7 +1906,7 @@ function hazardSync(hz) {                                                     //
 }
 function hazardTick() {
   if (!S.hazards || !S.hazards.length) return;
-  const t = hzClock(), solo = !net.on && GB.mode === "going_back_in";
+  const t = hzClock(), solo = !net.on && GB.mode === "going_back_in"; HZ.t = t;          // HZ.t: the clock of the frame last drawn
   for (const x of S.hazards) {
     const st = hazardAt(x.h, t), pt = hazardPart(x.h, t, st);
     if (x.node) { x.node.position.set(...pt.pos); x.node.scale.set(...pt.scale); x.node.visible = pt.visible; }
