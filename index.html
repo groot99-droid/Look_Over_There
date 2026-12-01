@@ -3376,7 +3376,7 @@ function onNet(m) {
     case "m":
       if (m.scene !== S.id || net.host()) break;
       net.snap = m;
-      if (m.d) { const now = performance.now(); for (const dr of doors) if (!dr.link && now - (dr.at || 0) > 1500) dr.target = m.d.includes(dr.d.name) ? 1 : 0; }
+      if (m.d) { const now = performance.now(); for (const dr of doors) if (!dr.link && !dr.lift && now - (dr.at || 0) > 1500) dr.target = m.d.includes(dr.d.name) ? 1 : 0; }
       break;
     case "door": {
       if (m.scene !== S.id) break;
