@@ -162,6 +162,8 @@ PASS: all checks
 
 (The triangle line passes on the file count, the plan's rule; on the drawn count it would not.) Privacy: the GLB, the lightmaps, the copies, the stills and the decompressed `.blend` hold no user name, absolute path, host or session id (the `.blend`'s only image paths are `//generated/*.png`); the stills carry no JPEG comment or APP1 segment.
 
+**Since then:** `world/rdwe_god_selene.json` is written from this `.blend` by `tools/blender/export_rdwe_gods.py` (the doors renamed for the #134 links in memory, the `.blend` and the GLB untouched), and the room is in `tools/blender/build_rdwe_greybox.py` PAIRS; the paragraph below is as it was at delivery.
+
 **`world/rdwe_god_selene.json` and `worlddoc check`:** not produced; `tools/blender/export_scene.py` is not on `main`. The exporter's objects are in the `.blend`'s `Layout` collection, named as BLENDER_AREAS part 2 asks:
 
 - **`COL_` boxes**, real room: the floor, the W and E walls, the S wall in three round the way in plus `COL_door_in` (the way in stays shut), one per standing piece (bed, both bedside tables, dresser, cabinet, desk, armchair, statue), one per half-column, the crescent block. The reflection's are real mirrored boxes, `COL_r_*` (applied, invisible): the far wall at y 16.5 is solid (the reflected way in is a picture) and so is its east wall (the real door is reached through its zone). The mirror wall, y = 5.5, shared: `COL_wall_N_a` and `_b` either side of the opening and `COL_wall_N_head` over it, 0.36 m deep each side so they hold both frames. **The opening (x -0.42 .. 0.42, 2.45 m to the arch's top) has no collider.**
