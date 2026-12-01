@@ -16,7 +16,8 @@ are drawn afterwards by tools/blender/overworld_greybox_sheets.py from this same
 Coordinates are GAME coordinates (metres, y up, north = -z); Blender (x, y, z) is game (x, -z, y). Every scene has its own frame with its floor
 at y = 0. Two of them are sets that stay part of the lot (docs/BLENDER_AREAS.md: "It can stay part of the lot"): `table_and_chairs` and
 `bus_station` are built in their own frame as their own collection and file, and ATTACH says where each goes in parking_lot's frame (floor
-y 9.6, yaw 0). The lot itself, `parking_lot`, is a scene of this set since 2026-11-27 (part 1's lot made an Overworld scene, the house and the
+y 9.6, yaw 0). parking_lot carries their colliders, moved there (Set_<set>_<name>, lot_set_colliders), and the bus stop's points on the
+station's platform; tools/blender/place_lot_sets.py moves each set's GLB to the same place, so the page draws it with the lot. The lot itself, `parking_lot`, is a scene of this set since 2026-11-27 (part 1's lot made an Overworld scene, the house and the
 city gone): it keeps part 1's frame (floor y 9.6, the store of world/L4.glb at its north side), and its four joins are PAIRS; its dressed
 build is tools/blender/build_overworld_lot.py.
 
@@ -1194,6 +1195,22 @@ def lot_cars():
     return out
 
 
+SET_PREFIX = "Set_"
+
+
+def lot_set_colliders(sid):
+    """A set's colliders in parking_lot's frame (ATTACH), each named Set_<set>_<name>. The set's Ground_ slabs stay out: the lot's own ground
+    (Ground_asphalt) is under it. The sets stand square to the lot (yaw 0)."""
+    sc, (ox, oy, oz), yaw = ATTACH[sid]
+    assert sc == "parking_lot" and yaw == 0.0, f"{sid}: only a set in parking_lot at yaw 0 is moved into it"
+    out = []
+    for b in SCENES[sid]().boxes:
+        if b["col"] and not b["name"].startswith("Ground_"):
+            out.append({"s": f"{SET_PREFIX}{sid}_{b['name']}", "min": [b["min"][0] + ox, b["min"][1] + oy, b["min"][2] + oz],
+                        "max": [b["max"][0] + ox, b["max"][1] + oy, b["max"][2] + oz]})
+    return out
+
+
 def lot_store_colliders():
     """The store's colliders, from world/L4.json (part 1's export of the store; parking_lot.json carried them too), each once."""
     doc = json.loads((ROOT / "world/L4.json").read_text())
@@ -1298,16 +1315,21 @@ def parking_lot():
             if any(fx0 - 0.2 < x < fx1 + 0.2 and fz0 < rb and fz1 > ra for fx0, fx1, fz0, fz1 in LOT_SET_FOOT.values()):
                 continue
             S.decor(f"Line_{row}_{k:02d}", (x - 0.06, Y, ra), (x + 0.06, Y + 0.004, rb), "line")
+    # the two sets that stand in the lot (ATTACH): their colliders, moved into the lot's frame. No art here: theirs is world/<set>.glb, whose
+    # root node carries the same move (tools/blender/place_lot_sets.py), so the page draws it in the lot by listing the file
+    for sid in ATTACH:
+        for c in lot_set_colliders(sid):
+            S.solid(c["s"], c["min"], c["max"], "furniture", ("set", f"set:{sid}"), art=False)
     # the way in and the joins: the lot's side of the greybox's four walk links (their numbers are the greybox's OUTSIDE notes until now)
     S.link("market", (61.0, Y, 76.0), (59.6, Y, 76.0), (-1, 0), "market (its west gap), the lot's east edge")
     S.link("playground", (-61.0, Y, 76.0), (-59.6, Y, 76.0), (1, 0), "playground (its east gap), the lot's west edge")
     S.link("forest_road", (LOT["forest_at"][0], Y, LOT["forest_at"][1]), (LOT["forest_at"][0], Y, 93.0), (0, -1), "road (its lot end), through the gap")
     S.link("hills", (30.0, Y, 95.6), (30.0, Y, 93.0), (0, -1), "endless_hills (its signpost), over the stile")
-    # the manifest's two other doors of the lot, where they are today: the store's glass doors (whose way back, lot.L4.front_doors>overworld,
-    # arrives at the table) and the bus stop (shared/city.js BUS_LOT; city.bus>overworld arrives at (-41, 9.6, 43)); the bus station set
-    # moves the bus stop's points to its platform when the coordinator places it (the greybox's OUTSIDE note)
+    # the manifest's two other doors of the lot: the store's glass doors (whose way back, lot.L4.front_doors>overworld, arrives at the table)
+    # and the bus stop, now on the bus station's platform: the set's own Link_/Arrive_ moved into the lot's frame. Part 1 had it at
+    # shared/city.js BUS_LOT (-42.4, 44.2), and city.bus>overworld arrived at (-41, 9.6, 43): the manifest and BUS_LOT follow this file
     S.link("store_doors", (0.0, Y, 28.6), (LOT["spawn"][0], Y, LOT["spawn"][1]), (0, -1), "the store (lot area), the options screen")
-    S.link("bus_stop", (LOT["bus_at"][0], Y, LOT["bus_at"][1]), (-41.0, Y, 43.0), (0, -1), "Hallam Row (city.street), by bus")
+    S.link("bus_stop", _att("bus_station", "bus_stop", "Link"), _att("bus_station", "bus_stop", "Arrive"), (0, -1), "Hallam Row (city.street), by bus")
     S.marker("Spawn_table", (LOT["spawn"][0], Y, LOT["spawn"][1]))
     S.marker("Store_doors", (0.0, Y, 28.5), kind="Entrance")
     keeper(S, 1, (-48.0, Y, 97.4), (0, 1), "watches")
@@ -1320,7 +1342,7 @@ def parking_lot():
     S.corridor("road_gap_W", rx0, px - 0.12, 96.0, 101.0, y=Y)
     S.corridor("road_gap_E", px + 0.12, rx1, 96.0, 101.0, y=Y)
     S.corridor("stile", sx[0], sx[1], 96.0, 100.0, y=Y)
-    S.corridor("row_A_opening", -12.0, -4.6, 34.8, 39.6, y=Y)
+    S.corridor("row_A_opening", -12.0, -4.6, 34.8, 39.3, y=Y)     # up to the table set's north chair (its back at z 39.4)
     S.corridor("crossing", -2.6, 2.6, 35.0, 47.0, y=Y)
     S.label("PARKING LOT", 0.0, 66.0)
     S.label("the store (world/L4.glb)", 0.0, 0.0, kind="note")
@@ -1367,7 +1389,8 @@ OUTSIDE = {
     ("parking_lot", "store_doors"): ("doors", "built: lot.L4.front_doors>overworld (in, to the table); planned: overworld.store_doors>lot",
                                      "L4 (the store's glass doors; the options screen)"),
     ("parking_lot", "bus_stop"): ("bus", "built: overworld.bus>city and city.bus>overworld",
-                                  "street (city, built): the lot's side is today's BUS_LOT until the bus station set's points replace it"),
+                                  "street (city, built): the lot's side is the bus station set's platform (its Link_/Arrive_ in the lot's "
+                                  "frame); part 1's BUS_LOT at (-42.4, 44.2), arriving at (-41, 9.6, 43), is replaced"),
     ("road", "forest"): ("walk", "reused: overworld.road>forest (planned); forest.road>lot comes back to the road's end",
                          "forest (dreamcore_forest, built): you arrive at (0, 0, 6) facing north (0, -1), as today. The forest's signpost "
                          "back (door road_back, F at (2.6, 0, 8.4)) arrives at the road's forest end, (0, 0, -476) facing (0, 1)"),
@@ -1375,8 +1398,8 @@ OUTSIDE = {
                               "the tree house addon, not built: the trunk door stays locked; coming back you stand in front of it, facing out"),
     ("bus_station", "bus_stop"): ("bus", "reused: overworld.bus>city and city.bus>overworld (built); only their lot-side points move",
                                   "street (city, built): the bus arrives at (3.6, 0, 4) facing (0, -1), as today. In parking_lot's frame the "
-                                  "station's F is at {at} and the bus back arrives at {arr} facing (0, -1) (today: F within 3.4 m of "
-                                  "(-42.4, 44.2), arrive (-41, 9.6, 43))"),
+                                  "station's F is at {at} and the bus back arrives at {arr} facing (0, -1); parking_lot.json's bus_stop carries "
+                                  "these (part 1's: F within 3.4 m of (-42.4, 44.2), arrive (-41, 9.6, 43))"),
 }
 
 
@@ -1514,15 +1537,35 @@ def check_lot(docs):
             and c["max"][2] > 20.0 and c["min"][2] < 100.0 and not c["s"].startswith("Edge_")]
     if gone or plot:
         bad.append(f"lot: part 1's house, gate or city left: {gone + plot}")
-    stand = [c for c in d["colliders"] if c["max"][1] > LOT_Y + 0.2 and c["min"][1] < LOT_Y + 0.5]
+    stand = [c for c in d["colliders"] if c["max"][1] > LOT_Y + 0.2 and c["min"][1] < LOT_Y + 0.5 and not c["s"].startswith(SET_PREFIX)]
     for sid, (x0, x1, z0, z1) in LOT_SET_FOOT.items():
         hit = [c["s"] for c in stand if _inside(c, (x0, x1, z0, z1))]
         if hit:
             bad.append(f"lot: {sid}'s place is not clear: {hit}")
+    # the two sets stand in the lot: their colliders, moved by ATTACH, inside their places; the bus stop's points and the spawn are the sets'
+    nset = 0
+    for sid, (x0, x1, z0, z1) in LOT_SET_FOOT.items():
+        want = sorted((c["s"], tuple(map(_r, c["min"])), tuple(map(_r, c["max"]))) for c in lot_set_colliders(sid))
+        mine = sorted((c["s"], tuple(c["min"]), tuple(c["max"])) for c in d["colliders"] if c["s"].startswith(f"{SET_PREFIX}{sid}_"))
+        nset += len(mine)
+        if mine != want:
+            bad.append(f"lot: {sid}'s colliders in the lot ({len(mine)}) are not the set's own {len(want)} moved by ATTACH {ATTACH[sid][1]}")
+        out = [n for n, a, b in mine if not (x0 <= a[0] and b[0] <= x1 and z0 <= a[2] and b[2] <= z1)]
+        if out:
+            bad.append(f"lot: {sid}'s colliders reach out of its place {(x0, x1, z0, z1)}: {out}")
+    bus = links.get("bus_stop")
+    want_bus = (list(_att("bus_station", "bus_stop", "Link")), list(_att("bus_station", "bus_stop", "Arrive")), [0.0, -1.0])
+    if bus is None or (bus["at"], bus["arrive"], bus["face"]) != want_bus:
+        bad.append(f"lot bus_stop: {bus and (bus['at'], bus['arrive'], bus['face'])}, the bus station's platform says {want_bus}")
+    tsp = next(e["pos"] for e in SCENES["table_and_chairs"]().empties if e["name"] == "Marker_Spawn")
+    o = ATTACH["table_and_chairs"][1]
+    if sp and sp[0]["position"] != [_r(o[i] + tsp[i]) for i in range(3)]:
+        bad.append(f"lot spawn {sp[0]['position']} is not the table set's Spawn moved by ATTACH")
     ncar = sum(1 for c in d["colliders"] if c["s"].startswith("Car_"))
     print(f"GATE lot: the joins market, playground, forest_road and hills at the README's points; {len(have) - 1} store colliders from world/L4.json "
           f"and the doors' block; the spawn at {tuple(sp[0]['position']) if sp else None}; no house, gate or city collider, nothing standing on "
-          f"the house's plot; the table's and the bus station's places clear; {ncar} cars")
+          f"the house's plot; the table's and the bus station's places clear of the lot's own things; {nset} colliders of the two sets in their "
+          f"places (ATTACH); the bus stop on the station's platform at {bus and tuple(bus['at'])}; {ncar} cars")
     return bad
 
 

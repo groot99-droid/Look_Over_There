@@ -7,6 +7,8 @@ Re-runnable, from the repo root:
     python tools/blender/build_overworld_lot.py --stage textures       (blender/textures/overworld_lot/, plain Python: numpy and Pillow)
     blender -b --factory-startup --python tools/blender/build_overworld_lot.py -- --stage art,bake,export,render [--samples 256] [--work <dir>]
         art:    the art and the layout objects; saves blender/scenes/parking_lot.blend, writes world/parking_lot.json, runs the layout check
+        relayout: the layout objects only, made again from the greybox model in the saved .blend (the art as it is); saves it, writes
+                world/parking_lot.json and runs the layout check (the two sets' art from their own .blend files, moved by ATTACH)
         bake:   the ambient occlusion, two maps (the ground and the hedges; everything standing), into <work>/parking_lot_<n>.png
         export: <work>/parking_lot_raw.glb (the art merged by material)
         render: docs/renders/parking_lot/1_arrival.jpg, 2_wide.jpg, 3_detail.jpg, 4_plan.jpg
@@ -1082,11 +1084,12 @@ def import_glb(path, coll_name, offset=(0.0, 0.0, 0.0)):
     coll = bpy.data.collections.get(coll_name) or bpy.data.collections.new(coll_name)
     if coll.name not in bpy.context.scene.collection.children:
         bpy.context.scene.collection.children.link(coll)
+    placed = any(o.parent is None and o.name.startswith(G.SET_PREFIX) for o in new)    # a set's GLB already moved into the lot (place_lot_sets.py)
     for o in new:
         for c in list(o.users_collection):
             c.objects.unlink(o)
         coll.objects.link(o)
-        if o.parent is None:
+        if o.parent is None and not placed:
             o.location = o.location + B(offset)
     print("CONTEXT", path.name, len(new), "objects")
     return coll
@@ -1146,12 +1149,55 @@ def stage_layout():
     return have == want
 
 
+def relayout():
+    """The Layout collection made again from the greybox model (the COL_ boxes, the links, markers and spots), the art left as it is: for a
+    change of layout only, such as the two sets' colliders and the bus stop's move onto the station's platform. Saves the .blend."""
+    global LAYOUT_C
+    old = bpy.data.collections.get("Layout")
+    if old:
+        for o in list(old.objects):
+            bpy.data.objects.remove(o)
+        bpy.data.collections.remove(old)
+    for me in [m for m in bpy.data.meshes if m.users == 0]:
+        bpy.data.meshes.remove(me)
+    LAYOUT_C = bpy.data.collections.new("Layout")
+    bpy.context.scene.collection.children.link(LAYOUT_C)
+    build_layout()
+    LAYOUT_C.hide_render = True
+    print(f"RELAYOUT {SCENE}: {len(LAYOUT_C.objects)} layout objects from the greybox model")
+    save_blend()
+
+
+def set_parts():
+    """The two sets' art for the layout check, from their own files (blender/scenes/<set>.blend, collection Art), moved by the greybox's
+    ATTACH: their colliders are in this scene's layout (Set_<set>_<name>), their art is world/<set>.glb. Appended for the check, then removed."""
+    import check_layout
+    parts = []
+    for sid, (_sc, off, _yaw) in G.ATTACH.items():
+        before_c, before_o = set(bpy.data.collections), set(bpy.data.objects)
+        with bpy.data.libraries.load(str(ROOT / f"blender/scenes/{sid}.blend"), link=False) as (src, dst):
+            dst.collections = [n for n in src.collections if n == "Art"]
+        coll = dst.collections[0]
+        bpy.context.scene.collection.children.link(coll)
+        bpy.context.view_layer.update()
+        for p in check_layout.blender_parts(coll.name):
+            parts.append({"name": f"{sid}/{p['name']}", "min": [p["min"][i] + off[i] for i in range(3)], "max": [p["max"][i] + off[i] for i in range(3)]})
+        for o in set(bpy.data.objects) - before_o:
+            bpy.data.objects.remove(o)
+        for c in set(bpy.data.collections) - before_c:
+            bpy.data.collections.remove(c)
+    return parts
+
+
 def stage_check():
     """The layout check (check_layout.py) in the lot's floor frame (y - 9.6), as for every Overworld scene. The store's colliders are left to
-    world/L4.glb, whose art they are; the rest must be covered by this scene's art."""
+    world/L4.glb, whose art they are; the two sets' colliders (Set_) are checked against their own art moved into the lot (set_parts); the rest
+    must be covered by this scene's art."""
     import check_layout
     world = json.loads((ROOT / f"world/{SCENE}.json").read_text())
     parts = check_layout.blender_parts("Art")
+    nlot = len(parts)
+    parts += set_parts()
 
     def sh(p):
         return [p[0], p[1] - Y, p[2]]
@@ -1160,7 +1206,9 @@ def stage_check():
     rest = {**world, "colliders": [{"s": c["s"], "min": sh(c["min"]), "max": sh(c["max"])} for c in world["colliders"] if c["s"] not in STORE_COLS],
             "markers": [{**m, "position": sh(m["position"])} for m in world["markers"]]}
     consts = {"links": {l["door"]: {"arrive": sh(l["arrive"]), "at": [l["at"][0], l["at"][2]]} for l in world["links"]}}
-    print(f"layout check: scene {SCENE}, {len(parts)} visible meshes, {len(rest['colliders'])} colliders of the lot's own (the floor frame, y - {Y})")
+    nset = sum(1 for c in world["colliders"] if c["s"].startswith(G.SET_PREFIX))
+    print(f"layout check: scene {SCENE}, {nlot} visible meshes of the lot and {len(parts) - nlot} of the two sets (moved by ATTACH), "
+          f"{len(rest['colliders'])} colliders of the lot's own and the sets' ({nset}) (the floor frame, y - {Y})")
     print(f"PASS  STORE  {len(store)} colliders of the store (world/L4.json's, and the doors' block): their art is world/L4.glb's")
     bad = check_layout.report(check_layout.check(parts, rest, consts))
     print(f"CHECK_LAYOUT {SCENE} exit", 1 if bad else 0)
@@ -1670,10 +1718,12 @@ if __name__ == "__main__":
             else:
                 bpy.ops.wm.open_mainfile(filepath=str(BLEND))
                 open_collections()
-            if ST & {"layout", "art"}:
+                if ST & {"relayout"}:
+                    relayout()
+            if ST & {"layout", "art", "relayout"}:
                 if not stage_layout():
                     failed.append("export")
-            if ST & {"check", "art"}:
+            if ST & {"check", "art", "relayout"}:
                 if stage_check():
                     failed.append("check")
             if ST & {"bake"}:
