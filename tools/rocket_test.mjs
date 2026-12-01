@@ -17,7 +17,7 @@ const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__ga
 const st = () => page.evaluate(() => { const g = window.__game, r = g.ROCKET.st, m = g.monsters; return {owned: g.owned(), held: g.HELD.item, rockets: r.rockets, cool: +r.cool.toFixed(2), flights: g.ROCKET.flights.length, mists: g.ROCKET.mists.length, mons: m.length, kills: g.GB.wave && g.GB.wave.kills, stash: g.GB.load && g.GB.load.stash, hp: g.HP.h.hp}; });
 // stand somewhere open facing a clear line of `clear` m (at eye and at body height); monster 0 is d0 m ahead, monster 1 d1 m ahead, monster 2 `back` m behind you; their speeds are zero
 const stage = ({d0, d1, back = 900, clear = 16}) => page.evaluate(({d0, d1, back, clear}) => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 20000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];

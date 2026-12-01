@@ -16,7 +16,7 @@ const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__ga
 const st = () => page.evaluate(() => { const g = window.__game, d = g.DRV.st; return {owned: g.owned(), held: g.HELD.item, nails: d.nails, air: d.air, cool: d.cool, mons: g.monsters.length, hp: g.monsters[0] ? g.monsters[0].hp : null, kills: g.GB.wave && g.GB.wave.kills, shotT: g.P.shotT, carry: g.GB.load && g.GB.load.carry, stash: g.GB.load && g.GB.load.stash}; });
 // a clear line of 6 m on the floor: stand at one end looking at the other, with monster 0 at the far end (the same helper as tools/gbi2_test.mjs)
 const lineUp = () => page.evaluate(() => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 4000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a), qx = x + fx * 6, qz = z + fz * 6;
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];

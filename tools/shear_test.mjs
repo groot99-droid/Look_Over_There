@@ -18,7 +18,7 @@ const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__ga
 const st = () => page.evaluate(() => { const g = window.__game, h = g.SHEAR.st, m = g.monsters[0]; return {owned: g.owned(), held: g.HELD.item, cuts: h.cuts, spares: h.spares, spool: +h.spool.toFixed(2), cool: +h.cool.toFixed(2), needReset: h.needReset, reset: +h.reset.toFixed(2), mons: g.monsters.length, hp: m ? +m.hp.toFixed(1) : null, kills: g.GB.wave && g.GB.wave.kills, shotT: +g.P.shotT.toFixed(2), stash: g.GB.load && g.GB.load.stash}; });
 // stand with a clear line ahead; monster 0 is d0 m ahead, standing still; the others far away
 const stage = (d0, clear = d0 + 1) => page.evaluate(([d0, clear]) => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 40000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];
@@ -96,7 +96,7 @@ try {
   // the supply cage
   const cage = await page.evaluate(() => { const g = window.__game, c = g.BAR.st && g.BAR.st.cage; return c && {x: c.x, z: c.z, open: c.open, packs: g.BAR.cage.packs.length}; });
   check("the chamber has a shut supply cage with two packs", cage && !cage.open && cage.packs === 2, JSON.stringify(cage));
-  const atCage = () => page.evaluate(() => { const g = window.__game, c = g.BAR.st.cage, cells = g.mainRegion().map(g.cellXZ);
+  const atCage = () => page.evaluate(() => { const g = window.__game, c = g.BAR.st.cage, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
     const spot = cells.filter(([x, z]) => { const d = Math.hypot(x - c.x, z - c.z); return d > 1.0 && d < 1.3; })[0]; if (!spot) return false;
     g.P.p.set(spot[0], g.S.floor + 0.02, spot[1]); g.P.v.set(0, 0, 0); g.P.yaw = Math.atan2(-(c.x - spot[0]), -(c.z - spot[1])); g.P.pitch = 0; return true; });
   check("stand at the cage", await atCage());

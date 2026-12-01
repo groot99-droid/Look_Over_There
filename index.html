@@ -227,6 +227,7 @@ import {ALARM_MS, fmtTime, score as runScore} from "./shared/finish.js";
 import {MAX_HP, HIT_DMG, newHealth, hurt as hpHurt, regen as hpRegen, revived as hpRevived, downed as hpDowned, mayHit} from "./shared/health.js";
 import {pick as pickSpawn} from "./shared/spawn.js";
 import {SWIM_K, BREATH_S, waterAt, headUnder, newBreath, breathe, swimVy} from "./shared/swim.js";
+import {hazardsOf, hazardAt, touches as hazardTouches, partAt as hazardPart, hazardKills} from "./shared/hazards.js";
 import {createAudio} from "./audio/engine.js";
 import {near as nearW, buildNav as buildNavW, cellOf, cellXZ, nearestWalk, astar, segClear as segClearW, rayClear as rayClearW, mainRegion as mainRegionW, pickSpots as pickSpotsW, indexBoxes, rng32, NAV, NX0, NZ0, NW, NH} from "./shared/world.js";
 import {MonsterSim, MON_STATES, SHOT_RANGE, SHOT_COOL, HIT_R, SHOT_NOISE_S, BANISH_PATH, BANISH_FROM_PLAYER, BANISH_WAIT, BANISH_IMMUNE, GLITCH_S, NOISE_WALK, NOISE_CARRY_CROUCH, NOISE_WALL, CHASE_LOSE_S, SEARCH_S, spawnPlan, rayMonster as rayMonsterW, banishSpot as banishSpotW, resolveShot as resolveShotW, swarmApart, stunNear} from "./shared/monsters.js";
@@ -587,6 +588,7 @@ async function loadScene(id, arrival) {
   Object.assign(S, {id, art: chamber ? chamber.floor : id, floor: cfg.floor, root, baked: bake.n, bake, lightSet: "day", grid: new Map(), cams: doc.cameras || [], mapLayer: null, markers: doc.markers || [], colliders: doc.colliders, zones: doc.zones || []});
   S.sceneLinks = sceneLinksOf(id, doc);
   S.linkDoors = new Set((Array.isArray(doc.links) ? doc.links : []).map(l => "DoorLeaf_" + l.door));          // its ways in and on: never barricaded (shared/barricade.js)
+  placeHazards(passage ? {} : doc, root);
   applySky(id, root); addBackdrop(cfg, root);
   boxes.length = 0; doors.length = 0;
   for (const c of doc.colliders) boxes.push({n: c.min, x: c.max});
@@ -1885,6 +1887,38 @@ function showResults(rows) {
 // monsters as the manifest says, placed far from where you stand. After that it is quiet time; the stairs-down door is open from the start (clearing rules come with the objectives).
 const GB = {mode: null, wave: null, load: null, kit: null};                       // load: the loadout (shared/loadout.js), only inside the mode
 const GBI = REGISTRY.modes.going_back_in;
+// ---- the hazards (shared/hazards.js; the owner, 2026-12-01: they always run, each touch is a monster hit, and they kill monsters too). Each moves its own part of the
+// chamber's model (`Hazard_<kind>_<n>`) on the chamber's clock: solo the page's own, from when the chamber loaded; in a room the server's, sent with the wave and the
+// snapshots (hz). Solo the page hurts you and kills the monsters they touch; in a room the server does. The tide is also water you can swim in, up to where it has risen.
+const HZ = {t0: performance.now(), hitAt: -Infinity};
+const hzClock = () => (performance.now() - HZ.t0) / 1000;
+function placeHazards(doc, root) {
+  S.hazards = hazardsOf(doc).map(h => {
+    const node = root.getObjectByName(h.name), x = {h, node};
+    if (node) node.traverse(o => { o.matrixAutoUpdate = true; });
+    if (h.kind === "tide") { x.water = {kind: "water", name: h.name, min: [...h.zone.min], max: [...h.zone.max]}; S.zones = [...S.zones, x.water]; }
+    return x;
+  });
+  HZ.t0 = performance.now(); HZ.hitAt = -Infinity;
+}
+// a floor spot clear of every hazard's zone by m metres (the tests stage fights there: a hazard is not what they test)
+const clearOfHazards = ([x, z], m = 3) => !(S.hazards || []).some(({h: {zone: Z}}) => x > Z.min[0] - m && x < Z.max[0] + m && z > Z.min[2] - m && z < Z.max[2] + m);
+function hazardSync(hz) {                                                     // the server's chamber clock: follow it when the page has drifted from it
+  if (!Number.isFinite(hz)) return;
+  const want = performance.now() - hz * 1000; if (Math.abs(want - HZ.t0) > 250) HZ.t0 = want;
+}
+function hazardTick() {
+  if (!S.hazards || !S.hazards.length) return;
+  const t = hzClock(), solo = !net.on && GB.mode === "going_back_in"; HZ.t = t;          // HZ.t: the clock of the frame last drawn
+  for (const x of S.hazards) {
+    const st = hazardAt(x.h, t), pt = hazardPart(x.h, t, st);
+    if (x.node) { x.node.position.set(...pt.pos); x.node.scale.set(...pt.scale); x.node.visible = pt.visible; }
+    if (x.water) x.water.max[1] = st.level;
+    if (!solo || !st.on) continue;
+    if (!dead && !loading && hazardTouches(x.h, {x: P.p.x, y: P.p.y, z: P.p.z}, t, st) && mayHit(HZ.hitAt, t)) { HZ.hitAt = t; applyHit(HIT_DMG); }
+    for (const m of [...monsters]) if (hazardKills(m) && hazardTouches(x.h, {x: m.pos.x, y: m.fy, z: m.pos.z}, t, st)) { flashAt(m.pos.x, m.pos.z); killMonster(m); }
+  }
+}
 function startChamber(ch) {
   GB.mode = ch ? "going_back_in" : null; GB.wave = null; if (!ch) { GB.load = null; GB.kit = null; STN.spot = null; }
   TRAPS.list.length = 0; TRAPS.flashes.length = 0; clearFlights(); clearFlames(); clearRockets();       // traps stay in the chamber they were set in; a dart in the air does not
@@ -1902,6 +1936,7 @@ function gbWave(m) {
   monsters.forEach(mo => mo.dispose()); monsters.length = 0; net.snap = null;
   for (const [wid, x, z] of m.l) monsters.push(Object.assign(new Monster(cfg, S.id, x, z), {wid}));
   GB.wave = {chamber: m.scene, no: m.no, monsters: m.monsters, t0: performance.now(), kills: m.kills, cleared: m.cleared};
+  if (Number.isFinite(m.hz)) HZ.t0 = performance.now() - m.hz * 1000;          // the chamber's clock, for its hazards
   if (m.fresh) toast(`WAVE ${m.no} of ${m.of}: ${m.l.length} of them are in here with you`, 4200);
   for (const t of TRAPS.list) if (t.mesh) S.root.remove(t.mesh); TRAPS.list.length = 0;
   for (const t of m.traps || []) gbTrap(t, false);                      // what was set before you came in
@@ -3405,6 +3440,7 @@ function onNet(m) {
       break;
     }
     case "m":
+      if (m.scene === S.id) hazardSync(m.hz);
       if (m.scene !== S.id || net.host()) break;
       net.snap = m;
       if (m.d) { const now = performance.now(); for (const dr of doors) if (!dr.link && !dr.lift && now - (dr.at || 0) > 1500) dr.target = m.d.includes(dr.d.name) ? 1 : 0; }
@@ -3690,6 +3726,7 @@ function update(dt) {
   if (loading || OW.open || STN.open || PC.open || SH.open) return;
   updateDoors(dt);
   if (RIDE.on) { rideTick(dt); return; }
+  hazardTick();
   if (dead) {
     deadT += dt;
     if (net.on) { simMonsters(dt); $("death").textContent = "DOWNED · " + Math.max(0, Math.ceil(DOWNED_S - deadT)); }
@@ -3799,7 +3836,7 @@ FIN.t0 = performance.now();
 await loadScene(net.on && net.start ? net.start : "B1");                 // a room starts where its mode says (the server's welcome): B1, or the first chamber of Going back in
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
-window.__game = {CITY_ALL, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
