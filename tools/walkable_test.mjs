@@ -60,6 +60,10 @@ try {
       if (!spot) { check(`${l.id}: has an F spot`, false); continue; }
       await noon(); await page.evaluate(id => window.__game.loadScene(id, null), l.from.scene); await settled(page, l.from.scene); await noon();
       if (l.connector !== "walk" || code) await at(page, [spot[0], spot[1], spot[2]]);          // a walk link is stepped onto below, from away (standing on it would fire it now)
+      if (Number.isInteger(l.unit) && l.unit !== 301) {          // floor 3: solo, your room is 301; the other nine are locked to you (tools/apartment_mp_test.mjs opens them in a room)
+        const p = await page.evaluate(() => window.__game.sceneLinkPrompt());
+        check(`${l.id}: someone else's room, so it says it is locked`, /Room \d+ is locked/.test(p), p); continue;
+      }
       if (l.status !== "built") {
         const p = await page.evaluate(() => window.__game.sceneLinkPrompt());
         check(`${l.id}: planned, so it says it is shut`, /shut/.test(p), p); continue;
@@ -72,6 +76,9 @@ try {
         await at(page, [spot[0] + 3, spot[1], spot[2]]); await page.waitForTimeout(150); await at(page, [spot[0], spot[1], spot[2]]);          // arrive away from it, then step onto it
       }
       const ok = await settled(page, l.to.scene), w = await where(page);
+      // a lift (tools/lift_test.mjs) brings you out in its car, facing out: the link's arrival is the spot just outside it
+      const car = await page.evaluate(() => { const g = window.__game; let best = null; for (const dr of g.S.lifts || []) { const d = Math.hypot(dr.lift.car[0] - g.P.p.x, dr.lift.car[2] - g.P.p.z); if (d < 0.1) best = {face: dr.lift.face}; } return best; });
+      if (car) { const want = Math.atan2(-car.face[0], -car.face[1]); check(`${l.id}: leads to ${l.to.scene}, in its lift's car, facing out`, ok && Math.abs(Math.atan2(Math.sin(w.yaw - want), Math.cos(w.yaw - want))) < 0.05, JSON.stringify(w)); continue; }
       const face = l.to.face ? Math.abs(((w.yaw - Math.atan2(-l.to.face[0], -l.to.face[1])) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) < 0.05 : true;
       check(`${l.id}: leads to ${l.to.scene}, at its arrival, facing its way`, ok && Math.hypot(w.p[0] - l.to.arrive[0], w.p[2] - l.to.arrive[2]) < 0.6 && face, JSON.stringify(w));
     }

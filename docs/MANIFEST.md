@@ -118,10 +118,14 @@ of its links. After a builder or a scene file changes, run `python3 tools/blende
 
 On the page a Blender scene's ways out are data: F near a door's `at` follows the manifest's built link from it, and a `walk` link follows as you step onto it (after
 you have stepped away from where you arrived). A manifest link may name its own F spot (`from.at`) on a scene whose file has no links (the mall's entrance, the
-grocery's main floor, the laboratory, the museum's hall, hotel floor 3's room 301). `tools/walkable_test.mjs` loads every scene and follows every link.
+grocery's main floor, the laboratory, the museum's hall, hotel floor 3's apartment doors). `tools/walkable_test.mjs` loads every scene and follows every link.
 
 What the owner chose (2026-11-28):
-- **The apartment tower's door opens the hotel's lobby** ("Lobby only"). Your apartment is room 301 on floor 3; its door leads back to that corridor.
+- **The apartment tower's door opens the hotel's lobby** ("Lobby only"). Your apartment is one of floor 3's rooms; its door leads back to that corridor.
+- **Each player has their own room number** (2026-11-28, "each player gets their own room number"): floor 3's rooms 301 to 310, one per player of a room by their
+  colour (the server's `unit`; solo, 301). Your own door opens into the apartment and the others say they are locked; nobody is shown in anyone else's apartment
+  (the server relays no positions there and the party list's Go is refused), and the apartment's door brings you back out at your own door. `wire_scenes.py` makes
+  the ten room links (each carries `unit`) and `APARTMENT_UNITS` from floor 3's doors. The save stays one apartment per browser.
 - **Secret Operations is open for now** ("Open for now"): the lab's B2 door and the grocery's freight lift need no keycard yet.
 - **Everything is wired in one go**, the chambers and Right Door, Wrong Exit's Blender rooms included.
 
@@ -130,7 +134,7 @@ way into Right Door, Wrong Exit and a room can follow it, and the town's towers 
 
 Choices taken from the PRs' own proposals, open to the owner: Going back in starts in `gbi_L4_1` and runs one way down; `gbi_L4_3`'s sky hall arrives just inside
 the store's sealed glass doors; B1's way on to `gbi_B1_2` is an F spot by its north wall (the proposed sky hall is not placed yet); `gbi_B1_4`'s way out stays
-planned; the hotel's maze is a fixed chain 01 to 07 and its pools' underwater route stays planned until swimming exists. The hotel's room doors (but 301) do not
+planned; the hotel's maze is a fixed chain 01 to 07. Its eleven sub-floor pools are one underwater route (`pool_route`, F to swim on), and the last one's underwater door comes up in the store's basement, B1 (solo for now: in a room B1 is a floor of the round). Swimming (`shared/swim.js`, the owner's breath meter): in a `water` zone deeper than a wade you swim (Space rises, crouch sinks), you hold your breath for 30 s with your head under, it comes back three times as fast at the surface, and once it is gone the water hurts you every 2 s. The hotel's room doors (but 301) do not
 open yet, the kit's elevator car is not drawn moving, and the Overworld's table and bus station sets are still the page's own.
 
 ## Commands

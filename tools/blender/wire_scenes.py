@@ -15,6 +15,7 @@ Every new scene is a presence scene (a room's players see each other there). A l
 the grocery's main floor, the laboratory) is soloOnly, as the manifest requires.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -34,7 +35,7 @@ KIT_GLB = {f"sky_hall_{k:02d}": "world/kit/sky_hall.glb" for k in range(1, 5)}
 # the connector a pair names -> the manifest's connector (the manifest's list is extended with the new kinds)
 CONNECTOR = {"door": "doors"}
 # pairs that stay planned: under water, until swimming exists (the hotel's pools)
-PLANNED = {"pool_route": "Under water: shut until swimming exists."}
+PLANNED = {}                       # connectors whose links stay shut: none since swimming (shared/swim.js) opened the hotel's underwater pool route
 # scenes that are not presence scenes (links touching them are soloOnly)
 SOLO_SCENES = {"entrance", "main_floor", "laboratory", "galleries"}
 
@@ -65,11 +66,12 @@ JOINS = [
     # the hotel: the apartment tower's door opens the lobby (the owner, 2026-11-28: "Lobby only"); the lobby's front doors lead back out
     ("city.tower>hotel_lobby", {"area": "city", "scene": "street", "door": "tower"}, ("hotel", "lobby", "street"), "doors", {}),
     ("hotel.lobby.street", {"area": "hotel", "scene": "lobby", "door": "street"}, {"area": "city", "scene": "street", "arrive": [-6.2, 0.0, -19.0], "face": [1.0, 0.0]}, "doors", {}),
-    # your apartment is room 301 on hotel floor 3 (its door's room_layout is "apartment"); the apartment's door leads back to that corridor
-    ("hotel.floor_3.room_301>apartment", {"area": "hotel", "scene": "floor_3", "door": "room_301", "at": [-16.0, 0.0, -0.6]},
-     {"area": "city", "scene": "apartment", "arrive": [1.5, 0.0, 1.4], "face": [0.0, -1.0]}, "doors", {"note": "Your apartment: room 301."}),
-    ("city.apartment>floor_3", {"area": "city", "scene": "apartment", "door": "front_door"},
-     {"area": "hotel", "scene": "floor_3", "arrive": [-16.0, 0.0, -0.2], "face": [0.0, 1.0]}, "doors", {}),
+    # your apartment is one of floor 3's ten rooms (their doors' room_layout is "apartment"): the owner, 2026-11-28, "each player gets their own room number". The ten
+    # room links and the apartment's way back to each door are made from floor_3's doors by apartment_units() below; solo, and the way back's default, is 301.
+    # the sub-floor pools' long way down (the owner's map: "separate pools connected underwater, a long way with many levels between"): from the last pool's underwater
+    # door you come up in the store's basement, B1, in its middle. Solo for now: in a room B1 is a floor of the round the server runs, not a place to swim into.
+    ("hotel.sub_pools>lot.B1", {"area": "hotel", "scene": "sub_pool_11", "door": "under_b1"}, {"area": "lot", "scene": "B1", "arrive": [0.0, -3.0, 0.0], "face": [0.0, -1.0]},
+     "pool_route", {"soloOnly": True, "note": "The long swim ends in the store's basement."}),
     # the Overworld's road (#115): its north end walks into the forest, and the forest's signpost back walks to the road's forest end
     ("overworld.road.forest", ("overworld", "road", "forest"), {"area": "dreamcore_forest", "scene": "forest", "arrive": [0.0, 0.0, 6.0], "face": [0.0, -1.0]}, "walk", {}),
     ("forest.road>lot", {"area": "dreamcore_forest", "scene": "forest", "door": "road_back"}, ("overworld", "road", "forest"), "walk",
@@ -212,13 +214,44 @@ def collect():
     return scenes, links, problems
 
 
-def render(scenes, links):
+APT_IN, APT_FACE = [1.5, 0.0, 1.4], [0.0, -1.0]      # where you stand inside the apartment when you come in (part 1's apartment, the scene `apartment`)
+
+
+def apartment_units():
+    """Floor 3's ten apartment doors: for each room number, the F spot in the corridor and where the apartment's front door brings you back out, facing away from it."""
+    units = {}
+    for d in (world("floor_3") or {}).get("doors", []):
+        if d.get("room_layout") != "apartment" or not d.get("room"):
+            continue
+        th = math.radians(d["closed_yaw_deg"])
+        cx, hz = d["hinge"][0] + math.cos(th) * d["width"] / 2, d["hinge"][2]
+        side = 1 if hz > 0 else -1                        # the corridor runs along x; the north rooms' doors are at z < 0, the south ones' at z > 0
+        units[int(d["room"])] = {"door": "room_" + d["room"], "at": [num(round(cx, 3)), 0.0, num(round(hz - side * 0.7, 3))],
+                                 "arrive": [num(round(cx, 3)), 0.0, num(round(hz - side * 1.1, 3))], "face": [0.0, num(-side)]}
+    return dict(sorted(units.items()))
+
+
+def apartment_links(units):
+    out = []
+    for n, u in units.items():
+        out.append({"id": f"hotel.floor_3.room_{n}>apartment", "status": "built", "connector": "doors", "unit": n,
+                    "from": {"area": "hotel", "scene": "floor_3", "door": u["door"], "at": u["at"]},
+                    "to": {"area": "city", "scene": "apartment", "arrive": APT_IN, "face": APT_FACE},
+                    "note": f"Room {n}: the apartment of the player whose room number it is (solo: 301)."})
+    if 301 in units:
+        out.append({"id": "city.apartment>floor_3", "status": "built", "connector": "doors", "from": {"area": "city", "scene": "apartment", "door": "front_door"},
+                    "to": {"area": "hotel", "scene": "floor_3", "arrive": units[301]["arrive"], "face": units[301]["face"]},
+                    "note": "Back out to your own door: the page takes the arrival for your room number from APARTMENT_UNITS."})
+    return out
+
+
+def render(scenes, links, units=None):
     j = lambda v: json.dumps(v, separators=(", ", ": ")).replace('"area": ', "area: ").replace('"scene": ', "scene: ").replace('"door": ', "door: ") \
         .replace('"arrive": ', "arrive: ").replace('"face": ', "face: ").replace('"at": ', "at: ").replace('"id": ', "id: ").replace('"status": ', "status: ") \
         .replace('"connector": ', "connector: ").replace('"from": ', "from: ").replace('"to": ', "to: ").replace('"note": ', "note: ").replace('"soloOnly": ', "soloOnly: ") \
         .replace('"floorY": ', "floorY: ").replace('"files": ', "files: ").replace('"presence": ', "presence: ").replace('"multiplayer": ', "multiplayer: ") \
         .replace('"loot": ', "loot: ").replace('"lockers": ', "lockers: ").replace('"packs": ', "packs: ").replace('"chamber": ', "chamber: ").replace('"floor": ', "floor: ") \
-        .replace('"index": ', "index: ").replace('"wave": ', "wave: ").replace('"monsters": ', "monsters: ").replace('"kind": ', "kind: ").replace('"stairsDown": ', "stairsDown: ").replace('"next": ', "next: ")
+        .replace('"index": ', "index: ").replace('"wave": ', "wave: ").replace('"monsters": ', "monsters: ").replace('"kind": ', "kind: ").replace('"stairsDown": ', "stairsDown: ").replace('"next": ', "next: ").replace('"unit": ', "unit: ")
     lines = ["// Made by tools/blender/wire_scenes.py from the Blender areas' greybox builders (their SCENES and PAIRS) and world/<scene>.json. Do not edit:",
              "// change the builder or JOINS in that script and run it (`--check` tells whether this file is current). shared/farway.manifest.js uses it.", "",
              "export const BLENDER_SCENES = {"]
@@ -229,14 +262,20 @@ def render(scenes, links):
     lines += ["};", "", "export const BLENDER_LINKS = ["]
     lines += [f"  {j(l)}," for l in links]
     lines += ["];", ""]
+    if units:
+        lines += ["// floor 3's apartments by room number: the door, its F spot in the corridor, and where you come back out of the apartment", "export const APARTMENT_UNITS = {"]
+        lines += [f"  {n}: {j(u)}," for n, u in units.items()]
+        lines += ["};", ""]
     return "\n".join(lines)
 
 
 def main(argv):
     scenes, links, problems = collect()
+    units = apartment_units()
+    links += apartment_links(units)
     for p in problems:
         print("note: " + p)
-    text = render(scenes, links)
+    text = render(scenes, links, units)
     if "--check" in argv:
         ok = OUT.exists() and OUT.read_text() == text
         print("farway.scenes.js is current" if ok else "farway.scenes.js is out of date: run tools/blender/wire_scenes.py")
