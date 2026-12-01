@@ -86,10 +86,10 @@ try {
   await stand(a, idA, "parking_lot", -20, 44, "Ann walks off");
   await until("Bob sees Ann move", b, id => { const p = window.__game.net.peers.get(id); return p && Math.hypot(p.tx + 20, p.tz - 44) < 0.5 && Math.hypot(p.obj.position.x + 20, p.obj.position.z - 44) < 1; }, idA, async () => JSON.stringify(await peerOn(b, idA)));
 
-  // ---- the lot runs no rules: the store-doors screen is each player's own, and Going back in is not offered to a room
+  // ---- the lot runs no rules: the store-doors screen is each player's own; in a room the host (Ann, in first) chooses for everyone (tools/newround_mp_test.mjs takes the room on)
   await a.evaluate(() => { const g = window.__game; g.OW.armed = true; g.P.p.set(0, g.S.floor + 0.02, 30); g.P.v.set(0, 0, 0); g.step(0.02); });
-  const opt = await a.evaluate(() => ({open: window.__game.OW.open, back: document.getElementById("o-back").disabled}));
-  check("at the store doors the options screen opens, with Going back in shut for a room", opt.open && opt.back, JSON.stringify(opt));
+  const opt = await a.evaluate(() => ({open: window.__game.OW.open, back: document.getElementById("o-back").disabled, orig: document.getElementById("o-original").disabled, note: document.getElementById("o-note").textContent}));
+  check("at the store doors the options screen opens, and Ann, the host, may choose for the room", opt.open && !opt.back && !opt.orig && /whole room/.test(opt.note), JSON.stringify(opt));
   check("Bob's screen did not open", !(await b.evaluate(() => window.__game.OW.open)));
   await a.evaluate(() => window.__game.closeOptions());
 

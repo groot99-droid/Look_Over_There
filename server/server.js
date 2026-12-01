@@ -153,8 +153,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
   const presenceSnap = (p, m) => ({t: "s", id: p.id, scene: p.scene, x: p.st.x, y: p.st.y, z: p.st.z, yaw: p.st.yaw, crouch: p.st.crouch ? 1 : 0, moving: p.st.moving ? 1 : 0, run: p.st.run ? 1 : 0,
     hp: Math.round(p.ps.hp.hp), ...(Number.isFinite(m.tod) && m.tod >= 0 && m.tod < 24 ? {tod: Math.round(m.tod * 100) / 100} : {})});
 
+  // the room's host: the player who has been in it longest. They pick the next round at the store's doors for everyone (newround below).
+  const hostOf = room => { let h = null; for (const p of room.players.values()) if (!h || p.seq < h.seq) h = p; return h ? h.id : null; };
   // the waiting room: everyone readies, then a countdown, then the round starts for the whole room (a round runs until the room empties)
-  const lobbyMsg = room => ({t: "lobby", phase: room.phase, countdownMs: room.timer ? countdownMs : null,
+  const lobbyMsg = room => ({t: "lobby", phase: room.phase, host: hostOf(room), countdownMs: room.timer ? countdownMs : null,
     players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, ready: p.ready}))});
   function lobbyChanged(room) {
     if (room.phase !== "lobby") return;
@@ -192,12 +194,24 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         me.unit = FIRST_UNIT + COLORS.indexOf(me.color);                              // your own room on the hotel's floor 3: one per colour, so ten for ten players, and freed with the colour
         claimFlags(me, m.flags);
         room.players.set(me.id, me);
-        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
+        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
         broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char, unit: me.unit}, me.id);
         lobbyChanged(room);
         return;
       }
+      if (room.closed) return;                                        // the host started a new round: this room is over, its players are on their way to the new one
       switch (m.t) {
+        case "newround": {                                            // the host, at the store's doors, picks the next round for the whole room: a fresh room of that mode, same code
+          const mode = m.mode, def = typeof mode === "string" && Object.hasOwn(modes, mode) ? modes[mode] : null;
+          if (me.id !== hostOf(room)) { send(me, {t: "newround", refused: "not_host", host: hostOf(room)}); break; }
+          if (!def || def.status !== "built") { send(me, {t: "newround", refused: "unknown_mode"}); break; }
+          if (!me.flags.has("original_complete")) { send(me, {t: "newround", refused: "requires", missing: ["original_complete"]}); break; }
+          const key = partyKey(room.mode, room.code);
+          if (rooms.get(key) === room) rooms.delete(key);
+          clearTimeout(room.timer); room.timer = null; room.closed = true;
+          broadcast(room, {t: "newround", mode, code: room.code});
+          break;
+        }
         case "ready":
           me.ready = !!m.ready; lobbyChanged(room);
           break;
@@ -344,7 +358,9 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
       putBackLocker(room, me.id);
       room.players.delete(me.id); pruneFloors(room);
       broadcast(room, {t: "leave", id: me.id});
-      if (!room.players.size) { clearTimeout(room.timer); rooms.delete(partyKey(room.mode, room.code)); } else { lobbyChanged(room); checkDone(room); }
+      const key = partyKey(room.mode, room.code);
+      if (!room.players.size) { clearTimeout(room.timer); if (rooms.get(key) === room) rooms.delete(key); }          // (a room closed by a new round may share its key with the new one: leave that be)
+      else if (!room.closed) { broadcast(room, {t: "host", id: hostOf(room)}); lobbyChanged(room); checkDone(room); }
     });
   });
   return new Promise(resolve => httpServer.listen(port, () => resolve({httpServer, wss, port: httpServer.address().port, rooms, tickStats,
