@@ -1,0 +1,920 @@
+{
+ "scene": "rdwe_god_oneiros",
+ "colliders": [
+  {
+   "s": "brazier",
+   "min": [
+    -0.397,
+    0.0,
+    -3.397
+   ],
+   "max": [
+    0.397,
+    1.1,
+    -2.603
+   ]
+  },
+  {
+   "s": "door_in",
+   "min": [
+    -0.47,
+    0.0,
+    4.5
+   ],
+   "max": [
+    0.47,
+    2.16,
+    4.8
+   ]
+  },
+  {
+   "s": "floor",
+   "min": [
+    -5.0,
+    -0.2,
+    -4.5
+   ],
+   "max": [
+    5.0,
+    0.0,
+    4.5
+   ]
+  },
+  {
+   "s": "furn_ON-01_bedside_table_N",
+   "min": [
+    -4.96,
+    0.0,
+    -0.937
+   ],
+   "max": [
+    -4.624,
+    0.62,
+    -0.563
+   ]
+  },
+  {
+   "s": "furn_ON-01_bedside_table_S",
+   "min": [
+    -4.96,
+    0.0,
+    1.363
+   ],
+   "max": [
+    -4.624,
+    0.62,
+    1.737
+   ]
+  },
+  {
+   "s": "furn_ON-02_armchair",
+   "min": [
+    3.51,
+    0.0,
+    2.902
+   ],
+   "max": [
+    3.99,
+    1.15,
+    3.498
+   ]
+  },
+  {
+   "s": "furn_ON-03_dresser",
+   "min": [
+    4.43,
+    0.0,
+    0.287
+   ],
+   "max": [
+    4.97,
+    0.88,
+    1.313
+   ]
+  },
+  {
+   "s": "furn_ON-04_tall_cabinet",
+   "min": [
+    4.4,
+    0.0,
+    -3.883
+   ],
+   "max": [
+    4.96,
+    1.9,
+    -3.217
+   ]
+  },
+  {
+   "s": "furn_ON-05_bed",
+   "min": [
+    -4.96,
+    0.0,
+    -0.498
+   ],
+   "max": [
+    -2.81,
+    1.721,
+    1.298
+   ]
+  },
+  {
+   "s": "furn_ON-07_writing_desk",
+   "min": [
+    4.458,
+    0.0,
+    2.65
+   ],
+   "max": [
+    4.97,
+    0.759,
+    3.75
+   ]
+  },
+  {
+   "s": "gate_horn_post_E",
+   "min": [
+    3.245,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    3.841,
+    3.3,
+    -3.968
+   ]
+  },
+  {
+   "s": "gate_horn_post_W",
+   "min": [
+    1.059,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    1.57,
+    3.3,
+    -3.968
+   ]
+  },
+  {
+   "s": "gate_ivory_post_E",
+   "min": [
+    -1.605,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    -1.143,
+    3.298,
+    -3.964
+   ]
+  },
+  {
+   "s": "gate_ivory_post_W",
+   "min": [
+    -3.457,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    -2.98,
+    3.298,
+    -3.964
+   ]
+  },
+  {
+   "s": "leaf_horn_L",
+   "min": [
+    0.0,
+    0.0,
+    -0.035
+   ],
+   "max": [
+    0.825,
+    1.99,
+    0.035
+   ]
+  },
+  {
+   "s": "leaf_horn_R",
+   "min": [
+    -0.825,
+    0.0,
+    -0.035
+   ],
+   "max": [
+    0.0,
+    1.99,
+    0.035
+   ]
+  },
+  {
+   "s": "leaf_ivory_L",
+   "min": [
+    -2.994,
+    0.0,
+    -4.256
+   ],
+   "max": [
+    -2.697,
+    2.142,
+    -3.592
+   ]
+  },
+  {
+   "s": "leaf_ivory_R",
+   "min": [
+    -1.888,
+    0.0,
+    -4.256
+   ],
+   "max": [
+    -1.591,
+    2.142,
+    -3.592
+   ]
+  },
+  {
+   "s": "passage_horn_E",
+   "min": [
+    3.295,
+    0.0,
+    -6.0
+   ],
+   "max": [
+    3.595,
+    2.88,
+    -4.5
+   ]
+  },
+  {
+   "s": "passage_horn_W",
+   "min": [
+    1.22,
+    0.0,
+    -6.0
+   ],
+   "max": [
+    1.52,
+    2.88,
+    -4.5
+   ]
+  },
+  {
+   "s": "passage_horn_back",
+   "min": [
+    1.52,
+    0.0,
+    -6.3
+   ],
+   "max": [
+    3.295,
+    2.88,
+    -5.95
+   ]
+  },
+  {
+   "s": "passage_ivory_E",
+   "min": [
+    -1.555,
+    0.0,
+    -6.0
+   ],
+   "max": [
+    -1.255,
+    2.535,
+    -4.5
+   ]
+  },
+  {
+   "s": "passage_ivory_W",
+   "min": [
+    -3.33,
+    0.0,
+    -6.0
+   ],
+   "max": [
+    -3.03,
+    2.535,
+    -4.5
+   ]
+  },
+  {
+   "s": "passage_ivory_back",
+   "min": [
+    -3.03,
+    0.0,
+    -6.3
+   ],
+   "max": [
+    -1.555,
+    2.535,
+    -5.95
+   ]
+  },
+  {
+   "s": "pilaster_N",
+   "min": [
+    -0.25,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    0.25,
+    3.8,
+    -4.25
+   ]
+  },
+  {
+   "s": "pilaster_NE",
+   "min": [
+    4.62,
+    0.0,
+    -4.62
+   ],
+   "max": [
+    5.12,
+    3.8,
+    -4.12
+   ]
+  },
+  {
+   "s": "pilaster_NW",
+   "min": [
+    -5.12,
+    0.0,
+    -4.62
+   ],
+   "max": [
+    -4.62,
+    3.8,
+    -4.12
+   ]
+  },
+  {
+   "s": "pilaster_SE",
+   "min": [
+    4.62,
+    0.0,
+    4.12
+   ],
+   "max": [
+    5.12,
+    3.8,
+    4.62
+   ]
+  },
+  {
+   "s": "pilaster_SW",
+   "min": [
+    -5.12,
+    0.0,
+    4.12
+   ],
+   "max": [
+    -4.62,
+    3.8,
+    4.62
+   ]
+  },
+  {
+   "s": "wall_E",
+   "min": [
+    5.0,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    5.3,
+    3.8,
+    4.5
+   ]
+  },
+  {
+   "s": "wall_N_a",
+   "min": [
+    -5.0,
+    0.0,
+    -4.8
+   ],
+   "max": [
+    -3.03,
+    3.8,
+    -4.5
+   ]
+  },
+  {
+   "s": "wall_N_b",
+   "min": [
+    -1.555,
+    0.0,
+    -4.8
+   ],
+   "max": [
+    1.52,
+    3.8,
+    -4.5
+   ]
+  },
+  {
+   "s": "wall_N_c",
+   "min": [
+    3.295,
+    0.0,
+    -4.8
+   ],
+   "max": [
+    5.0,
+    3.8,
+    -4.5
+   ]
+  },
+  {
+   "s": "wall_N_head_horn",
+   "min": [
+    1.52,
+    2.88,
+    -4.8
+   ],
+   "max": [
+    3.295,
+    3.8,
+    -4.5
+   ]
+  },
+  {
+   "s": "wall_N_head_ivory",
+   "min": [
+    -3.03,
+    2.535,
+    -4.8
+   ],
+   "max": [
+    -1.555,
+    3.8,
+    -4.5
+   ]
+  },
+  {
+   "s": "wall_S_a",
+   "min": [
+    -5.0,
+    0.0,
+    4.5
+   ],
+   "max": [
+    -0.47,
+    3.8,
+    4.8
+   ]
+  },
+  {
+   "s": "wall_S_b",
+   "min": [
+    0.47,
+    0.0,
+    4.5
+   ],
+   "max": [
+    5.0,
+    3.8,
+    4.8
+   ]
+  },
+  {
+   "s": "wall_S_head",
+   "min": [
+    -0.47,
+    2.16,
+    4.5
+   ],
+   "max": [
+    0.47,
+    3.8,
+    4.8
+   ]
+  },
+  {
+   "s": "wall_W",
+   "min": [
+    -5.3,
+    0.0,
+    -4.5
+   ],
+   "max": [
+    -5.0,
+    3.8,
+    4.5
+   ]
+  },
+  {
+   "s": "passage_ivory_floor",
+   "min": [
+    -3.03,
+    -0.2,
+    -6.0
+   ],
+   "max": [
+    -1.555,
+    0.0,
+    -4.5
+   ]
+  },
+  {
+   "s": "passage_horn_floor",
+   "min": [
+    1.52,
+    -0.2,
+    -6.0
+   ],
+   "max": [
+    3.295,
+    0.0,
+    -4.5
+   ]
+  }
+ ],
+ "colliders_off": [
+  {
+   "s": "wrong1_ON-01_bedside_table_N",
+   "min": [
+    4.624,
+    0.0,
+    -0.937
+   ],
+   "max": [
+    4.96,
+    0.62,
+    -0.563
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-01_bedside_table_S",
+   "min": [
+    4.624,
+    0.0,
+    1.363
+   ],
+   "max": [
+    4.96,
+    0.62,
+    1.737
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-02_armchair",
+   "min": [
+    -3.99,
+    0.0,
+    2.902
+   ],
+   "max": [
+    -3.51,
+    1.15,
+    3.498
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-03_dresser",
+   "min": [
+    -4.97,
+    0.0,
+    0.287
+   ],
+   "max": [
+    -4.43,
+    0.88,
+    1.313
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-04_tall_cabinet",
+   "min": [
+    -4.96,
+    0.0,
+    -3.883
+   ],
+   "max": [
+    -4.4,
+    1.9,
+    -3.217
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-05_bed",
+   "min": [
+    2.81,
+    0.0,
+    -0.498
+   ],
+   "max": [
+    4.96,
+    1.721,
+    1.298
+   ],
+   "set": "wrong1"
+  },
+  {
+   "s": "wrong1_ON-07_writing_desk",
+   "min": [
+    -4.97,
+    0.0,
+    2.65
+   ],
+   "max": [
+    -4.458,
+    0.759,
+    3.75
+   ],
+   "set": "wrong1"
+  }
+ ],
+ "doors": [
+  {
+   "name": "DoorLeaf_Oneiros_Horn_L",
+   "level": "rdwe_god_oneiros",
+   "hinge": [
+    1.57,
+    0.0,
+    -4.234
+   ],
+   "width": 0.825,
+   "height": 1.99,
+   "closed_yaw_deg": -72.0,
+   "swing_deg": -72.0,
+   "state": "open",
+   "exit": "Oneiros_Horn",
+   "state_note": "open 72 degrees into the room; rotate about z by +72 to close"
+  },
+  {
+   "name": "DoorLeaf_Oneiros_Horn_R",
+   "level": "rdwe_god_oneiros",
+   "hinge": [
+    3.245,
+    0.0,
+    -4.234
+   ],
+   "width": 0.825,
+   "height": 1.99,
+   "closed_yaw_deg": 72.0,
+   "swing_deg": 72.0,
+   "state": "open",
+   "exit": "Oneiros_Horn",
+   "state_note": "open 72 degrees into the room; rotate about z by -72 to close"
+  },
+  {
+   "name": "DoorLeaf_Oneiros_In",
+   "level": "rdwe_god_oneiros",
+   "hinge": [
+    -0.47,
+    0.0,
+    4.47
+   ],
+   "width": 0.93,
+   "height": 2.15,
+   "closed_yaw_deg": 0.0,
+   "swing_deg": 0.0,
+   "state": "closed",
+   "exit": "Oneiros_In"
+  },
+  {
+   "name": "DoorLeaf_Oneiros_Ivory_L",
+   "level": "rdwe_god_oneiros",
+   "hinge": [
+    -2.98,
+    0.0,
+    -4.232
+   ],
+   "width": 0.676,
+   "height": 2.142,
+   "closed_yaw_deg": -72.0,
+   "swing_deg": -72.0,
+   "state": "open",
+   "exit": "Oneiros_Ivory",
+   "state_note": "open 72 degrees into the room; rotate about z by +72 to close"
+  },
+  {
+   "name": "DoorLeaf_Oneiros_Ivory_R",
+   "level": "rdwe_god_oneiros",
+   "hinge": [
+    -1.605,
+    0.0,
+    -4.232
+   ],
+   "width": 0.676,
+   "height": 2.142,
+   "closed_yaw_deg": 72.0,
+   "swing_deg": 72.0,
+   "state": "open",
+   "exit": "Oneiros_Ivory",
+   "state_note": "open 72 degrees into the room; rotate about z by -72 to close"
+  }
+ ],
+ "cameras": [],
+ "markers": [
+  {
+   "name": "Entrance",
+   "room": "rdwe_god_oneiros",
+   "level": "rdwe_god_oneiros",
+   "kind": "Entrance",
+   "position": [
+    0.0,
+    0.0,
+    4.0
+   ]
+  },
+  {
+   "name": "Exit",
+   "room": "rdwe_god_oneiros",
+   "level": "rdwe_god_oneiros",
+   "kind": "Exit",
+   "position": [
+    -2.293,
+    0.0,
+    -5.1
+   ]
+  },
+  {
+   "name": "Spawn",
+   "room": "rdwe_god_oneiros",
+   "level": "rdwe_god_oneiros",
+   "kind": "Spawn",
+   "position": [
+    0.0,
+    0.0,
+    3.9
+   ]
+  }
+ ],
+ "links": [
+  {
+   "door": "Oneiros_Horn",
+   "at": [
+    2.408,
+    0.0,
+    -5.1
+   ],
+   "arrive": [
+    2.408,
+    0.0,
+    -3.168
+   ],
+   "face": [
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "door": "Oneiros_In",
+   "at": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "arrive": [
+    0.0,
+    0.0,
+    3.9
+   ],
+   "face": [
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "door": "Oneiros_Ivory",
+   "at": [
+    -2.293,
+    0.0,
+    -5.1
+   ],
+   "arrive": [
+    -2.293,
+    0.0,
+    -3.164
+   ],
+   "face": [
+    0.0,
+    1.0
+   ]
+  }
+ ],
+ "zones": [
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_horn",
+   "min": [
+    1.57,
+    0.0,
+    -5.45
+   ],
+   "max": [
+    3.245,
+    2.02,
+    -4.8
+   ]
+  },
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_ivory",
+   "min": [
+    -2.98,
+    0.0,
+    -5.45
+   ],
+   "max": [
+    -1.605,
+    2.172,
+    -4.8
+   ]
+  }
+ ],
+ "spots": [
+  {
+   "kind": "clock",
+   "name": "Spot_clock",
+   "position": [
+    4.7,
+    0.876,
+    0.52
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "the clock runs backward; its face reversed in the third wrong room"
+  },
+  {
+   "kind": "gate",
+   "name": "Spot_gate_horn",
+   "position": [
+    2.408,
+    0.0,
+    -3.168
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "the Gate of Horn: plain, dull; it is true"
+  },
+  {
+   "kind": "gate",
+   "name": "Spot_gate_ivory",
+   "position": [
+    -2.293,
+    0.0,
+    -3.164
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "the Gate of Ivory: carved, pearl-set, lit; it lies"
+  },
+  {
+   "kind": "hourglass",
+   "name": "Spot_hourglass",
+   "position": [
+    4.714,
+    0.756,
+    2.88
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "the sand falls up (decor_sand_up)"
+  },
+  {
+   "kind": "runner",
+   "name": "Spot_runner",
+   "position": [
+    0.6,
+    0.0,
+    2.4
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "the runner's swirl points to the horn gate"
+  }
+ ]
+}

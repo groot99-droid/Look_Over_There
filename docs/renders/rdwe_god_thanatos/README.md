@@ -198,6 +198,8 @@ PASS no layout object (COL_, Zone_, Marker_, Link_, Arrive_, Spot_) in the GLB
 PASS privacy: no user name, absolute path or session id in the GLB's JSON, the copies or the decompressed .blend; the stills carry no COM or APP1 segment
 ```
 
+**Since then:** `world/rdwe_god_thanatos.json` is written from this `.blend` by `tools/blender/export_rdwe_gods.py` (the doors renamed for the #134 links in memory, the `.blend` and the GLB untouched), and the room is in `tools/blender/build_rdwe_greybox.py` PAIRS; the paragraph below is as it was at delivery.
+
 **`world/rdwe_god_thanatos.json` and `worlddoc check`:** not produced, as with Nyx and Hypnos, because `tools/blender/export_scene.py` is not on `main`. The exporter's objects are in the `.blend`'s `Layout` collection, named as BLENDER_AREAS part 2 asks. There are 53 `COL_` boxes:
 - static: the floor; the nave's two walls and its ten column bases; the south wall; the six torcheres;
 - `COL_apse_*`: the arch wall's two sides, the apse's three walls, the two columns by the exit and the eight standing pieces;
