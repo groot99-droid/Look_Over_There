@@ -313,8 +313,6 @@ export const BLENDER_LINKS = [
   {id: "gbi.gbi_B1_4.exit_to_overworld", status: "planned", connector: "sky_hall", from: {area: "gbi", scene: "gbi_B1_4", door: "exit_to_overworld"}, to: {area: "overworld", scene: "parking_lot"}, note: "The run's end: out to the Overworld's results screen (open question 5)."},
   {id: "city.tower>hotel_lobby", status: "built", connector: "doors", from: {area: "city", scene: "street", door: "tower"}, to: {area: "hotel", scene: "lobby", arrive: [-9.6, 0.0, -19.0], face: [-1.0, 0.0]}},
   {id: "hotel.lobby.street", status: "built", connector: "doors", from: {area: "hotel", scene: "lobby", door: "street"}, to: {area: "city", scene: "street", arrive: [-6.2, 0.0, -19.0], face: [1.0, 0.0]}},
-  {id: "hotel.floor_3.room_301>apartment", status: "built", connector: "doors", from: {area: "hotel", scene: "floor_3", door: "room_301", at: [-16.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Your apartment: room 301."},
-  {id: "city.apartment>floor_3", status: "built", connector: "doors", from: {area: "city", scene: "apartment", door: "front_door"}, to: {area: "hotel", scene: "floor_3", arrive: [-16.0, 0.0, -0.2], face: [0.0, 1.0]}},
   {id: "overworld.road.forest", status: "built", connector: "walk", from: {area: "overworld", scene: "road", door: "forest"}, to: {area: "dreamcore_forest", scene: "forest", arrive: [0.0, 0.0, 6.0], face: [0.0, -1.0]}},
   {id: "forest.road>lot", status: "built", connector: "walk", from: {area: "dreamcore_forest", scene: "forest", door: "road_back"}, to: {area: "overworld", scene: "road", arrive: [0.0, 0.0, -476.0], face: [0.0, 1.0]}, note: "The forest's signpost back: the Overworld's road, at its forest end (the lot is at its other end)."},
   {id: "mall.entrance.wing_books", status: "built", connector: "doors", from: {area: "mall", scene: "entrance", door: "wing_books", at: [0.0, 0.0, -11.3]}, to: {area: "mall", scene: "wing_books", arrive: [0.0, 0.0, 18.6], face: [0.0, -1.0]}, soloOnly: true},
@@ -337,4 +335,29 @@ export const BLENDER_LINKS = [
   {id: "secret_ops.service_entry.freight_lift", status: "built", connector: "service_corridor", from: {area: "secret_ops", scene: "service_entry", door: "freight_lift"}, to: {area: "grocery", scene: "back_of_house", arrive: [39.8, 0.0, 8.8], face: [0.0, -1.0]}},
   {id: "lab.laboratory.b2", status: "built", connector: "doors", from: {area: "lab", scene: "laboratory", door: "b2", at: [0.0, 0.0, -5.4]}, to: {area: "secret_ops", scene: "b2_entry", arrive: [0.0, 0.0, -1.4], face: [0.0, -1.0]}, soloOnly: true},
   {id: "secret_ops.b2_entry.laboratory", status: "built", connector: "doors", from: {area: "secret_ops", scene: "b2_entry", door: "laboratory"}, to: {area: "lab", scene: "laboratory", arrive: [0.0, 0.0, -4.6], face: [0.0, 1.0]}, soloOnly: true},
+  {id: "hotel.floor_3.room_301>apartment", status: "built", connector: "doors", unit: 301, from: {area: "hotel", scene: "floor_3", door: "room_301", at: [-16.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 301: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_302>apartment", status: "built", connector: "doors", unit: 302, from: {area: "hotel", scene: "floor_3", door: "room_302", at: [-8.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 302: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_303>apartment", status: "built", connector: "doors", unit: 303, from: {area: "hotel", scene: "floor_3", door: "room_303", at: [0.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 303: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_304>apartment", status: "built", connector: "doors", unit: 304, from: {area: "hotel", scene: "floor_3", door: "room_304", at: [8.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 304: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_305>apartment", status: "built", connector: "doors", unit: 305, from: {area: "hotel", scene: "floor_3", door: "room_305", at: [16.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 305: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_306>apartment", status: "built", connector: "doors", unit: 306, from: {area: "hotel", scene: "floor_3", door: "room_306", at: [-16.0, 0.0, 0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 306: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_307>apartment", status: "built", connector: "doors", unit: 307, from: {area: "hotel", scene: "floor_3", door: "room_307", at: [-8.0, 0.0, 0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 307: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_308>apartment", status: "built", connector: "doors", unit: 308, from: {area: "hotel", scene: "floor_3", door: "room_308", at: [0.0, 0.0, 0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 308: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_309>apartment", status: "built", connector: "doors", unit: 309, from: {area: "hotel", scene: "floor_3", door: "room_309", at: [8.0, 0.0, 0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 309: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "hotel.floor_3.room_310>apartment", status: "built", connector: "doors", unit: 310, from: {area: "hotel", scene: "floor_3", door: "room_310", at: [16.0, 0.0, 0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 310: the apartment of the player whose room number it is (solo: 301)."},
+  {id: "city.apartment>floor_3", status: "built", connector: "doors", from: {area: "city", scene: "apartment", door: "front_door"}, to: {area: "hotel", scene: "floor_3", arrive: [-16.0, 0.0, -0.2], face: [0.0, 1.0]}, note: "Back out to your own door: the page takes the arrival for your room number from APARTMENT_UNITS."},
 ];
+
+// floor 3's apartments by room number: the door, its F spot in the corridor, and where you come back out of the apartment
+export const APARTMENT_UNITS = {
+  301: {door: "room_301", at: [-16.0, 0.0, -0.6], arrive: [-16.0, 0.0, -0.2], face: [0.0, 1.0]},
+  302: {door: "room_302", at: [-8.0, 0.0, -0.6], arrive: [-8.0, 0.0, -0.2], face: [0.0, 1.0]},
+  303: {door: "room_303", at: [0.0, 0.0, -0.6], arrive: [0.0, 0.0, -0.2], face: [0.0, 1.0]},
+  304: {door: "room_304", at: [8.0, 0.0, -0.6], arrive: [8.0, 0.0, -0.2], face: [0.0, 1.0]},
+  305: {door: "room_305", at: [16.0, 0.0, -0.6], arrive: [16.0, 0.0, -0.2], face: [0.0, 1.0]},
+  306: {door: "room_306", at: [-16.0, 0.0, 0.6], arrive: [-16.0, 0.0, 0.2], face: [0.0, -1.0]},
+  307: {door: "room_307", at: [-8.0, 0.0, 0.6], arrive: [-8.0, 0.0, 0.2], face: [0.0, -1.0]},
+  308: {door: "room_308", at: [0.0, 0.0, 0.6], arrive: [0.0, 0.0, 0.2], face: [0.0, -1.0]},
+  309: {door: "room_309", at: [8.0, 0.0, 0.6], arrive: [8.0, 0.0, 0.2], face: [0.0, -1.0]},
+  310: {door: "room_310", at: [16.0, 0.0, 0.6], arrive: [16.0, 0.0, 0.2], face: [0.0, -1.0]},
+};

@@ -25,6 +25,7 @@ const RATE_BURST = 240, RATE_PER_S = 90, RATE_KICK = 600;                       
 const NUM_CHARS = 5, DEFAULT_MODE = "original", MAX_PLAYERS = REGISTRY.maxPlayers(DEFAULT_MODE), COLORS = ["#e0a040", "#4fc3f7", "#9ccc65", "#f06292", "#ba68c8", "#ffd54f", "#4db6ac", "#ff8a65", "#7986cb", "#90a4ae"];
 if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MAX_PLAYERS} players a room but the server has ${COLORS.length} player colours: add colours first`);
 // a party is a room: the same mode and the same code. The original keeps its plain code as the key; any other mode is "mode:CODE".
+const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
 export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line)} = {}) {
@@ -154,7 +155,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
 
   // the waiting room: everyone readies, then a countdown, then the round starts for the whole room (a round runs until the room empties)
   const lobbyMsg = room => ({t: "lobby", phase: room.phase, countdownMs: room.timer ? countdownMs : null,
-    players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, ready: p.ready}))});
+    players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, ready: p.ready}))});
   function lobbyChanged(room) {
     if (room.phase !== "lobby") return;
     clearTimeout(room.timer); room.timer = null;
@@ -188,10 +189,11 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         const char = Number.isInteger(m.char) && m.char >= 0 && m.char < NUM_CHARS ? m.char : ([...Array(NUM_CHARS).keys()].find(c => !taken.has(c)) ?? (room.seq % NUM_CHARS));
         me = {id: ++room.seq, seq: room.seq, ws, scene: null, ready: false, ps: newPlayerPS(room), st: null, char, earned: new Set(), claimed: new Set(), flags: new Set(), noEntry: null, name: String(m.name || "Player").replace(/[^\w .-]/g, "").slice(0, 16) || "Player",
               color: COLORS.find(c => !used.has(c)) || COLORS[0]};
+        me.unit = FIRST_UNIT + COLORS.indexOf(me.color);                              // your own room on the hotel's floor 3: one per colour, so ten for ten players, and freed with the colour
         claimFlags(me, m.flags);
         room.players.set(me.id, me);
-        send(me, {t: "welcome", now: Date.now(), id: me.id, room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, scene: p.scene}))});
-        broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char}, me.id);
+        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
+        broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char, unit: me.unit}, me.id);
         lobbyChanged(room);
         return;
       }
@@ -207,7 +209,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           const f = k => Number.isFinite(m[k]) ? m[k] : 0, inMap = Math.abs(f("x")) <= reach && Math.abs(f("z")) <= reach && f("y") > -20 && f("y") < 30;          // a position off the map (or not a number) is ignored: the player stays where they were
           if (!inMap && me.st) { m = {...m, x: me.st.x, y: me.st.y, z: me.st.z}; }
           me.st = {x: f("x"), y: f("y"), z: f("z"), yaw: f("yaw"), crouch: !!m.crouch, moving: !!m.moving, run: !!m.run, carry: !!m.carry, cloak: !!m.cloak, dead: !!m.dead, imm: !!m.imm};
-          if (there) broadcast(room, presenceSnap(me, m), me.id, scene);
+          if (there) { if (scene !== APT_SCENE) broadcast(room, presenceSnap(me, m), me.id, scene); }          // the apartment is everyone's own (a room number each): nobody is shown in yours
           else broadcast(room, {...m, id: me.id, hp: Math.round(me.ps.hp.hp), cloak: PS.cloakOn(me.ps) ? 1 : 0, gun: me.ps.gun ? 1 : 0, dead: PS.isDown(me.ps) ? 1 : 0, imm: PS.isImmune(me.ps, clock()) ? 1 : 0}, me.id, scene);          // health, cloak, gun and being down are the server's word, not the client's
           if (was !== scene) {
             ensureFloor(room, scene); pruneFloors(room);
@@ -226,6 +228,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         case "goto": {                                                // jump to a friend: their place and spot, only for someone in this party who is standing on a floor or in a presence scene
           const to = room.players.get(m.to);
           if (!to || to === me || !to.scene || !to.st) break;
+          if (to.scene === APT_SCENE && to.unit !== me.unit) { send(me, {t: "goto", id: to.id, scene: to.scene, refused: "private"}); break; }          // their own apartment: nobody else's door opens to it
           const may = registry.canReach(to.scene, me.flags, room.mode);          // a friend in a page scene (session 17): only if the links a room can follow let you in there too
           if (!may.ok) { send(me, {t: "goto", id: to.id, scene: to.scene, refused: "requires", missing: may.missing}); break; }
           send(me, {t: "goto", id: to.id, scene: to.scene, x: to.st.x, y: to.st.y, z: to.st.z});

@@ -229,6 +229,7 @@ import {MonsterSim, MON_STATES, SHOT_RANGE, SHOT_COOL, HIT_R, SHOT_NOISE_S, BANI
 import {levelMix, stepInterval, stepGain} from "./shared/mix.js";
 import {POWER_SOURCES, newPower, throwPower} from "./shared/power.js";
 import {REGISTRY} from "./shared/registry.js";
+import {APARTMENT_UNITS} from "./shared/farway.scenes.js";
 import {requirementsMet} from "./shared/manifest.js";
 import {QUIZZES, grade as gradeQuiz, newApplications, canApply, begin as beginApp, abandon as abandonApp, finish as finishApp} from "./shared/application.js";
 import {shiftPay, STUB_SHIFTS, canStartStub} from "./shared/pay.js";
@@ -615,15 +616,20 @@ function sceneLinkNear(walk = false) {
 const SCENE_VERB = {elevator: "take the elevator", escalator: "take the escalator", stairs: "take the stairs", one_way: "go through", doors: "go through the door", stair_door: "take the stairs",
   hatch: "climb through the hatch", lift: "take the lift", freight_lift: "take the freight lift", mirror: "step through the mirror", sky_hall: "go into the hall", service: "go through the service door",
   service_corridor: "take the service corridor", pool_route: "swim on", pool_dive: "dive in", door: "go through the door"};
+// your room on the hotel's floor 3 (the owner, 2026-11-28): the server gives each player of a room their own number, by their colour; solo it is 301. Only that door opens.
+const myUnit = () => (net.on && net.unit) || 301;
+const lockedFor = l => Number.isInteger(l.unit) && l.unit !== myUnit();
 function sceneLinkPrompt() {
   const x = sceneLinkNear(false); if (!x) return "";
   const l = x.link;
+  if (lockedFor(l)) return `Room ${l.unit} is locked. Yours is ${myUnit()}.`;
   if (l.status !== "built") return "This way is shut for now";
   if (roomShut(l)) return "A solo place for now (not in a room)";
   return `Press F to ${SCENE_VERB[l.connector] || "go through"}`;
 }
 function followSceneLink(x) {
   const l = x.link;
+  if (l && lockedFor(l)) { toast(`Room ${l.unit} is locked. Yours is ${myUnit()}.`); return true; }
   if (!l || l.status !== "built") { toast("This way is shut for now"); return true; }
   if (roomShut(l)) { toast("That does not open in a room yet"); return true; }
   if (!l.to.scene) { toast("That leads somewhere not built yet"); return true; }
@@ -2775,7 +2781,7 @@ function tryCity() {
   if (S.id === OW_SCENE && nearXZ(BUS_LOT.at[0], BUS_LOT.at[1], BUS_LOT.radius)) return ride(OW_SCENE, "bus_stop");
   if (tryForest(ride)) return true;
   if (S.id === APT_SCENE) {
-    if (nearXZ(...APARTMENT.door.at, APARTMENT.door.reach)) return ride(APT_SCENE, "front_door");
+    if (nearXZ(...APARTMENT.door.at, APARTMENT.door.reach)) { const u = APARTMENT_UNITS[myUnit()], l = REGISTRY.linkFrom(APT_SCENE, "front_door"); if (!u || roomShut(l)) return ride(APT_SCENE, "front_door"); loadScene(l.to.scene, {pos: u.arrive, face: u.face}); return true; }          // out at your own door
     if (nearXZ(...APARTMENT.computer.at, APARTMENT.computer.reach)) { openComputer(); return true; }
     if (nearXZ(...bedUse.at, bedUse.reach)) { sleepNow(); return true; }
     if (nearXZ(...APARTMENT.fridge.at, APARTMENT.fridge.reach)) { const r = eatFood(NEEDS); NEEDS = r.n; needsHud(); toast(r.ok ? `You eat: ${FOODS.find(f => f.id === r.ate).label}.` : r.reason); return true; }
@@ -3256,7 +3262,7 @@ function addPeer(info) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), color: 0xffc040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true}));      // lit while they carry a fuse
   halo.scale.set(1.6, 1.6, 1); halo.position.y = 1.0; halo.visible = false; obj.add(halo);
   obj.visible = false; scene.add(obj);
-  const peer = {halo, id: info.id, name: info.name, color: info.color, char: info.char, scene: info.scene ?? null, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, yaw: 0, tyaw: 0, crouch: false, moving: false, dead: false, imm: false, fresh: true, tod: null,
+  const peer = {halo, id: info.id, name: info.name, color: info.color, char: info.char, unit: info.unit, scene: info.scene ?? null, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, yaw: 0, tyaw: 0, crouch: false, moving: false, dead: false, imm: false, fresh: true, tod: null,
     obj, pivot, stand, mixer: null, acts: null, playing: null, lie: [.6, .25], cv, tex, hp: MAX_HP};
   peerTag(peer); net.peers.set(info.id, peer);
   loadModel("gun").then(g => { if (!g || !net.peers.has(info.id)) return; const m = SkeletonUtils.clone(g.scene); m.scale.setScalar(0.12); m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) o.frustumCulled = false; });         // the ray gun in a teammate's hand
@@ -3288,7 +3294,7 @@ function onNet(m) {
   switch (m.t) {
     case "welcome":
       if (Number.isFinite(m.now)) net.off = m.now - Date.now();
-      net.id = m.id; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
+      net.id = m.id; net.unit = m.unit; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
       for (const p of m.players) if (p.id !== m.id) addPeer(p);
       if (m.phase !== "lobby") net.startRes?.();
       if (m.power) setPower(true, null, true);
@@ -3393,6 +3399,7 @@ function goToFriend(id) {
 // the server's answer: their scene and spot, or a refusal
 async function arriveAtFriend(m) {
   const p = net.peers.get(m.id), name = p ? p.name : "your friend";
+  if (m.refused === "private") { toast(`${name} is in their own apartment. Meet them in the corridor.`, 4200); return; }
   if (m.refused) { toast(`You cannot go to ${name} yet${(m.missing || []).includes("original_complete") ? ": finish the Original first" : ""}.`, 4200); return; }
   const gp = REGISTRY.gamePlaces[m.scene];          // a friend inside a game (Right Door, Wrong Exit): walk in at their room. The way back is the gate's.
   if (loading || dead || inGame || (!gp && !SCENES[m.scene]) || !REGISTRY.canReach(m.scene, heldFlags(), net.mode).ok || nightBound(m.scene)) return;
@@ -3425,7 +3432,7 @@ function drawAlert() {
 function updatePeers(dt) {
   const k = Math.min(1, dt * 14);
   for (const p of net.peers.values()) {
-    const here = p.scene === S.id && !loading && net.shut !== S.id;          // (a presence scene the server refused you: you are not there for the others, so they are not drawn for you)
+    const here = p.scene === S.id && !loading && net.shut !== S.id && (S.id !== APT_SCENE || p.unit === myUnit());          // (the apartment: everyone is in their own, by room number) (a presence scene the server refused you: you are not there for the others, so they are not drawn for you)
     p.obj.visible = here; if (!here) continue;
     p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k;
     let da = p.tyaw - p.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); p.yaw += da * k;

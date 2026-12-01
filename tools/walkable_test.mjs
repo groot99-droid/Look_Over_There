@@ -60,6 +60,10 @@ try {
       if (!spot) { check(`${l.id}: has an F spot`, false); continue; }
       await noon(); await page.evaluate(id => window.__game.loadScene(id, null), l.from.scene); await settled(page, l.from.scene); await noon();
       if (l.connector !== "walk" || code) await at(page, [spot[0], spot[1], spot[2]]);          // a walk link is stepped onto below, from away (standing on it would fire it now)
+      if (Number.isInteger(l.unit) && l.unit !== 301) {          // floor 3: solo, your room is 301; the other nine are locked to you (tools/apartment_mp_test.mjs opens them in a room)
+        const p = await page.evaluate(() => window.__game.sceneLinkPrompt());
+        check(`${l.id}: someone else's room, so it says it is locked`, /Room \d+ is locked/.test(p), p); continue;
+      }
       if (l.status !== "built") {
         const p = await page.evaluate(() => window.__game.sceneLinkPrompt());
         check(`${l.id}: planned, so it says it is shut`, /shut/.test(p), p); continue;

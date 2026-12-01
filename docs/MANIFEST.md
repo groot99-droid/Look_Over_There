@@ -118,10 +118,14 @@ of its links. After a builder or a scene file changes, run `python3 tools/blende
 
 On the page a Blender scene's ways out are data: F near a door's `at` follows the manifest's built link from it, and a `walk` link follows as you step onto it (after
 you have stepped away from where you arrived). A manifest link may name its own F spot (`from.at`) on a scene whose file has no links (the mall's entrance, the
-grocery's main floor, the laboratory, the museum's hall, hotel floor 3's room 301). `tools/walkable_test.mjs` loads every scene and follows every link.
+grocery's main floor, the laboratory, the museum's hall, hotel floor 3's apartment doors). `tools/walkable_test.mjs` loads every scene and follows every link.
 
 What the owner chose (2026-11-28):
-- **The apartment tower's door opens the hotel's lobby** ("Lobby only"). Your apartment is room 301 on floor 3; its door leads back to that corridor.
+- **The apartment tower's door opens the hotel's lobby** ("Lobby only"). Your apartment is one of floor 3's rooms; its door leads back to that corridor.
+- **Each player has their own room number** (2026-11-28, "each player gets their own room number"): floor 3's rooms 301 to 310, one per player of a room by their
+  colour (the server's `unit`; solo, 301). Your own door opens into the apartment and the others say they are locked; nobody is shown in anyone else's apartment
+  (the server relays no positions there and the party list's Go is refused), and the apartment's door brings you back out at your own door. `wire_scenes.py` makes
+  the ten room links (each carries `unit`) and `APARTMENT_UNITS` from floor 3's doors. The save stays one apartment per browser.
 - **Secret Operations is open for now** ("Open for now"): the lab's B2 door and the grocery's freight lift need no keycard yet.
 - **Everything is wired in one go**, the chambers and Right Door, Wrong Exit's Blender rooms included.
 
