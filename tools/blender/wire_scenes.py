@@ -35,7 +35,7 @@ KIT_GLB = {f"sky_hall_{k:02d}": "world/kit/sky_hall.glb" for k in range(1, 5)}
 # the connector a pair names -> the manifest's connector (the manifest's list is extended with the new kinds)
 CONNECTOR = {"door": "doors"}
 # pairs that stay planned: under water, until swimming exists (the hotel's pools)
-PLANNED = {"pool_route": "Under water: shut until swimming exists."}
+PLANNED = {}                       # connectors whose links stay shut: none since swimming (shared/swim.js) opened the hotel's underwater pool route
 # scenes that are not presence scenes (links touching them are soloOnly)
 SOLO_SCENES = {"entrance", "main_floor", "laboratory", "galleries"}
 
@@ -68,6 +68,10 @@ JOINS = [
     ("hotel.lobby.street", {"area": "hotel", "scene": "lobby", "door": "street"}, {"area": "city", "scene": "street", "arrive": [-6.2, 0.0, -19.0], "face": [1.0, 0.0]}, "doors", {}),
     # your apartment is one of floor 3's ten rooms (their doors' room_layout is "apartment"): the owner, 2026-11-28, "each player gets their own room number". The ten
     # room links and the apartment's way back to each door are made from floor_3's doors by apartment_units() below; solo, and the way back's default, is 301.
+    # the sub-floor pools' long way down (the owner's map: "separate pools connected underwater, a long way with many levels between"): from the last pool's underwater
+    # door you come up in the store's basement, B1, in its middle. Solo for now: in a room B1 is a floor of the round the server runs, not a place to swim into.
+    ("hotel.sub_pools>lot.B1", {"area": "hotel", "scene": "sub_pool_11", "door": "under_b1"}, {"area": "lot", "scene": "B1", "arrive": [0.0, -3.0, 0.0], "face": [0.0, -1.0]},
+     "pool_route", {"soloOnly": True, "note": "The long swim ends in the store's basement."}),
     # the Overworld's road (#115): its north end walks into the forest, and the forest's signpost back walks to the road's forest end
     ("overworld.road.forest", ("overworld", "road", "forest"), {"area": "dreamcore_forest", "scene": "forest", "arrive": [0.0, 0.0, 6.0], "face": [0.0, -1.0]}, "walk", {}),
     ("forest.road>lot", {"area": "dreamcore_forest", "scene": "forest", "door": "road_back"}, ("overworld", "road", "forest"), "walk",

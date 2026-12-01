@@ -134,7 +134,7 @@ way into Right Door, Wrong Exit and a room can follow it, and the town's towers 
 
 Choices taken from the PRs' own proposals, open to the owner: Going back in starts in `gbi_L4_1` and runs one way down; `gbi_L4_3`'s sky hall arrives just inside
 the store's sealed glass doors; B1's way on to `gbi_B1_2` is an F spot by its north wall (the proposed sky hall is not placed yet); `gbi_B1_4`'s way out stays
-planned; the hotel's maze is a fixed chain 01 to 07 and its pools' underwater route stays planned until swimming exists. The hotel's room doors (but 301) do not
+planned; the hotel's maze is a fixed chain 01 to 07. Its eleven sub-floor pools are one underwater route (`pool_route`, F to swim on), and the last one's underwater door comes up in the store's basement, B1 (solo for now: in a room B1 is a floor of the round). Swimming (`shared/swim.js`, the owner's breath meter): in a `water` zone deeper than a wade you swim (Space rises, crouch sinks), you hold your breath for 30 s with your head under, it comes back three times as fast at the surface, and once it is gone the water hurts you every 2 s. The hotel's room doors (but 301) do not
 open yet, the kit's elevator car is not drawn moving, and the Overworld's table and bus station sets are still the page's own.
 
 ## Commands
