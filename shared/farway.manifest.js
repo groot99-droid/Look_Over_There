@@ -157,8 +157,8 @@ export const FARWAY = {
     // the bus: a stop in the parking lot (a shelter beside the lot's own bus stop post) takes you to Hallam Row, and the stop on the street brings you back. A room can ride it (session 17): both ends are presence scenes.
     {id: "overworld.bus>city", status: "built", connector: "bus", from: {area: "overworld", scene: "parking_lot", door: "bus_stop"}, to: {area: "city", scene: "street", arrive: [3.6, 0.0, 4.0], face: [0.0, -1.0]},
      note: "Just a ride. You arrive on the east sidewalk of Hallam Row, facing up the street."},
-    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-41.0, 9.6, 43.0], face: [0.0, -1.0]},
-     note: "The ride back. The City's clock pauses while you are away."},
+    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-46.0, 9.75, 46.9], face: [0.0, -1.0]},
+     note: "The ride back: you get off on the bus station's platform (#137). The City's clock pauses while you are away."},
     // slice 2 had the apartment tower's door open straight into your apartment. Since the hotel (2026-11-28, the owner: "Lobby only") it opens the hotel's lobby, and your apartment is
     // room 301 on floor 3: city.tower>hotel_lobby, hotel.lobby.street, hotel.floor_3.room_301>apartment and city.apartment>floor_3 are in farway.scenes.js. A room can use them all.
     // slice 3: once the Intern's application is accepted (the quiz in shared/application.js; the flag is kept in the browser), 666 Hallam Row's door starts your shift: the Intern game, solo only.
