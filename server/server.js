@@ -25,6 +25,7 @@ const RATE_BURST = 240, RATE_PER_S = 90, RATE_KICK = 600;                       
 const NUM_CHARS = 5, DEFAULT_MODE = "original", MAX_PLAYERS = REGISTRY.maxPlayers(DEFAULT_MODE), COLORS = ["#e0a040", "#4fc3f7", "#9ccc65", "#f06292", "#ba68c8", "#ffd54f", "#4db6ac", "#ff8a65", "#7986cb", "#90a4ae"];
 if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MAX_PLAYERS} players a room but the server has ${COLORS.length} player colours: add colours first`);
 // a party is a room: the same mode and the same code. The original keeps its plain code as the key; any other mode is "mode:CODE".
+const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
 export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line)} = {}) {
@@ -150,11 +151,13 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
   }
   // what the others in a presence scene are sent about a player: where they are and how they move, and nothing a floor's rules would own
   const presenceSnap = (p, m) => ({t: "s", id: p.id, scene: p.scene, x: p.st.x, y: p.st.y, z: p.st.z, yaw: p.st.yaw, crouch: p.st.crouch ? 1 : 0, moving: p.st.moving ? 1 : 0, run: p.st.run ? 1 : 0,
-    hp: Math.round(p.ps.hp.hp), ...(Number.isFinite(m.tod) && m.tod >= 0 && m.tod < 24 ? {tod: Math.round(m.tod * 100) / 100} : {})});
+    hp: Math.round(p.ps.hp.hp), ...(p.st.sub ? {sub: p.st.sub} : {}), ...(Number.isFinite(m.tod) && m.tod >= 0 && m.tod < 24 ? {tod: Math.round(m.tod * 100) / 100} : {})});
 
+  // the room's host: the player who has been in it longest. They pick the next round at the store's doors for everyone (newround below).
+  const hostOf = room => { let h = null; for (const p of room.players.values()) if (!h || p.seq < h.seq) h = p; return h ? h.id : null; };
   // the waiting room: everyone readies, then a countdown, then the round starts for the whole room (a round runs until the room empties)
-  const lobbyMsg = room => ({t: "lobby", phase: room.phase, countdownMs: room.timer ? countdownMs : null,
-    players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, ready: p.ready}))});
+  const lobbyMsg = room => ({t: "lobby", phase: room.phase, host: hostOf(room), countdownMs: room.timer ? countdownMs : null,
+    players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, ready: p.ready}))});
   function lobbyChanged(room) {
     if (room.phase !== "lobby") return;
     clearTimeout(room.timer); room.timer = null;
@@ -188,14 +191,27 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         const char = Number.isInteger(m.char) && m.char >= 0 && m.char < NUM_CHARS ? m.char : ([...Array(NUM_CHARS).keys()].find(c => !taken.has(c)) ?? (room.seq % NUM_CHARS));
         me = {id: ++room.seq, seq: room.seq, ws, scene: null, ready: false, ps: newPlayerPS(room), st: null, char, earned: new Set(), claimed: new Set(), flags: new Set(), noEntry: null, name: String(m.name || "Player").replace(/[^\w .-]/g, "").slice(0, 16) || "Player",
               color: COLORS.find(c => !used.has(c)) || COLORS[0]};
+        me.unit = FIRST_UNIT + COLORS.indexOf(me.color);                              // your own room on the hotel's floor 3: one per colour, so ten for ten players, and freed with the colour
         claimFlags(me, m.flags);
         room.players.set(me.id, me);
-        send(me, {t: "welcome", now: Date.now(), id: me.id, room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, scene: p.scene}))});
-        broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char}, me.id);
+        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
+        broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char, unit: me.unit}, me.id);
         lobbyChanged(room);
         return;
       }
+      if (room.closed) return;                                        // the host started a new round: this room is over, its players are on their way to the new one
       switch (m.t) {
+        case "newround": {                                            // the host, at the store's doors, picks the next round for the whole room: a fresh room of that mode, same code
+          const mode = m.mode, def = typeof mode === "string" && Object.hasOwn(modes, mode) ? modes[mode] : null;
+          if (me.id !== hostOf(room)) { send(me, {t: "newround", refused: "not_host", host: hostOf(room)}); break; }
+          if (!def || def.status !== "built") { send(me, {t: "newround", refused: "unknown_mode"}); break; }
+          if (!me.flags.has("original_complete")) { send(me, {t: "newround", refused: "requires", missing: ["original_complete"]}); break; }
+          const key = partyKey(room.mode, room.code);
+          if (rooms.get(key) === room) rooms.delete(key);
+          clearTimeout(room.timer); room.timer = null; room.closed = true;
+          broadcast(room, {t: "newround", mode, code: room.code});
+          break;
+        }
         case "ready":
           me.ready = !!m.ready; lobbyChanged(room);
           break;
@@ -206,8 +222,8 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           const was = me.scene; me.scene = scene;
           const f = k => Number.isFinite(m[k]) ? m[k] : 0, inMap = Math.abs(f("x")) <= reach && Math.abs(f("z")) <= reach && f("y") > -20 && f("y") < 30;          // a position off the map (or not a number) is ignored: the player stays where they were
           if (!inMap && me.st) { m = {...m, x: me.st.x, y: me.st.y, z: me.st.z}; }
-          me.st = {x: f("x"), y: f("y"), z: f("z"), yaw: f("yaw"), crouch: !!m.crouch, moving: !!m.moving, run: !!m.run, carry: !!m.carry, cloak: !!m.cloak, dead: !!m.dead, imm: !!m.imm};
-          if (there) broadcast(room, presenceSnap(me, m), me.id, scene);
+          me.st = {x: f("x"), y: f("y"), z: f("z"), yaw: f("yaw"), crouch: !!m.crouch, moving: !!m.moving, run: !!m.run, carry: !!m.carry, cloak: !!m.cloak, dead: !!m.dead, imm: !!m.imm, ...(there && typeof m.sub === "string" && /^\w{1,24}$/.test(m.sub) ? {sub: m.sub} : {})};          // sub: which room of a game's stage the spot is in (the Intern); a short name, relayed and not read
+          if (there) { if (scene !== APT_SCENE) broadcast(room, presenceSnap(me, m), me.id, scene); }          // the apartment is everyone's own (a room number each): nobody is shown in yours
           else broadcast(room, {...m, id: me.id, hp: Math.round(me.ps.hp.hp), cloak: PS.cloakOn(me.ps) ? 1 : 0, gun: me.ps.gun ? 1 : 0, dead: PS.isDown(me.ps) ? 1 : 0, imm: PS.isImmune(me.ps, clock()) ? 1 : 0}, me.id, scene);          // health, cloak, gun and being down are the server's word, not the client's
           if (was !== scene) {
             ensureFloor(room, scene); pruneFloors(room);
@@ -226,9 +242,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         case "goto": {                                                // jump to a friend: their place and spot, only for someone in this party who is standing on a floor or in a presence scene
           const to = room.players.get(m.to);
           if (!to || to === me || !to.scene || !to.st) break;
+          if (to.scene === APT_SCENE && to.unit !== me.unit) { send(me, {t: "goto", id: to.id, scene: to.scene, refused: "private"}); break; }          // their own apartment: nobody else's door opens to it
           const may = registry.canReach(to.scene, me.flags, room.mode);          // a friend in a page scene (session 17): only if the links a room can follow let you in there too
           if (!may.ok) { send(me, {t: "goto", id: to.id, scene: to.scene, refused: "requires", missing: may.missing}); break; }
-          send(me, {t: "goto", id: to.id, scene: to.scene, x: to.st.x, y: to.st.y, z: to.st.z});
+          send(me, {t: "goto", id: to.id, scene: to.scene, x: to.st.x, y: to.st.y, z: to.st.z, ...(to.st.sub ? {sub: to.st.sub} : {})});
           break;
         }
         case "keypad": {                                              // read a note ("find") or type the code ("try") on the floor you are on
@@ -341,7 +358,9 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
       putBackLocker(room, me.id);
       room.players.delete(me.id); pruneFloors(room);
       broadcast(room, {t: "leave", id: me.id});
-      if (!room.players.size) { clearTimeout(room.timer); rooms.delete(partyKey(room.mode, room.code)); } else { lobbyChanged(room); checkDone(room); }
+      const key = partyKey(room.mode, room.code);
+      if (!room.players.size) { clearTimeout(room.timer); if (rooms.get(key) === room) rooms.delete(key); }          // (a room closed by a new round may share its key with the new one: leave that be)
+      else if (!room.closed) { broadcast(room, {t: "host", id: hostOf(room)}); lobbyChanged(room); checkDone(room); }
     });
   });
   return new Promise(resolve => httpServer.listen(port, () => resolve({httpServer, wss, port: httpServer.address().port, rooms, tickStats,
