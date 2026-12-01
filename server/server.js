@@ -10,6 +10,8 @@ import {WebSocketServer} from "ws";
 import {GATED, newFloor, act as fuseAct} from "../shared/fuses.js";
 import {SWITCH_FLOORS, newSwitches, flip as flipSwitch} from "../shared/switches.js";
 import {POWER_SOURCES, newPower, throwPower} from "../shared/power.js";
+import {createMemoryStore} from "./store/memory.js";
+import {createSessions} from "./auth/session.js";
 import {ALARM_MS, newRun, exitPlayer, done as runDone, finish, results as runResults, score, runRecord} from "../shared/finish.js";
 import {LOOT_FLOORS, newLoot, takeLocker, takePack, takeBeacon, putBack} from "../shared/loot.js";
 import {KEYPAD_FLOORS, newKeypad, view as keypadView, find as keypadFind, tryCode} from "../shared/keypad.js";
@@ -28,7 +30,15 @@ if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MA
 const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
-export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line)} = {}) {
+export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret} = {}) {
+  // accounts (docs/BACKEND.md): the page gets a session cookie, and a join that carries it has an account in the store. What the server itself sees that account
+  // earn is kept there. With no secret given the cookies are good until this process ends, which is all the in-memory store lasts anyway.
+  const sessions = createSessions(sessionSecret ? {secret: sessionSecret} : {});
+  const accountOf = async req => {
+    const key = sessions.read(req.headers.cookie); if (!key) return null;
+    try { const id = await store.sessionAccount(key, {ttlMs: sessions.ttlMs}); return {id, flags: await store.flagsOf(id)}; }
+    catch (e) { log(JSON.stringify({event: "store_error", at: "session", error: e.message})); return null; }          // the game goes on without the account
+  };
   const docs = new Map(), readJson = rel => JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
   const worldDoc = scene => { if (!docs.has(scene)) docs.set(scene, readJson(`world/${scene}.json`)); return docs.get(scene); };
   let monCfgCache = null; const monCfg = () => monCfgCache ||= readJson("world/monsters.json");
@@ -47,6 +57,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     if (!file.startsWith(root + path.sep) || !SERVE.has(rel.split("/")[0])) { res.writeHead(404); return res.end("not found"); }
     fs.readFile(file, (err, buf) => {
       if (err) { res.writeHead(404); return res.end("not found"); }
+      if (rel === "index.html" && !sessions.read(req.headers.cookie)) res.setHeader("set-cookie", sessions.setCookie(sessions.issue().value, {secure: req.headers["x-forwarded-proto"] === "https"}));          // the page comes with a session; its account is made at the first join
       res.writeHead(200, {"content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": /\.(ogg|m4a)$/.test(file) ? "public, max-age=86400" : "no-cache"});
       res.end(buf);
     });
@@ -140,7 +151,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
   // `original_complete`, which it also knows for itself once the player has finished a round in this room.
   const PRESENCE = registry.presence, GAME_PLACES = registry.gamePlaces, FLAG_NAMES = new Set(registry.manifest.flags), PRESENCE_REACH = 2000;          // a presence scene can be long (Hallam Row runs 130 m); a position past this is not one
   function claimFlags(p, list) { p.claimed = new Set((Array.isArray(list) ? list : []).filter(f => FLAG_NAMES.has(f))); p.flags = new Set([...p.earned, ...p.claimed]); }
-  function earnFlag(p, flag) { if (!p) return; p.earned.add(flag); p.flags.add(flag); }
+  function earnFlag(p, flag) {          // only the server's own round code comes here: a client's claim is never stored (RND-26)
+    if (!p) return; p.earned.add(flag); p.flags.add(flag);
+    if (p.account) store.setFlag(p.account, flag).catch(e => log(JSON.stringify({event: "store_error", at: "flag", error: e.message})));
+  }
   // the presence scene a player asks to be in, or null (told why once, not with every snapshot)
   function presencePlace(room, p, wanted) {
     if (typeof wanted !== "string" || !(Object.hasOwn(PRESENCE, wanted) || Object.hasOwn(GAME_PLACES, wanted))) { p.noEntry = null; return null; }          // a game's room (`rdwe:teal`) is a place like the lot: relayed, not run (session 11)
@@ -167,10 +181,12 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     }
     broadcast(room, lobbyMsg(room));
   }
-  wss.on("connection", ws => {
+  wss.on("connection", (ws, req) => {
     let room = null, me = null;
+    let account = null; const signedIn = sessions.read(req.headers.cookie) ? accountOf(req).then(a => { account = a; }) : null;          // a join with no cookie waits for nothing
     let tokens = RATE_BURST, lastMsg = Date.now(), dropped = 0;                // a message budget per connection: a burst, then RATE_PER_S; a flood is dropped, and a flooder is disconnected
-    ws.on("message", raw => {
+    ws.on("message", async raw => {
+      if (signedIn) await signedIn;          // messages keep their order: they all wait on the one lookup
       const nowMs = Date.now(); tokens = Math.min(RATE_BURST, tokens + (nowMs - lastMsg) / 1000 * RATE_PER_S); lastMsg = nowMs;
       if (tokens < 1) { if (++dropped > RATE_KICK) ws.close(1008, "too many messages"); return; }
       tokens--; dropped = Math.max(0, dropped - 0.1);
@@ -192,9 +208,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         me = {id: ++room.seq, seq: room.seq, ws, scene: null, ready: false, ps: newPlayerPS(room), st: null, char, earned: new Set(), claimed: new Set(), flags: new Set(), noEntry: null, name: String(m.name || "Player").replace(/[^\w .-]/g, "").slice(0, 16) || "Player",
               color: COLORS.find(c => !used.has(c)) || COLORS[0]};
         me.unit = FIRST_UNIT + COLORS.indexOf(me.color);                              // your own room on the hotel's floor 3: one per colour, so ten for ten players, and freed with the colour
+        if (account) { me.account = account.id; for (const f of account.flags) if (FLAG_NAMES.has(f)) me.earned.add(f); }          // what the account holds, the server already knows
         claimFlags(me, m.flags);
         room.players.set(me.id, me);
-        send(me, {t: "welcome", now: Date.now(), id: me.id, unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
+        send(me, {t: "welcome", now: Date.now(), id: me.id, flags: [...me.earned].sort(), unit: me.unit, host: hostOf(room), room: code, mode: room.mode, floors: room.floorNames, start: room.start, max: room.max, finish: room.finish, phase: room.phase, power: room.power.on, alarmMs: alarmMs(room), exited: room.run ? room.run.exits : [], results: room.run?.ended ? room.final : null, players: [...room.players.values()].map(p => ({id: p.id, name: p.name, color: p.color, char: p.char, unit: p.unit, scene: p.scene}))});
         broadcast(room, {t: "join", id: me.id, name: me.name, color: me.color, char: me.char, unit: me.unit}, me.id);
         lobbyChanged(room);
         return;
@@ -369,6 +386,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.argv[2] || process.env.PORT || 8080);
-  const s = await createServer({port});
+  // with DATABASE_URL the accounts live in PostgreSQL (pending migrations are applied first); without it they live in memory and end with the process
+  const url = process.env.DATABASE_URL, secret = process.env.SESSION_SECRET;
+  if (url && !secret) { console.error("DATABASE_URL is set but SESSION_SECRET is not: sessions would be lost at every restart. Set SESSION_SECRET (32 random bytes or more)."); process.exit(1); }
+  const store = url ? await (await import("./store/index.js")).openPgStore(url, {log: l => console.log(l)}) : undefined;
+  const s = await createServer({port, ...(store ? {store} : {}), ...(secret ? {sessionSecret: secret} : {})});
   console.log(`Look Over There: http://localhost:${s.port}/   (rooms: ?room=CODE)`);
 }

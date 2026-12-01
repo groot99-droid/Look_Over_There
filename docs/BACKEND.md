@@ -101,6 +101,16 @@ None of these involve pasting a secret into a chat or a file.
 2. In the Railway project `look-over-there`, add a PostgreSQL service and approve its cost. Turn on a backup schedule.
 3. In the `game` service variables, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET` (random, 32 bytes or more) and reference `DATABASE_URL` from the database service.
 
+## Built so far (session 5, steps 1 and 2)
+
+- **The store** is `server/store/`: `index.js` says what a store does, `memory.js` and `postgres.js` do it, and `contract.js` is one set of tests both must pass. `migrate.js` applies the numbered files in `server/store/migrations/` in order, each in a transaction, and records them in `schema_migrations`. `001_accounts.sql` makes `accounts`, `sessions` and `flags`; the other tables in the sketch above come with the steps that use them.
+- **Which store runs.** With `DATABASE_URL` set the server connects to PostgreSQL and applies pending migrations before it listens; it refuses to start if `SESSION_SECRET` is missing. With no `DATABASE_URL` it uses the in-memory store, as every test does, and nothing outlives the process. So merging this changes nothing on Railway until the owner adds the database and the two variables.
+- **The session cookie** is `lot_session` (`server/auth/session.js`): a random id signed with `SESSION_SECRET`, `HttpOnly`, `SameSite=Lax`, `Secure` when the request came over https, good for 180 days from the last join. The page (`/`) sets it when you have none. No row is written for a visit: the anonymous account is made at the first join that carries the cookie, so a crawler makes none. The database holds the SHA-256 of the id, not the id.
+- **A join** with the cookie has an account; the flags that account holds count as earned at once, and `welcome` lists them (`flags`). When the server sees a round end it stores `original_complete` for everyone ranked. What a browser claims (`flags` in `join`, or the `flags` message) still opens places for that join, as before, but is never stored. A join with no cookie, or with one this server did not issue, plays as before with no account.
+- **If the database fails** during a join or when storing a flag, the server logs one line (`store_error`, with no cookie in it) and the game goes on without the account.
+- **Not built yet:** steps 3 to 5 below. The page does not read `welcome.flags` yet: the browser's own stored flag is still what the page goes by.
+- **To test against a real database:** `TEST_DATABASE_URL=postgres://... npm test` in `server/` (add `--test-concurrency=1`: the tests share the one database). It empties the database it is given.
+
 ## Build steps for session 5
 
 Needs session 3 merged for steps 4 and 5.
