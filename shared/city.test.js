@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {GROCERY, GROCERY_FRONT, groceryDoc} from "./city.js";
+import {GROCERY, GROCERY_FRONT, groceryDoc, BUS_LOT} from "./city.js";
 import {newNeeds, FOODS} from "./needs.js";
 import {DAY_S, START_H, hourAt, dayAt, secondsAt, phaseAt, storesOpen, dangerous, fmtClock, skyAt, DOORS, BUILDINGS, buildingBox, streetDoc, BUS_STREET, APARTMENT, TOWER_FRONT, CITY_SCENES, apartmentDoc, computerPages, JOBS, JOB_FRONT, inView, stalkerSpawn, stalkerStep, STALKER, nextMorning, ROAD} from "./city.js";
 import {REGISTRY} from "./registry.js";
@@ -206,4 +206,10 @@ test("the grocery's camera (slice 19): it sweeps to and fro, sees the door about
   const on = nextCam(100, dx, dz, true), off = nextCam(100, dx, dz, false);
   assert.ok(on >= 100 && camSees(on, dx, dz)); assert.ok(off >= 100 && !camSees(off, dx, dz));
   assert.ok(!camSees(0, dx + 30, dz), "out of range");
+});
+
+test("the lot's bus stop is the bus station's: the page offers the bus at the F spot world/parking_lot.json gives, and the bus back lands on its platform", () => {
+  const lot = JSON.parse(fs.readFileSync(new URL("../world/parking_lot.json", import.meta.url), "utf8")), l = lot.links.find(x => x.door === "bus_stop");
+  assert.deepEqual(BUS_LOT.at, [l.at[0], l.at[2]]);
+  assert.deepEqual(REGISTRY.linkFrom("street", "bus_stop").to.arrive, l.arrive);
 });

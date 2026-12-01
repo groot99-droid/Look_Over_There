@@ -3,7 +3,7 @@
 import {createRequire} from "node:module";
 import {createServer} from "../server/server.js";
 import {REGISTRY} from "../shared/registry.js";
-import {secondsAt, DAY_S, APARTMENT, TOWER_FRONT, bedUse, STALKER} from "../shared/city.js";
+import {secondsAt, DAY_S, APARTMENT, TOWER_FRONT, bedUse, STALKER, BUS_LOT} from "../shared/city.js";
 const {chromium} = createRequire(import.meta.url)("playwright");
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log((ok ? "PASS " : "FAIL ") + name + (extra ? "  " + extra : "")); if (!ok) failed++; };
@@ -31,11 +31,12 @@ try {
   check("before the bus the City's clock has not started and is not on screen", await page.evaluate(() => window.__game.CITY.t === 0 && getComputedStyle(document.getElementById("clock")).display === "none"));
 
   // the bus stop in the lot: stand by the shelter, the prompt shows, F rides
-  await stand(-41, 9.62, 43, 0); await frames(10);
-  check("by the shelter in the lot you are offered the bus", /bus to Hallam Row/.test(await prompt()), await prompt());
+  const stop = [BUS_LOT.at[0], 9.75, BUS_LOT.at[1]];          // on the bus station's platform (#137)
+  await stand(stop[0], stop[1] + 0.02, stop[2], 0); await frames(10);
+  check("on the bus station's platform you are offered the bus", /bus to Hallam Row/.test(await prompt()), await prompt());
   await stand(0, 9.62, 33, 0); await frames(5);
   check("away from the shelter you are not", !/bus/.test(await prompt()));
-  await stand(-41, 9.62, 43, 0); await frames(5);
+  await stand(stop[0], stop[1] + 0.02, stop[2], 0); await frames(5);
   await page.evaluate(() => window.__game.openOptions());                  // the store-doors screen is up as you ride: it must not follow you
   await page.keyboard.press("KeyF"); await settled("street");
   const at = await page.evaluate(() => { const g = window.__game; return {p: g.P.p.toArray(), yaw: g.P.yaw}; });
