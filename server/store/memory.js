@@ -1,9 +1,10 @@
 // The store, kept in memory: what every test uses, and what the server runs on when it has no database. Nothing here outlives the process.
 // The interface is in ./index.js; ./contract.js holds the tests both implementations must pass.
 import {randomUUID} from "node:crypto";
+const BUCKETS = {solo: [1, 1], small: [2, 4], large: [5, 10]};          // the same as in ./index.js (which imports this file)
 
 export function createMemoryStore() {
-  const accounts = new Map(), sessions = new Map(), flags = new Map(), identities = new Map();          // identities: `provider:userId` -> {accountId, displayName, avatarHash}          // id -> account; session key -> {accountId, expiresAt}; account id -> Set of flags
+  const accounts = new Map(), sessions = new Map(), flags = new Map(), identities = new Map(), runs = new Map();          // identities: `provider:userId` -> {accountId, displayName, avatarHash}          // id -> account; session key -> {accountId, expiresAt}; account id -> Set of flags
   const newAccount = () => { const a = {id: randomUUID(), kind: "anonymous", displayName: null, bannedAt: null, deletedAt: null, createdAt: Date.now()}; accounts.set(a.id, a); return a; };
   return {
     kind: "memory",
@@ -37,6 +38,19 @@ export function createMemoryStore() {
     async identityOf(accountId, provider) { for (const [k, v] of identities) if (v.accountId === accountId && k.startsWith(provider + ":")) return {provider, providerUserId: k.slice(provider.length + 1), displayName: v.displayName, avatarHash: v.avatarHash}; return null; },
     async setFlag(accountId, flag) { if (!accounts.has(accountId)) throw new Error("no such account"); if (!flags.has(accountId)) flags.set(accountId, new Set()); flags.get(accountId).add(flag); },
     async flagsOf(accountId) { return [...(flags.get(accountId) || [])].sort(); },
+    async saveRun(r) { const id = randomUUID(); runs.set(id, structuredClone({...r, id, players: [...r.players].sort((a, b) => a.place - b.place)})); return id; },
+    async getRun(id) { const r = runs.get(id); if (!r) return null; const {id: _, ...rest} = structuredClone(r); return rest; },
+    async leaderboard({mode, bucket, by, limit, offset, accountId = null}) {
+      const [lo, hi] = BUCKETS[bucket], better = by === "score" ? (a, b) => b.score - a.score || a.ms - b.ms || a.endedAt - b.endedAt : (a, b) => a.ms - b.ms || a.endedAt - b.endedAt;
+      const best = new Map();
+      for (const r of runs.values()) if (r.mode === mode && r.players.length >= lo && r.players.length <= hi) for (const p of r.players) {
+        const acc = p.accountId && accounts.get(p.accountId); if (!acc || acc.bannedAt || acc.deletedAt) continue;
+        const row = {accountId: p.accountId, name: p.name, ms: p.ms, score: p.score, deaths: p.deaths, revives: p.revives, players: r.players.length, endedAt: r.endedAt};
+        if (!best.has(p.accountId) || better(row, best.get(p.accountId)) < 0) best.set(p.accountId, row);
+      }
+      const all = [...best.values()].sort(better).map(({accountId: id, ...row}, i) => ({rank: i + 1, ...row, me: id === accountId}));
+      return {total: all.length, rows: all.slice(offset, offset + limit), me: all.find(r => r.me) || null};
+    },
     async close() {},
   };
 }

@@ -31,27 +31,42 @@ if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MA
 const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
-export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret, discord: discordCfg = null} = {}) {
+export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret, discord: discordCfg = null, leaderboardPage = 20} = {}) {
   // accounts (docs/BACKEND.md): the page gets a session cookie, and a join that carries it has an account in the store. What the server itself sees that account
   // earn is kept there. With no secret given the cookies are good until this process ends, which is all the in-memory store lasts anyway.
   const sessions = createSessions(sessionSecret ? {secret: sessionSecret} : {});
   // "Continue with Discord" is there only when the server was given the application's id, secret and redirect address (and so a session secret)
   const discord = discordCfg ? createDiscord({...discordCfg, secret: sessionSecret}) : null;
-  const authHits = new Map(), AUTH_PER_MIN = 20;          // the sign-in routes: a budget per address, refilled over a minute
-  const authAllowed = req => {
-    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?", now = Date.now(), h = authHits.get(ip) || {n: AUTH_PER_MIN, t: now};
-    h.n = Math.min(AUTH_PER_MIN, h.n + (now - h.t) / 60000 * AUTH_PER_MIN); h.t = now; authHits.set(ip, h);
-    if (authHits.size > 5000) for (const [k, v] of authHits) if (now - v.t > 120000) authHits.delete(k);
+  // a budget per address, refilled over a minute: one for the sign-in routes, one for the leaderboard
+  const budget = perMin => { const hits = new Map(); return req => {
+    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?", now = Date.now(), h = hits.get(ip) || {n: perMin, t: now};
+    h.n = Math.min(perMin, h.n + (now - h.t) / 60000 * perMin); h.t = now; hits.set(ip, h);
+    if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 120000) hits.delete(k);
     if (h.n < 1) return false; h.n--; return true;
-  };
+  }; };
+  const authAllowed = budget(20), boardAllowed = budget(60);
   const isSecure = req => req.headers["x-forwarded-proto"] === "https";
   const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };          // a request another site's page made is refused
   const json = (res, code, body, headers = {}) => { res.writeHead(code, {"content-type": "application/json", "cache-control": "no-store", ...headers}); res.end(JSON.stringify(body)); };
   const redirect = (res, to, cookies = []) => { res.writeHead(302, {location: to, "cache-control": "no-store", ...(cookies.length ? {"set-cookie": cookies} : {})}); res.end(); };
   // the account routes: who am I, sign in with Discord (start and the way back), sign out. Returns true when the request was one of them.
+  const BOARD_SIZES = {solo: "solo", "2-4": "small", "5-10": "large"};
   function accountRoute(req, res, url) {
-    const p = url.pathname; if (p !== "/me" && !p.startsWith("/auth/")) return false;
+    const p = url.pathname; if (p !== "/me" && p !== "/leaderboard" && !p.startsWith("/auth/")) return false;
     const secure = isSecure(req), fail = (at, e) => log(JSON.stringify({event: "store_error", at, error: e.message}));
+    if (p === "/leaderboard") {          // read only: a board is built from what the server stored at the end of rounds, never from a request (RND-26)
+      if (req.method !== "GET") { json(res, 405, {error: "read_only"}, {allow: "GET"}); return true; }
+      if (!boardAllowed(req)) { json(res, 429, {error: "slow_down"}); return true; }
+      const q = url.searchParams, mode = q.get("mode"), size = q.get("players"), by = q.get("by"), page = q.get("page") === null ? 1 : Number(q.get("page"));
+      if (!mode || !Object.hasOwn(modes, mode) || !Object.hasOwn(BOARD_SIZES, size || "") || (by !== "time" && by !== "score") || !Number.isInteger(page) || page < 1 || page > 100000) { json(res, 400, {error: "bad_query"}); return true; }
+      (async () => {
+        const key = sessions.read(req.headers.cookie), accountId = key ? await store.peekSession(key) : null;
+        const b = await store.leaderboard({mode, bucket: BOARD_SIZES[size], by, limit: leaderboardPage, offset: (page - 1) * leaderboardPage, accountId});
+        const row = r => r && {rank: r.rank, name: r.name, ms: r.ms, score: r.score, deaths: r.deaths, revives: r.revives, players: r.players, date: new Date(r.endedAt).toISOString().slice(0, 10), me: r.me};
+        json(res, 200, {mode, players: size, by, page, pages: Math.max(1, Math.ceil(b.total / leaderboardPage)), total: b.total, rows: b.rows.map(row), me: row(b.me)});
+      })().catch(e => { fail("leaderboard", e); json(res, 503, {error: "unavailable"}); });
+      return true;
+    }
     if (p === "/me" && req.method === "GET") {
       (async () => {
         const key = sessions.read(req.headers.cookie), id = key ? await store.peekSession(key) : null, a = id ? await store.getAccount(id) : null;
@@ -192,6 +207,10 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     // one JSON line per finished round, with no player names; nothing is stored
     log(JSON.stringify({event: "run", ...runRecord({roomCode: room.code, mode: room.mode, startedAt: room.run.startedAt, endedAt: Date.now(), floors: room.floorList(),
       players: room.final.map(r => ({char: r.char, place: r.place, ms: r.ms, downs: r.downs, deaths: r.deaths, revives: r.revives, shots: r.shots}))})}));
+    // and the record itself goes to the store, built here from what the server measured: who (by account, when they have one), their place, time and score
+    store.saveRun({roomCode: room.code, mode: room.mode, startedAt: room.run.startedAt, endedAt: Date.now(), floors: room.floorList(),
+      players: room.final.map(r => ({accountId: (room.out.get(r.id) || {}).account || null, name: r.name, char: r.char ?? 0, place: r.place, ms: Math.round(r.ms), downs: r.downs, deaths: r.deaths, revives: r.revives, shots: r.shots, score: r.score}))})
+      .catch(e => log(JSON.stringify({event: "store_error", at: "run", error: e.message})));          // (no line on success: the round's one log line is the one above)
   }
   // ---- presence in page scenes (session 17). A scene the manifest marks `presence` (the parking lot, the street) is a place a room's players can be together. The
   // server runs nothing there: it knows who is in it and relays their position snapshots to the others of the room in the same scene. Each player's City clock, needs,
@@ -387,7 +406,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
         case "exit": {                                                // walked out of the store onto the parking lot
           if (me.scene !== "L4" || !room.power.on || !room.run) break;
           const r = exitPlayer(room.run, me.id, Date.now(), me.name);
-          if (r) { room.run = r.run; room.out.set(me.id, {...PS.statsOf(me.ps), char: me.char}); broadcast(room, {t: "exited", ...r.entry}); checkDone(room); }
+          if (r) { room.run = r.run; room.out.set(me.id, {...PS.statsOf(me.ps), char: me.char, account: me.account || null}); broadcast(room, {t: "exited", ...r.entry}); checkDone(room); }
           break;
         }
         case "switch": {                                              // flip one switch on the floor you are on

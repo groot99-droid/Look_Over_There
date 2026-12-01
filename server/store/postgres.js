@@ -1,5 +1,6 @@
 // The store on PostgreSQL (docs/BACKEND.md). `pool` is a pg Pool (or anything with its query/connect). The interface is in ./index.js.
 import {randomUUID} from "node:crypto";
+const BUCKETS = {solo: [1, 1], small: [2, 4], large: [5, 10]};          // the same as in ./index.js (which imports this file)
 
 export function createPgStore(pool) {
   const one = async (sql, args) => (await pool.query(sql, args)).rows[0] || null;
@@ -63,6 +64,38 @@ export function createPgStore(pool) {
     async identityOf(accountId, provider) { const r = await one("select provider_user_id, display_name, avatar_hash from identities where account_id = $1 and provider = $2", [accountId, provider]); return r && {provider, providerUserId: r.provider_user_id, displayName: r.display_name, avatarHash: r.avatar_hash}; },
     async setFlag(accountId, flag) { await pool.query("insert into flags (account_id, flag) values ($1, $2) on conflict do nothing", [accountId, flag]); },
     async flagsOf(accountId) { return (await pool.query("select flag from flags where account_id = $1 order by flag", [accountId])).rows.map(r => r.flag); },
+    async saveRun(r) {
+      const id = randomUUID(), c = await pool.connect();
+      try {
+        await c.query("begin");
+        await c.query("insert into run_records (id, room_code, mode, started_at, ended_at, players, floors) values ($1, $2, $3, $4, $5, $6, $7)", [id, r.roomCode, r.mode, new Date(r.startedAt), new Date(r.endedAt), r.players.length, JSON.stringify(r.floors || [])]);
+        for (const p of r.players) await c.query("insert into run_players (run_id, place, account_id, name, char, ms, downs, deaths, revives, shots, score) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+          [id, p.place, p.accountId, p.name, p.char, p.ms, p.downs, p.deaths, p.revives, p.shots, p.score]);
+        await c.query("commit"); return id;
+      } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
+    },
+    async getRun(id) {
+      const r = await one("select * from run_records where id = $1", [id]); if (!r) return null;
+      const ps = (await pool.query("select * from run_players where run_id = $1 order by place", [id])).rows;
+      return {roomCode: r.room_code, mode: r.mode, startedAt: +r.started_at, endedAt: +r.ended_at, floors: r.floors,
+        players: ps.map(p => ({accountId: p.account_id, name: p.name, char: p.char, place: p.place, ms: p.ms, downs: p.downs, deaths: p.deaths, revives: p.revives, shots: p.shots, score: p.score}))};
+    },
+    // each account's best run on this board (distinct on), ranked; then the page asked for, and the asker's own row wherever it is
+    async leaderboard({mode, bucket, by, limit, offset, accountId = null}) {
+      const [lo, hi] = BUCKETS[bucket], order = by === "score" ? "p.score desc, p.ms, r.ended_at" : "p.ms, r.ended_at", rank = by === "score" ? "score desc, ms, ended_at" : "ms, ended_at";
+      const sql = `with best as (
+          select distinct on (p.account_id) p.account_id, p.name, p.ms, p.score, p.deaths, p.revives, r.players, r.ended_at
+          from run_players p join run_records r on r.id = p.run_id join accounts a on a.id = p.account_id
+          where r.mode = $1 and r.players between $2 and $3 and a.banned_at is null and a.deleted_at is null
+          order by p.account_id, ${order}),
+        ranked as (select *, row_number() over (order by ${rank}, account_id)::int as rank, count(*) over ()::int as total from best)
+        select * from ranked where (rank > $4 and rank <= $4 + $5) or account_id = $6 order by rank`;
+      const rows = (await pool.query(sql, [mode, lo, hi, offset, limit, accountId])).rows;
+      const shape = r => ({rank: r.rank, name: r.name, ms: r.ms, score: r.score, deaths: r.deaths, revives: r.revives, players: r.players, endedAt: +r.ended_at, me: accountId !== null && r.account_id === accountId});
+      const total = rows.length ? rows[0].total : (await one("select count(distinct p.account_id)::int as n from run_players p join run_records r on r.id = p.run_id join accounts a on a.id = p.account_id where r.mode = $1 and r.players between $2 and $3 and a.banned_at is null and a.deleted_at is null", [mode, lo, hi])).n;
+      const mine = rows.find(r => r.account_id === accountId);
+      return {total, rows: rows.filter(r => r.rank > offset && r.rank <= offset + limit).map(shape), me: mine ? shape(mine) : null};
+    },
     async close() { await pool.end(); },
   };
 }

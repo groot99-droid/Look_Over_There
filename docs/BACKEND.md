@@ -108,7 +108,7 @@ None of these involve pasting a secret into a chat or a file.
 - **The session cookie** is `lot_session` (`server/auth/session.js`): a random id signed with `SESSION_SECRET`, `HttpOnly`, `SameSite=Lax`, `Secure` when the request came over https, good for 180 days from the last join. The page (`/`) sets it when you have none. No row is written for a visit: the anonymous account is made at the first join that carries the cookie, so a crawler makes none. The database holds the SHA-256 of the id, not the id.
 - **A join** with the cookie has an account; the flags that account holds count as earned at once, and `welcome` lists them (`flags`). When the server sees a round end it stores `original_complete` for everyone ranked. What a browser claims (`flags` in `join`, or the `flags` message) still opens places for that join, as before, but is never stored. A join with no cookie, or with one this server did not issue, plays as before with no account.
 - **If the database fails** during a join or when storing a flag, the server logs one line (`store_error`, with no cookie in it) and the game goes on without the account.
-- **Not built yet:** steps 4 and 5 below.
+- **Not built yet:** step 5 below.
 
 ### Step 3: Discord sign-in
 
@@ -121,6 +121,17 @@ None of these involve pasting a secret into a chat or a file.
 - **Not verified against the real Discord:** everything above ran against a fake (`server/auth/testing/fake_discord.js`) built from Discord's OAuth2 page as read on 2026-12-01. That page names S256 PKCE but does not give the request's parameter names; the standard ones are used. The first sign-in on the live game is the real test.
 - **Known limits:** a solo game is played in the browser alone, so the server never sees it end and cannot store its flag; only a finish in a room is stored. The Discord display name is cleaned of markup but there is no word filter yet, and it is shown only to its owner. Sign-in does not reach a socket that is already joined: the page reloads on the way back, which rejoins.
 - **To test against a real database:** `TEST_DATABASE_URL=postgres://... npm test` in `server/` (add `--test-concurrency=1`: the tests share the one database). It empties the database it is given.
+
+### Step 4: run records and the leaderboard
+
+- **A run is stored when the server sees a round end** (`checkDone` in `server/server.js` calls the store's `saveRun`): the room, the mode, the start and end, the time per floor, and for each player their place, time, downs, deaths, revives, shots and score, with their account when they have one. `003_runs.sql` makes `run_records` and `run_players`. A player with no account (no cookie) is in the record and on no board.
+- **Nothing a client sends is a time or a score** (RND-26). The record is built from the server's own clock and counters; the `exit` message carries nothing that is read; `/leaderboard` answers `GET` only (anything else is 405).
+- **`GET /leaderboard?mode=&players=&by=&page=`**: `mode` is a mode of the game, `players` is `solo`, `2-4` or `5-10`, `by` is `time` or `score`, `page` starts at 1 (20 rows a page). It answers `{mode, players, by, page, pages, total, rows, me}`; a row is `{rank, name, ms, score, deaths, revives, players, date, me}` and `me` is your own row wherever it ranks (by your session cookie), or null. No account id leaves the server. 60 requests a minute per address.
+- **Who is on a board.** Each account once, with its best run for that board: by time the fastest (the earlier run first on a tie), by score the highest (the faster time first on a tie, as decided on 2026-11-24). The name is the one typed for that run, which the server already limits to letters, digits, space, dot and dash, 16 long. Banned and deleted accounts are left out.
+- **"Solo" on a board means a room of one.** A game started with PLAY SOLO runs in the browser alone and the server never sees it, so it is on no board.
+- **The page:** a LEADERBOARD button in the lobby opens the screen: group size, fastest or highest score, pages, and "You are number N of M".
+- **If the database fails** when a round ends, the players still get their results and the server logs one `store_error` line; that run is not stored.
+- **Open for the owner:** whether a board should show the Discord name instead of the typed one; whether players with no Discord sign-in should be on boards at all (today any account is, anonymous ones too); and no word filter runs on names yet.
 
 ## Build steps for session 5
 
