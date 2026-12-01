@@ -85,6 +85,9 @@ export const BLENDER_SCENES = {
     {id: "registrar_hall", floorY: 0.0, files: ["world/registrar_hall.glb", "world/registrar_hall.json"], presence: true},
     {id: "control_room", floorY: 0.0, files: ["world/control_room.glb", "world/control_room.json"], presence: true},
   ],
+  jobs: [
+    {id: "street_of_jobs", floorY: 0.0, files: ["world/street_of_jobs.glb", "world/street_of_jobs.json"], presence: true},
+  ],
   gbi: [
     {id: "gbi_L4_1", floorY: 9.6, multiplayer: true, files: ["world/gbi_L4_1.glb", "world/gbi_L4_1.json"], loot: {lockers: 0, packs: 3}, chamber: {floor: "L4", index: 1, wave: {monsters: 3, kind: "creature"}, stairsDown: "lift_to_L4_2", next: "gbi_L4_2"}},
     {id: "gbi_L4_2", floorY: 9.6, multiplayer: true, files: ["world/gbi_L4_2.glb", "world/gbi_L4_2.json"], loot: {lockers: 0, packs: 3}, chamber: {floor: "L4", index: 2, wave: {monsters: 3, kind: "creature"}, stairsDown: "exit_to_L4_3", next: "gbi_L4_3"}},
@@ -336,6 +339,8 @@ export const BLENDER_LINKS = [
   {id: "secret_ops.service_entry.freight_lift", status: "built", connector: "service_corridor", from: {area: "secret_ops", scene: "service_entry", door: "freight_lift"}, to: {area: "grocery", scene: "back_of_house", arrive: [39.8, 0.0, 8.8], face: [0.0, -1.0]}},
   {id: "lab.laboratory.b2", status: "built", connector: "doors", from: {area: "lab", scene: "laboratory", door: "b2", at: [0.0, 0.0, -5.4]}, to: {area: "secret_ops", scene: "b2_entry", arrive: [0.0, 0.0, -1.4], face: [0.0, -1.0]}, soloOnly: true},
   {id: "secret_ops.b2_entry.laboratory", status: "built", connector: "doors", from: {area: "secret_ops", scene: "b2_entry", door: "laboratory"}, to: {area: "lab", scene: "laboratory", arrive: [0.0, 0.0, -4.6], face: [0.0, 1.0]}, soloOnly: true},
+  {id: "city.street.viaduct>jobs", status: "built", connector: "doors", from: {area: "city", scene: "street", door: "viaduct", at: [0.0, 0.0, -149.4]}, to: {area: "jobs", scene: "street_of_jobs", arrive: [0.0, 0.0, -152.6], face: [0.0, -1.0]}, note: "Through the viaduct's road arch: Hallam Row goes on north, a street of jobs that grows as they unlock."},
+  {id: "jobs.street_of_jobs.street", status: "built", connector: "doors", from: {area: "jobs", scene: "street_of_jobs", door: "street"}, to: {area: "city", scene: "street", arrive: [0.0, 0.0, -148.6], face: [0.0, 1.0]}},
   {id: "hotel.floor_3.room_301>apartment", status: "built", connector: "doors", unit: 301, from: {area: "hotel", scene: "floor_3", door: "room_301", at: [-16.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 301: the apartment of the player whose room number it is (solo: 301)."},
   {id: "hotel.floor_3.room_302>apartment", status: "built", connector: "doors", unit: 302, from: {area: "hotel", scene: "floor_3", door: "room_302", at: [-8.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 302: the apartment of the player whose room number it is (solo: 301)."},
   {id: "hotel.floor_3.room_303>apartment", status: "built", connector: "doors", unit: 303, from: {area: "hotel", scene: "floor_3", door: "room_303", at: [0.0, 0.0, -0.6]}, to: {area: "city", scene: "apartment", arrive: [1.5, 0.0, 1.4], face: [0.0, -1.0]}, note: "Room 303: the apartment of the player whose room number it is (solo: 301)."},

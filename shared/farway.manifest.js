@@ -124,7 +124,8 @@ export const FARWAY = {
       id: "lab", name: "Laboratory (214 Hallam Row)", status: "built", tone: "liminal",
       scenes: [{id: "laboratory", floorY: 0, files: ["world/laboratory.glb", "world/laboratory.json"]}],
     },
-    stub("jobs", "Hallam Row (street of jobs)", "planned", ["street_of_jobs"]),
+    // #140: Hallam Row goes on north through the viaduct's road arch: three street segments with six job slots, a second bus stop and 41's depot yard
+    {id: "jobs", name: "Hallam Row (street of jobs)", status: "built", tone: "liminal", scenes: BLENDER_SCENES.jobs},
     // #125 and #127: thirteen scenes. Open for now (the owner, 2026-11-28): the lab's B2 door and the grocery's freight lift need no keycard yet
     {id: "secret_ops", name: "Secret Operations (Project Never Land)", status: "built", tone: "liminal", scenes: BLENDER_SCENES.secret_ops},
     {id: "future_addon_shed", name: "Reserved for the shed", status: "reserved"},
@@ -184,7 +185,6 @@ export const FARWAY = {
     {id: "city.street>grocery", status: "built", connector: "doors", soloOnly: true, from: {area: "city", scene: "street", door: "grocery"}, to: {area: "grocery", scene: "main_floor", arrive: [0.0, 0.0, 7.4], face: [0.0, -1.0]},
      note: "Open by day, abandoned by night."},
     {id: "grocery.main_floor>street", status: "built", connector: "doors", soloOnly: true, from: {area: "grocery", scene: "main_floor", door: "front_door"}, to: {area: "city", scene: "street", arrive: [6.2, 0.0, -17.0], face: [-1.0, 0.0]}},
-    plan("city.street>jobs", {area: "city", scene: "street"}, {area: "jobs", scene: "street_of_jobs"}, "doors"),
     // slice 14: 108's door starts the museum guard's shift (20:00 to 21:00, the page checks the hours) and the hall's door ends it, back by 108; solo only.
     {id: "city.e108>museum", status: "built", connector: "doors", soloOnly: true, requires: ["job_museum"], from: {area: "city", scene: "street", door: "e108"}, to: {area: "museum", scene: "galleries", arrive: [0.0, 0.0, 4.4], face: [0.0, -1.0]},
      note: "Everything comes alive at night."},
