@@ -244,6 +244,7 @@ import {wavePlan, startWave, killed} from "./shared/gbi.js";
 import {newBow, addBolts, tick as bowTick, shoot as bowShoot, killShot, MAX_BOLTS, START_BOLTS, PACK_BOLTS, SHOT_NOISE_S as BOW_NOISE_S} from "./shared/crossbow.js";
 import {newKit, setE, useSlot, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
 import {newShear, tick as shearTickState, hold as shearHold, release as shearRelease, resetHold as shearResetHold, addCuts as shearAdd, lost as shearLost, cutTarget, worn as shearWorn, spooled as shearSpooled, blocked as shearBlocked, CUTS as SHEAR_CUTS, SPOOL_S as SHEAR_SPOOL_S, READY_S as SHEAR_READY_S, RESET_S as SHEAR_RESET_S, PACK_CUTS as SHEAR_PACK, WALK_K as SHEAR_WALK, NOISE_S as SHEAR_NOISE_S} from "./shared/shear.js";
+import {roomDoors, placeRoom} from "./shared/rooms.js";
 import {pickChainedDoor, setChained, relink, behindSpot, newBarricades, cutOpen as barricadeCut, shutList as barricadesShut, BEHIND_PACKS} from "./shared/barricade.js";
 import {newLaser, beam as laserBeam, dot as laserDot, idle as laserIdle, addCharge as laserAdd, lost as laserLost, dmgMul as laserMul, dotHears, RANGE_M as LASER_RANGE, PACK_CHARGE as LASER_PACK} from "./shared/laser.js";
 import {newRocket, addRockets, tick as rocketTickState, fire as rocketShoot, lost as rocketLost, newFlight as newRocketFlight, stepFlight as stepRocket, armed as rocketArmed, blastTargets as rocketTargets, inMist, START_ROCKETS, MAX_ROCKETS, MIST_S, MIST_SLOW, MIST_R, NOISE_R as ROCKET_NOISE_R, BLAST_R as ROCKET_BLAST_R} from "./shared/rocket.js";
@@ -384,6 +385,32 @@ function setBackdrop(name) {
   b.userData.now = url; b.userData.set = b.userData.pictures[name] ? name : "day"; b.material.map = t; b.material.needsUpdate = true;
 }
 const backdropTick = () => { if (S.backdrop) camera.getWorldPosition(S.backdrop.position); };
+// ---------------------------------------------------------------- rooms behind doors (shared/rooms.js): a hotel corridor's room door names the room behind it, `world/rooms/<layout>`.
+// Each layout's model is loaded once per visit, baked light and all, and copied behind every door that names it; its colliders and spots are placed with it. A layout with
+// no file of its own (floor 3's apartments: your own is a scene of its own, part 1's apartment) is left out.
+async function loadRooms(doc) {
+  const rd = roomDoors(doc), layouts = {};
+  await Promise.all([...new Set(rd.map(d => d.room_layout))].map(async name => {
+    try {
+      const r = await fetch(`world/rooms/${name}.json`); if (!r.ok) return;
+      const room = await r.json(), gl = await loadGlb(`world/rooms/${name}.glb`); await applyLightmaps([gl]);
+      gl.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
+      layouts[name] = {room, art: gl.scene};
+    } catch (e) { console.warn("room", name, e); }
+  }));
+  return {rd, layouts};
+}
+function placeRooms({rd, layouts}, root) {                  // after the scene's own colliders: no waiting here, so no frame runs between the old scene and the new
+  S.rooms = []; S.roomSpots = [];
+  for (const d of rd) {
+    const L = layouts[d.room_layout]; if (!L) continue;
+    const r = placeRoom(d, L.room), g = L.art.clone();
+    g.name = "Room_" + (d.room || d.name); g.position.set(...r.at); g.rotation.y = r.yaw; root.add(g);
+    for (const c of r.colliders) { boxes.push({n: c.min, x: c.max}); S.colliders.push(c); }
+    S.rooms.push(r); S.roomSpots.push(...r.spots);
+  }
+}
+
 // ---------------------------------------------------------------- transition passages: every door pair is joined by a short walkable corridor (built here, no model)
 const PASSAGE_TINT = {B1: 0x7aa7a0, L1: 0xd9c36a, L2: 0xc9b27a, L3: 0xe8e4d8, L4: 0xcfd8dc, rdwe: 0x4a7a3e, intern: 0x4a4a52};
 const PASSAGE_LEN = 10, PASSAGE_W = 2.4, PASSAGE_H = 2.7;
@@ -489,6 +516,7 @@ async function loadScene(id, arrival) {
   const root = passage ? passage.root : new THREE.Group();
   const gl = await Promise.all(cfg.glbs.map(loadGlb));
   const bake = await applyLightmaps(gl);
+  const rooms = passage ? {rd: [], layouts: {}} : await loadRooms(doc);
   if (passage) id = "T";
   for (const g of gl) { g.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); root.add(g.scene); }
   scene.add(root);
@@ -511,6 +539,7 @@ async function loadScene(id, arrival) {
     if (leaf) { leaf.matrixAutoUpdate = true; leaf.quaternion.copy(dr.qClosed); leaf.updateMatrix(); }
     boxes.push(box); doors.push(dr);
   }
+  placeRooms(rooms, root);
   S.shutter = null;
   if (id === "L4") { S.shutter = {n: [-2.7, 9.6, 27.0], x: [2.7, 13.0, 27.5], off: POWER.on}; boxes.push(S.shutter); }       // the store's glass doors: shut until the power is on (the opening has no collider in the model)
   if (id === OW_SCENE) { overworldProps(root); busStopLotProps(root); forestRoadLotProps(root); }
