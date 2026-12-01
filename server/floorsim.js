@@ -3,7 +3,8 @@
 // where the monsters are. Players still say where they are (their `s` messages: x, y, z, flags); the server stores that on the player as `st`.
 import {worldFromDoc, stepDoors, buildNav} from "../shared/world.js";
 import {MonsterSim, spawnPlan, resolveShot, swarmApart, stunNear} from "../shared/monsters.js";
-import {HIT_DMG} from "../shared/health.js";
+import {HIT_DMG, mayHit} from "../shared/health.js";
+import {hazardsOf, hazardAt, touches} from "../shared/hazards.js";
 import {LURE_S, reverse as reverseLure} from "../shared/beacon.js";
 import {STUN_S} from "../shared/cloak.js";
 import {ALARM_MS} from "../shared/finish.js";
@@ -25,6 +26,7 @@ export class Floor {
     this.monsters = spawnPlan(this.W, monCfg, scene).map(p => new MonsterSim(p.cfg, scene, p.x, p.z, this.env));
     this.lures = []; this.ticks = 0; this.hunt = 0; this.beaconSeq = 0;
     this.traps = []; this.trapSeq = 0;                                // Going back in: the land mines and tripwires set in this chamber and not yet sprung
+    this.hazards = chamber ? hazardsOf(doc) : []; this.hzHit = new Map();          // Going back in: the chamber's hazards (shared/hazards.js), and when each player was last hit by one
   }
   players() { return [...this.room.players.values()].filter(p => p.scene === this.scene); }
   // ---- Going back in: the chamber's wave (shared/gbi.js). It starts once, when the first player steps in, away from where they stand; each monster keeps a number (`wid`) for
@@ -39,7 +41,7 @@ export class Floor {
   waveMsg(of, fresh = false) {
     const w = this.wave; if (!w) return null;
     return {t: "wave", scene: this.scene, no: w.no, of, monsters: w.monsters, kills: w.kills, cleared: w.cleared, kind: this.chamber.wave.kind, l: this.monsters.map(m => [m.wid, +m.pos.x.toFixed(2), +m.pos.z.toFixed(2)]),
-      traps: this.traps.map(t => this.trapView(t)), ...(fresh ? {fresh: 1} : {})};
+      traps: this.traps.map(t => this.trapView(t)), hz: +this.t.toFixed(2), ...(fresh ? {fresh: 1} : {})};          // hz: the chamber's clock, which its hazards run on
   }
   exited(p) { return !!(this.room.run && this.room.run.exits.some(e => e.id === p.id)); }
   // who the monsters can see and hear: living, not newly lifted (immune), still in the building; a shot counts as running noise for half a second
@@ -143,6 +145,18 @@ export class Floor {
     const b = this.lures[best] = reverseLure(this.lures[best], this.t);
     this.io.toFloor({t: "reverse", scene: this.scene, from: p.id, x: b.x, z: b.z, secs: b.repelUntil - this.t}); return true;
   }
+  // the hazards (the owner, 2026-12-01): they always run; each touch is a monster hit, no more often than a monster's (HIT_GAP), and a monster they touch is dead
+  stepHazards() {
+    for (const h of this.hazards) {
+      const st = hazardAt(h, this.t); if (!st.on) continue;
+      for (const p of this.players()) {
+        if (!p.st || this.exited(p)) continue;
+        const f = this.flags(p); if (f.dead || f.imm || !touches(h, p.st, this.t, st) || !mayHit(this.hzHit.get(p.id), this.t)) continue;
+        this.hzHit.set(p.id, this.t); this.onHit(p.id, HIT_DMG, null);
+      }
+      for (const m of [...this.monsters]) if (touches(h, {x: m.pos.x, y: m.fy, z: m.pos.z}, this.t, st)) this.kill(m, 0);
+    }
+  }
   alertNear(x, z, r = ALERT_R) { for (const m of this.monsters) if (Math.hypot(m.pos.x - x, m.pos.z - z) < r) m.alert(x, z); }
   powerOn() { if (this.W.shutter && !this.W.shutter.off) { this.W.shutter.off = true; this.W.nav = buildNav(this.W, this.W.floor); } }
   step(dt = TICK_S) {
@@ -155,9 +169,11 @@ export class Floor {
     for (const m of this.monsters) for (const id of m.update(dt, targets, live).caught) this.onHit(id, HIT_DMG, m);
     swarmApart(this.monsters, dt);
     if (this.traps.length) this.stepTraps();
+    if (this.hazards.length) this.stepHazards();
     if (this.ticks % SNAP_EVERY === 0) {
       const msg = {t: "m", scene: this.scene, l: this.monsters.map(m => m.snapshot())};
       if ((this.ticks / SNAP_EVERY) % DOORS_EVERY === 1) msg.d = this.W.doors.filter(d => !d.link && d.target === 1).map(d => d.d.name);          // late joiners learn which doors are open
+      if (this.hazards.length && (this.ticks / SNAP_EVERY) % DOORS_EVERY === 1) msg.hz = +this.t.toFixed(2);          // and the hazards' clock, so a page that drifts is put right
       this.io.toFloor(msg);
     }
   }
