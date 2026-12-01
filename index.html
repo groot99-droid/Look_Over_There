@@ -126,6 +126,7 @@
   #shift p{margin:0 0 6px;color:#a8a894}
   #shift button{font:600 14px/1 system-ui,sans-serif;letter-spacing:.1em;padding:11px 14px;color:#d8d8c4;background:#1c1c16;border:1px solid #4a4a3c;border-radius:3px;cursor:pointer}
   #shift button:hover{background:#2a2a20;border-color:#e0c070}
+  #o-note{margin:10px 0 0;color:#b8b8a4;font-size:13px}
   #options{position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#d8d8c4;font:14px/1.5 system-ui,sans-serif}
   #options .card{width:min(380px,90vw);display:flex;flex-direction:column;gap:10px;text-align:center}
   #options h2{margin:0;font:700 20px/1.1 Georgia,serif;letter-spacing:.18em}
@@ -180,7 +181,7 @@
 <div id="shift"><div class="card"><h2 id="sh-title"></h2><p id="sh-text"></p><button id="sh-work" type="button">Work the shift</button><button id="sh-close" type="button">Not now (Esc)</button></div></div>
 <div id="pc"><div class="card"><div id="pc-tabs"></div><h2 id="pc-title"></h2><pre id="pc-body"></pre><div id="pc-actions"></div><button id="pc-close" type="button">Close (Esc or F)</button></div></div>
 <div id="clock"><span></span><small></small></div><div id="needs"><span id="needs-n"></span><span id="needs-j"></span></div>
-<div id="options"><div class="card"><h2>LOOK OVER THERE</h2><p>The doors are open. Where to?</p><button id="o-original" type="button">Original</button><button id="o-back" type="button">Going back in<small>alone, for now</small></button><button id="o-close" type="button">Not yet</button></div></div>
+<div id="options"><div class="card"><h2>LOOK OVER THERE</h2><p>The doors are open. Where to?</p><button id="o-original" type="button">Original</button><button id="o-back" type="button">Going back in<small id="o-back-note"></small></button><p id="o-note"></p><button id="o-close" type="button">Not yet</button></div></div>
 <div id="party"><div class="card"><h2>PARTY</h2><div id="pt-rows"></div><small>Go takes you to that player's place, if you may enter it. You only see each other there: nothing else is shared.</small><button id="pt-close" type="button">Close (Esc or P)</button></div></div>
 <div id="help"><div class="card"><h2>CONTROLS</h2><div class="cols"><div>
 <div><b>WASD</b>move</div><div><b>Mouse</b>look</div><div><b>Space</b>jump</div><div><b>Shift</b>crouch (press again to walk)</div><div><b>R (hold)</b>run, loud</div><div><b>X / F</b>action: doors, fuses, switches, loot (hold to lift a teammate)</div><div><b>Y</b>take out what you carry; tap again to rotate; hold for the wheel (arrows or mouse wheel)</div><div><b>1 2 3</b>ray gun, cloak, beacon</div></div><div>
@@ -2300,12 +2301,26 @@ function overworldProps(root) {
   });
   root.add(g);
 }
+// In a room the host picks for everyone (the owner, 2026-11-28: "solo and party rooms"): the server closes the room and sends every player to a fresh room of that mode
+// under the same code, where the usual countdown starts the round. Everyone else sees who is choosing.
 function openOptions() {
   OW.open = true; document.exitPointerLock?.(); $("options").style.display = "flex";
-  $("o-original").onclick = () => location.reload();
-  $("o-back").disabled = net.on; $("o-back").title = net.on ? "Rooms cannot run Going back in yet. Play it solo." : "";
-  $("o-back").onclick = startGoingBackIn;                                         // a fresh round starts from the start screen, as Play again does
+  renderOptions();
+  $("o-original").onclick = () => net.on ? pickRound("original") : location.reload();
+  $("o-back").onclick = () => net.on ? pickRound("going_back_in") : startGoingBackIn();          // solo: a fresh round starts from the start screen, as Play again does
   $("o-close").onclick = closeOptions;
+}
+function renderOptions() {
+  const host = !net.on || net.id === net.hostId, who = net.peers.get(net.hostId)?.name || "the host";
+  $("o-original").disabled = $("o-back").disabled = !host;
+  $("o-back-note").textContent = net.on ? "the whole room goes" : "";
+  $("o-note").textContent = !net.on ? "" : host ? "You choose for the whole room: everyone comes with you." : `Waiting for ${who} to choose. The host picks for the room.`;
+}
+function pickRound(mode) { if (net.id !== net.hostId) return; net.send({t: "newround", mode}); $("o-original").disabled = $("o-back").disabled = true; $("o-note").textContent = "Taking everyone…"; }
+function newRound(m) {                                                              // to the fresh room: the lobby joins it straight away and readies you
+  if (m.refused) { toast(m.refused === "not_host" ? "Only the host picks the next round." : "That round cannot start from here.", 3600); if (OW.open) renderOptions(); return; }
+  let name = "Player", char = "0"; try { name = localStorage.getItem("lot-name") || name; char = localStorage.getItem("lot-char") || char; } catch (e) {}
+  location.href = "?" + new URLSearchParams({room: m.code, mode: m.mode, name, char, auto: "1", ready: "1"});
 }
 function closeOptions() { OW.open = false; OW.armed = false; $("options").style.display = "none"; }            // not offered again until you have walked away from the doors
 addEventListener("keydown", e => { if (e.code === "Escape" && OW.open) closeOptions(); });
@@ -3259,7 +3274,7 @@ function onNet(m) {
   switch (m.t) {
     case "welcome":
       if (Number.isFinite(m.now)) net.off = m.now - Date.now();
-      net.id = m.id; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
+      net.id = m.id; net.hostId = m.host; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
       for (const p of m.players) if (p.id !== m.id) addPeer(p);
       if (m.phase !== "lobby") net.startRes?.();
       if (m.power) setPower(true, null, true);
@@ -3269,7 +3284,9 @@ function onNet(m) {
       hud(); net.ready?.(); net.ready = null; break;
     case "join": addPeer(m); break;
     case "leave": removePeer(m.id); break;
-    case "lobby": net.lobby = m; renderWait(); break;
+    case "lobby": net.lobby = m; if (m.host) net.hostId = m.host; renderWait(); break;
+    case "host": net.hostId = m.id; if (OW.open) renderOptions(); break;
+    case "newround": newRound(m); break;
     case "start": net.phase = "playing"; clearInterval(net.cd); net.startRes?.(); break;
     case "p": { const p = net.peers.get(m.id); if (p) { p.scene = m.scene; p.fresh = true; } break; }       // someone changed floor: you only learn which
     case "goto": arriveAtFriend(m); break;
@@ -3660,7 +3677,7 @@ FIN.t0 = performance.now();
 await loadScene(net.on && net.start ? net.start : "B1");                 // a room starts where its mode says (the server's welcome): B1, or the first chamber of Going back in
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
-window.__game = {CITY_ALL, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {CITY_ALL, pickRound, renderOptions, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
