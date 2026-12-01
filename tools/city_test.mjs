@@ -198,8 +198,8 @@ try {
   await page.keyboard.press("KeyF"); await settled("street_of_jobs");
   const sj = await page.evaluate(() => window.__game.P.p.toArray());
   check("the gate takes you to the street of jobs, at its arrival", Math.hypot(sj[0] - via.to.arrive[0], sj[2] - via.to.arrive[2]) < 0.05, JSON.stringify(sj));
-  const back = (await page.evaluate(() => window.__game.S.sceneLinks)).find(x => x.door === "street");
-  await page.evaluate(p => { const g = window.__game; g.teleport(p); g.P.v.set(0, 0, 0); }, back.at); await page.evaluate(() => window.__game.doAction()); await settled("street");
+  const viaOut = (await page.evaluate(() => window.__game.S.sceneLinks)).find(x => x.door === "street");
+  await page.evaluate(p => { const g = window.__game; g.teleport(p); g.P.v.set(0, 0, 0); }, viaOut.at); await page.evaluate(() => window.__game.doAction()); await settled("street");
   const sb = await page.evaluate(() => window.__game.P.p.toArray());
   check("and its way back brings you out in front of the gate", Math.hypot(sb[0] - viaBack.to.arrive[0], sb[2] - viaBack.to.arrive[2]) < 0.05, JSON.stringify(sb));
   check("no page errors", errors.length === 0, errors.join(" | "));
