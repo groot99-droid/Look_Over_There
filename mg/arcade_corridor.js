@@ -62,7 +62,7 @@ export function mount(el, api) {
     }
     // what to do, and how it ended
     g.font = `600 12px ${MONO}`; g.textAlign = "center"; g.fillStyle = "#8a7a4a";
-    g.fillText("Arrows or swipe to turn. Left and right wrap.", L.w / 2, L.h - 9);
+    g.fillText("Arrows or swipe to turn. Left and right wrap.", L.w / 2, L.h - 9, L.w - 12);
     const label = s.over ? (s.over === "done" ? "ALL FUSES IN" : s.over === "time" ? "LIGHTS OUT" : "END OF WALK") : !s.go ? "PRESS A DIRECTION TO WALK" : "";
     if (label) {
       g.font = `700 14px ${MONO}`; const tw = g.measureText(label).width + 24, bx = (L.w - tw) / 2, by = L.y0 + fh / 2 - c * 2.2 - 14;

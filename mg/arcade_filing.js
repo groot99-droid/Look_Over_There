@@ -46,7 +46,7 @@ export function mount(el, api) {
     g.strokeStyle = hit ? (mark.ok ? "#7dd07a" : RED) : fresh ? "#ffe7b0" : colour; g.lineWidth = hit || fresh ? 3 : 1.5; g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
     const small = b.h < 46, cy = b.y + b.h / 2;
     g.textAlign = "left"; g.font = `700 13px ${MONO}`; g.fillStyle = "#d8d8c4"; g.fillText(ARROW[slot], b.x + 7, small ? cy : b.y + b.h * 0.34);
-    if (shred) { g.fillStyle = RED; g.textAlign = "center"; g.font = `700 12px ${MONO}`; g.fillText("VOID: SHRED", b.x + b.w / 2 + 6, cy); return; }
+    if (shred) { g.fillStyle = RED; g.textAlign = "center"; g.font = `700 ${b.w < 100 ? 10 : 12}px ${MONO}`; g.fillText("VOID: SHRED", b.x + b.w / 2 + 8, small ? cy : b.y + b.h * 0.6, b.w - 26); return; }
     sign(d, b.x + b.w / 2 + (small ? -b.w * 0.18 : 4), small ? cy : b.y + b.h * 0.34, small ? 7 : 8, colour);
     g.fillStyle = colour; g.font = `700 ${b.w < 100 ? 10 : 12}px ${MONO}`; g.textAlign = "center";
     g.fillText(fresh ? "NEW: " + DEPTS[d] : DEPTS[d], small ? b.x + b.w * 0.64 : b.x + b.w / 2, small ? cy : b.y + b.h * 0.74, small ? b.w * 0.6 : b.w - 8);
@@ -90,7 +90,7 @@ export function mount(el, api) {
       g.fillStyle = bad ? RED : "#ffe7b0"; g.fillText(label, L.w / 2, ly + 13.5, tw - 8);
     }
     g.font = `600 12px ${MONO}`; g.textAlign = "center"; g.fillStyle = "#77786f";
-    g.fillText(s.voids ? "Press the arrow of the form's tray. VOID: down." : "Press the arrow of the form's tray, or tap it.", L.w / 2, L.h - 9);
+    g.fillText(s.voids ? "Press the arrow of the form's tray. VOID: down." : "Press the arrow of the form's tray, or tap it.", L.w / 2, L.h - 9, L.w - 12);
     // the glass: scan lines and dark corners
     g.fillStyle = "rgba(0,0,0,.16)"; for (let y = 0; y < L.h; y += 3) g.fillRect(0, y, L.w, 1);
     const v = g.createRadialGradient(L.w / 2, L.h / 2, Math.min(L.w, L.h) * 0.45, L.w / 2, L.h / 2, Math.max(L.w, L.h) * 0.75);

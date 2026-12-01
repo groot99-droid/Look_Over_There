@@ -61,7 +61,7 @@ export function mount(el, api) {
     }
     if (!s.over) { g.strokeStyle = "#ffd58a"; g.lineWidth = 2; g.strokeRect(L.x0 + s.cx * c + 1, L.y0 + s.cy * c + 1, c - 2, c - 2); }          // the cursor
     g.font = `600 12px ${MONO}`; g.fillStyle = "#5f8a62";
-    g.fillText(narrow ? "A open · X flag · Y scan · tap twice to open" : "A open · X flag · Y scan (a safe look) · tap a room twice to open it", L.w / 2, L.h - 9);
+    g.fillText(narrow ? "A open · X flag · Y scan · tap twice to open" : "A open · X flag · Y scan (a safe look) · tap a room twice to open it", L.w / 2, L.h - 9, L.w - 12);
     // the glass: scan lines and dark corners
     g.fillStyle = "rgba(0,0,0,.16)"; for (let y = 0; y < L.h; y += 3) g.fillRect(0, y, L.w, 1);
     const v = g.createRadialGradient(L.w / 2, L.h / 2, Math.min(L.w, L.h) * 0.45, L.w / 2, L.h / 2, Math.max(L.w, L.h) * 0.75);
