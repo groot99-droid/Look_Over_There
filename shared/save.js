@@ -4,6 +4,7 @@
 import {FOODS, HUNGER, REST, newNeeds} from "./needs.js";
 import {QUIZZES, newApplications} from "./application.js";
 import {REAL_IDS, newSightings} from "./anomalies.js";
+import {newMg, cleanMg} from "./minigames.js";
 
 export const SAVE_KEY = "city_save";
 export const SAVE_VERSION = 1;
@@ -14,16 +15,17 @@ const int = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Ma
 const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
 // what the bed writes: the clock, the needs (not the cart: you are at home), and the applications
-export function makeSave({t, needs, apps, seen = null}) {
+export function makeSave({t, needs, apps, seen = null, mg = null}) {
   return {
     v: SAVE_VERSION, t,
     needs: {hunger: needs.hunger, rest: needs.rest, money: needs.money, pantry: {...needs.pantry}, lastPay: needs.lastPay ?? null, lastNote: needs.lastNote || ""},
     apps: {rejectedOn: {...apps.rejectedOn}, accepted: {...apps.accepted}},
     seen: seen ? {spotted: {...seen.spotted}, reported: {...seen.reported}} : newSightings(),          // slice 15: the anomalies you have spotted and reported
+    mg: cleanMg(mg || newMg()),                                                                       // the mini-games: today's plays and pay, first clears, flags (shared/minigames.js)
   };
 }
 
-// a stored save (text, as localStorage holds it) -> {t, needs, apps} ready to use, or null if there is none worth trusting
+// a stored save (text, as localStorage holds it) -> {t, needs, apps, seen, mg} ready to use, or null if there is none worth trusting
 export function readSave(text) {
   let s; try { s = JSON.parse(text); } catch (e) { return null; }
   if (!isObj(s) || s.v !== SAVE_VERSION) return null;
@@ -42,5 +44,5 @@ export function readSave(text) {
   const seen = newSightings(), w = isObj(s.seen) ? s.seen : {};                                        // slice 15: only the real anomalies, only `true`; an older save has seen nothing
   for (const k of ["spotted", "reported"]) if (isObj(w[k])) for (const [id, v] of Object.entries(w[k])) if (REAL_IDS.includes(id) && v === true) seen[k][id] = true;
   for (const id of Object.keys(seen.reported)) seen.spotted[id] = true;                               // you cannot have reported what you did not see
-  return {t, needs, apps, seen};
+  return {t, needs, apps, seen, mg: cleanMg(s.mg)};                                                    // an older save has no mini-game state: a new one
 }

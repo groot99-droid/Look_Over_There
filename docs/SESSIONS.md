@@ -34,6 +34,7 @@ Read first: `docs/WORLD.md` (what Farway is), `docs/ROUND.md` (what a round must
 | 5 | Backend: Postgres, anonymous accounts, Discord sign-in, leaderboard | Later | 3 | decided, plan in `docs/BACKEND.md`; not started |
 | 10 | Editor for scenes and links | Later | 1 | not started |
 | 11 | Games inside parties (co-op in Right Door, Wrong Exit and the Intern) | Later | 4 | **slices 1 to 3 merged** (PR #55, PR #75); **slice 4 in the draft PR for `claude/games-in-parties-slice4`**: the Intern played in a party room (other players of your stage drawn in the room they are in, `soloOnly` dropped on its gate, jump to a friend's stage). That is the last slice |
+| 27 | Mini-games throughout the world | 2026-12-01 | 9 | **phase 1 built**, on `claude/upbeat-goldberg-cb47bo` (not merged): the framework (`shared/minigames.js`: the catalog of 26, placements from the scene files' `spots`, pay with a daily cap per game; `mg/host.js`: the overlay, keyboard, controller and touch input, stakes, the result card), one game (`lockpick`), the page's glue in one marked region, the computer's GAMES page (an eighth tab), the state in the save. The other 25 games say "not built yet" and are built against `docs/MINIGAMES.md`. Open for the owner: the ten questions at the end of that file |
 
 Update this table in the last commit of each session.
 
@@ -79,6 +80,7 @@ Also merged outside the sessions on 2026-11-16: the 24 item models (PR #45), the
 | `loadScene`, scene types, the options screen at the store doors | 6 |
 | held items, consumable slots, the chamber loader | 8 |
 | the player's walk, run and crouch numbers (`WALK_SPEED`, `RUN_SPEED`, `RUN_S`, `RECOVER_S`) | 12 |
+| between `MINI-GAMES: BEGIN` and `MINI-GAMES: END` (the mini-games' glue; the games are in `mg/` and `shared/mg_*.js`) | 27 |
 
 Merge order when several are open: 2, then 3, then 6.
 

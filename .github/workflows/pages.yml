@@ -29,6 +29,7 @@ jobs:
           cp -r monsters _site/monsters
           cp -r characters _site/characters
           cp -r shared _site/shared
+          cp -r mg _site/mg
           cp -r models _site/models
           cp -r world _site/world
           cp -r games _site/games

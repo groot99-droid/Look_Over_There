@@ -59,3 +59,17 @@ test("what you have spotted and reported is saved; a tampered or old save is cle
   assert.deepEqual(readSave(JSON.stringify(old)).seen, {spotted: {}, reported: {}});
   assert.deepEqual(makeSave({t: 1, needs: newNeeds(), apps: newApplications()}).seen, {spotted: {}, reported: {}});
 });
+
+test("the mini-game state is saved and read back; an old save reads as a new state; a tampered one is cleaned", async () => {
+  const {newMg, settle} = await import("./minigames.js");
+  const mg = settle(settle(newMg(), "lockpick", {won: true, score: 1}, 3, {spot: "key_room/Spot_puzzle_1"}).mgState, "hack", {won: true, score: 1}, 3, {flag: "cameras_off:rdwe_finale"}).mgState;
+  const s = makeSave({t: 5, needs: newNeeds(), apps: newApplications(), mg});
+  assert.deepEqual(s.mg, mg); assert.deepEqual(readSave(JSON.stringify(s)).mg, mg);
+  assert.deepEqual(readSave(JSON.stringify(s)).mg.cleared, {"key_room/Spot_puzzle_1": true});
+  const old = JSON.parse(JSON.stringify(s)); delete old.mg;
+  const r = readSave(JSON.stringify(old)); assert.ok(r, "a save from before the mini-games still reads"); assert.deepEqual(r.mg, newMg()); assert.equal(r.needs.money, 20);
+  assert.deepEqual(makeSave({t: 1, needs: newNeeds(), apps: newApplications()}).mg, newMg());
+  const bad = readSave(JSON.stringify({...s, mg: {day: "x", plays: {nope: 3}, earned: {lockpick: 1e9}, cleared: {"a b": true, "ok/x": 1}, flags: []}}));
+  assert.deepEqual(bad.mg, {day: 1, plays: {}, earned: {lockpick: 30}, cleared: {}, flags: {}});
+  assert.deepEqual(readSave(JSON.stringify({...s, mg: "lots"})).mg, newMg());
+});

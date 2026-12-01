@@ -35,7 +35,7 @@ try {
 
   await page.evaluate(() => { const g = window.__game; g.NEEDS = {...g.NEEDS, money: 20}; });
   let r = await reportPage();
-  check("key 6 is the REPORT page: seven tabs, six reports, none filed", r.title === "REPORT" && r.tabs === 7 && r.btns.length === REPORTS.length && r.btns.every(b => !b.off) && /\$5/.test(r.body) && /Reports filed: 0/.test(r.body), JSON.stringify(r));
+  check("key 6 is the REPORT page: eight tabs, six reports, none filed", r.title === "REPORT" && r.tabs === 8 && r.btns.length === REPORTS.length && r.btns.every(b => !b.off) && /\$5/.test(r.body) && /Reports filed: 0/.test(r.body), JSON.stringify(r));
   let b = await file("sign");
   check("reporting a real anomaly you have not seen yourself costs $2", /not seen that yourself/.test(b) && await money() === 18, b);
   b = await file("lamp");
