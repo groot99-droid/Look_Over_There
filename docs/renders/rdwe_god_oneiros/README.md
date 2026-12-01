@@ -166,6 +166,8 @@ PASS: all checks
 
 Privacy: the GLB, the lightmaps, the copies, the stills and the decompressed `.blend` hold no user name, absolute path, host or session id (the `.blend`'s only image paths are `//generated/*.png`); the stills carry no JPEG comment or APP1 segment (APP0, DQT, SOF, DHT only).
 
+**Since then:** `world/rdwe_god_oneiros.json` is written from this `.blend` by `tools/blender/export_rdwe_gods.py` (the doors renamed for the #134 links in memory, the `.blend` and the GLB untouched), and the room is in `tools/blender/build_rdwe_greybox.py` PAIRS; the paragraph below is as it was at delivery.
+
 **`world/rdwe_god_oneiros.json` and `worlddoc check`:** not produced; `tools/blender/export_scene.py` is not on `main`. The exporter's objects are in the `.blend`'s `Layout` collection, named as BLENDER_AREAS part 2 asks (Blender coordinates, x east, y north; game = (x, z, -y)):
 
 - **The gates, measured from the placed copies** (rays through each frame): ivory opening centred at x -2.29, 1.37 m wide, its elliptic arch springing at 2.17 m to 2.54 m; horn centred at x 2.41, 1.67 m wide, springing at 2.02 m to 2.88 m. The frames stand against the north wall (y 3.96 .. 4.50). Behind each the wall is open (the arch plus 5 cm, its cut hidden behind the posts) onto a passage 1.5 m deep (y 4.5 .. 6.0).

@@ -1727,10 +1727,16 @@ SCENES = {
 PHASE_A = [s for s in SCENES if s in ("rdwe_dining", "rdwe_hallway", "rdwe_teal", "rdwe_teal2", "rdwe_flooded", "rdwe_trampoline", "rdwe_grocery")]
 PHASE_B = ["rdwe_repeating_room", "rdwe_finale"]
 PHASE_C = [s for s in SCENES if s not in PHASE_A and s not in PHASE_B]
-GODS = ["rdwe_nyx", "rdwe_selene", "rdwe_hypnos", "rdwe_morpheus", "rdwe_oneiros", "rdwe_thanatos"]   # reserved: built elsewhere
+# The six god rooms, between the trampoline park and the grocery: built elsewhere (tools/blender/build_rdwe_<god>.py), their layout files written by
+# tools/blender/export_rdwe_gods.py. Their order is their own doors': each one's way out names the next one's way in.
+GODS = ["rdwe_god_nyx", "rdwe_god_selene", "rdwe_god_hypnos", "rdwe_god_morpheus", "rdwe_god_oneiros", "rdwe_god_thanatos"]
+GOD_TITLES = {"rdwe_god_nyx": "Nyx: the Vault of Night", "rdwe_god_selene": "Selene: the Moon Gallery", "rdwe_god_hypnos": "Hypnos: the Drowsing Room",
+              "rdwe_god_morpheus": "Morpheus: the Shaping Hall", "rdwe_god_oneiros": "Oneiros: the Gates of Horn and Ivory",
+              "rdwe_god_thanatos": "Thanatos: the Quiet Nave"}
 
 # How the rooms join. Each pair is one link: F at one side's Link_<door> puts you at the other side's Arrive_<door>. kind: doors, stairs,
-# one_way (the first side leads to the second; the second side's Link_ is the arrival door, which does not open back), sleep, fall.
+# one_way (the first side leads to the second; the second side's Link_ is the arrival door, which does not open back), sleep, fall, self (two
+# doors of one room that lead into each other: a loop).
 PAIRS = [
     # the story (the spine): the seven rooms in the order the game plays them, then the loop and the finale
     (("rdwe_dining", "stairs"), ("rdwe_hallway", "dining"), "stairs", "the green stairs up to the corridor they never reached"),
@@ -1791,6 +1797,18 @@ PAIRS = [
     (("rdwe_vending_room", "machine"), ("rdwe_grocery", "stockroom"), "doors", "the vending machine swings open on the stockroom"),
     (("rdwe_map_room", "door"), ("rdwe_melting_library", "map"), "doors", ""),
     (("rdwe_melting_library", "arch"), ("rdwe_repeating_room", "library"), "doors", ""),
+    # the god rooms (chapters H to M), one way, in the order their own doors give: in by the trampoline park's bronze door, out into the grocery
+    (("rdwe_trampoline", "gods"), ("rdwe_god_nyx", "Nyx_In"), "one_way", "the bronze door: through the velvet curtain into the Vault of Night"),
+    (("rdwe_god_nyx", "Nyx_Star"), ("rdwe_god_selene", "Selene_In"), "one_way", "the door the stars draw, seen from the black egg"),
+    (("rdwe_god_selene", "Selene_Painted"), ("rdwe_god_hypnos", "Hypnos_In"), "one_way", "the real door in the mirror's reflection"),
+    (("rdwe_god_hypnos", "Hypnos_Bed"), ("rdwe_god_morpheus", "Morpheus_In"), "one_way", "lie down on the bed after the third pass"),
+    (("rdwe_god_morpheus", "Morpheus_Cabinet"), ("rdwe_god_oneiros", "Oneiros_In"), "one_way", "up into the far wardrobe"),
+    (("rdwe_god_oneiros", "Oneiros_Horn"), ("rdwe_god_thanatos", "Thanatos_In"), "one_way", "the gate of horn: the true dream"),
+    (("rdwe_god_thanatos", "Thanatos_Exit"), ("rdwe_grocery", "gods"), "one_way", "the door under the laurel, reached slowly: out into the grocery"),
+    # loops inside a god room: leaving by one side lands at the other's arrival (kind self: the leaf you come through is not swung)
+    (("rdwe_god_hypnos", "Hypnos_N"), ("rdwe_god_hypnos", "Hypnos_S"), "self", "through the north veil, in by the south one (and back)"),
+    (("rdwe_god_hypnos", "Hypnos_E"), ("rdwe_god_hypnos", "Hypnos_W"), "self", "through the east veil, in by the west one (and back)"),
+    (("rdwe_god_oneiros", "Oneiros_Ivory"), ("rdwe_god_oneiros", "Oneiros_In"), "one_way", "the gate of ivory lies: back in by the south door, the room a little wrong"),
 ]
 # Links whose both ends are in one room (it loops on itself)
 SELF = {("rdwe_stair_loop", "top"): "the top door arrives at the foot of the same stairs (a Penrose loop)",
@@ -1803,9 +1821,6 @@ OUTSIDE = {
                              "grocery.main_floor: the one ending, once every camera is off"),
     ("rdwe_repeating_room", "secret_ops"): ("gate", "planned: rdwe.repeating_room>secret_ops", "secret_ops.hidden_entry: the one entrance with "
                                                                                                   "no clearance"),
-    ("rdwe_trampoline", "gods"): ("doors", "reserved: the six god rooms (chapters H to M, built elsewhere)",
-                                  "rdwe_nyx, the first god room; the god rooms' own doors decide their order"),
-    ("rdwe_grocery", "gods"): ("doors", "reserved: the arrival from the last god room", "rdwe_thanatos, the last god room, comes out here"),
 }
 
 

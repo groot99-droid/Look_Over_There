@@ -605,7 +605,7 @@ async function loadScene(id, arrival) {
   placeRooms(rooms, root);
   S.shutter = null;
   if (id === "L4") { S.shutter = {n: [-2.7, 9.6, 27.0], x: [2.7, 13.0, 27.5], off: POWER.on}; boxes.push(S.shutter); }       // the store's glass doors: shut until the power is on (the opening has no collider in the model)
-  if (id === OW_SCENE) { overworldProps(root); busStopLotProps(root); forestRoadLotProps(root); }
+  if (id === OW_SCENE) { overworldProps(root); forestRoadLotProps(root); }          // the lot's bus stop is the bus station's own (world/bus_station.glb, #137)
   if (id === FOREST_SCENE) forestProps(root);
   if (id === MEADOW_SCENE) meadowProps(root);
   CITY.st = carryStalker(CITY.st, hourAt(CITY.t), id, TOWER_SCENES); CITY.mesh = null;                          // slice 10: at night it waits outside your apartment; otherwise it belongs to one visit to the street
@@ -2468,16 +2468,12 @@ function signTexture(text) {
   x.fillStyle = "#1a1a1e"; x.fillRect(0, 0, 512, 96); x.fillStyle = "#e8e0c0"; x.font = "700 44px Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 256, 50);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// a bus shelter: a roof, a glass back, two posts and a bench (the bench's collider is in world/street.json for the street, and added in busStopLotProps for the lot)
+// a bus shelter: a roof, a glass back, two posts and a bench (the street's; its bench's collider is in world/street.json)
 function shelter(g, [sx, sz], y) {
   const grey = 0x8a8e94;
   g.add(boxMesh([sx - 1.2, y + 2.3, sz - 0.9], [sx + 1.2, y + 2.4, sz + 0.9], grey), boxMesh([sx - 1.15, y, sz - 0.85], [sx - 1.05, y + 2.3, sz - 0.75], grey), boxMesh([sx + 1.05, y, sz - 0.85], [sx + 1.15, y + 2.3, sz - 0.75], grey),
     boxMesh([sx - 1.2, y + 0.9, sz - 0.9], [sx + 1.2, y + 2.3, sz - 0.86], 0xb8d8e0), boxMesh([sx - 0.7, y + 0.42, sz - 0.3], [sx + 0.7, y + 0.48, sz + 0.3], 0x7a5a3a), boxMesh([sx - 0.7, y, sz - 0.25], [sx - 0.6, y + 0.42, sz + 0.25], grey), boxMesh([sx + 0.6, y, sz - 0.25], [sx + 0.7, y + 0.42, sz + 0.25], grey));
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.26), new THREE.MeshBasicMaterial({map: signTexture("BUS")})); board.position.set(sx, y + 2.0, sz + 0.92); board.rotation.y = Math.PI; g.add(board);
-}
-function busStopLotProps(root) {                                                           // the stop in the parking lot: a shelter and a bench beside the lot's own bus stop post
-  const g = new THREE.Group(), [sx, sz] = BUS_LOT.shelter; shelter(g, BUS_LOT.shelter, S.floor); root.add(g);
-  boxes.push({n: [sx - 0.7, S.floor, sz - 0.3], x: [sx + 0.7, S.floor + 0.9, sz + 0.3]});
 }
 // ---------------------------------------------------------------- the dreamcore forest and meadow (layout and rules: shared/forest.js; collision: world/forest.json, world/meadow.json)
 // "Happy and dreamlike, but fake" (docs/WORLD.md): pastel trees with plastic crowns, a pink haze, a path through them. The road to it is a signpost in the parking lot (F, as the bus).
@@ -3495,7 +3491,11 @@ async function arriveAtFriend(m) {
   if (loading || dead || inGame || (!gp && !SCENES[m.scene]) || !REGISTRY.canReach(m.scene, heldFlags(), net.mode).ok || nightBound(m.scene)) return;
   if (FIN.results) { $("results").style.display = "none"; FIN.results = null; FIN.out = false; }          // from the results screen, as the walk out does
   if (S.id === CITY_SCENE && CITY.tr.active && m.scene !== CITY_SCENE) endTrash("left");                // leaving the street ends a trash route, as the bus does
-  if (gp) { const g = REGISTRY.links.find(x => x.status === "built" && x.connector === "gate" && x.to.area === gp.area && !x.soloOnly); if (!g) return; toast(`You are with ${name}: ${placeName(m.scene)}.`); await enterGame({game: gp.area, room: gp.room, sub: m.sub, scene: g.returnTo.scene, arrive: g.to.arrive, face: g.to.face}); return; }
+  if (gp) {          // the way in a room can follow: a gate (the Intern's, on L4) or a door with a way back (the meadow house, into Right Door, Wrong Exit). The way back out is that link's.
+    const g = REGISTRY.links.find(x => x.status === "built" && x.to.area === gp.area && !x.soloOnly && x.returnTo); if (!g) return;
+    const back = g.connector === "gate" ? g.to : g.returnTo;
+    toast(`You are with ${name}: ${placeName(m.scene)}.`); await enterGame({game: gp.area, room: gp.room, sub: m.sub, scene: g.returnTo.scene, arrive: back.arrive, face: back.face}); return;
+  }
   const pos = [m.x, m.y, m.z];
   if (m.scene === S.id) teleport(pos); else await loadScene(m.scene, {pos});
   toast(`You are with ${name}: ${placeName(m.scene)}.`);

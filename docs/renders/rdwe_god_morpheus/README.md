@@ -169,6 +169,8 @@ PASS: all checks
 
 Privacy: the committed files (the GLB, the lightmaps, the copies, the stills and the decompressed `.blend`) hold no user name, absolute path, session id or e-mail. The stills carry no JPEG comment or APP1 segment (APP0, DQT, SOF, DHT only).
 
+**Since then:** `world/rdwe_god_morpheus.json` is written from this `.blend` by `tools/blender/export_rdwe_gods.py` (the doors renamed for the #134 links in memory, the `.blend` and the GLB untouched), and the room is in `tools/blender/build_rdwe_greybox.py` PAIRS; the paragraph below is as it was at delivery.
+
 **`world/rdwe_god_morpheus.json` and `worlddoc check`:** not produced, as for Nyx: `tools/blender/export_scene.py` is not on `main`. The exporter's objects are in the `.blend`'s `Layout` collection, named as BLENDER_AREAS part 2 asks:
 - **99 `COL_` boxes:** the floor; each splayed wall as a row of 38 boxes of 0.5 m along its line, each as tall as the ceiling there; the far wall; the south wall in three round the door; one per standing piece (bed, both bedside tables, cabinet, dresser, desk, armchair, P6, the far wardrobe, the far dresser and vase); one per column. The far wardrobe's box starts behind its base front, so the zone in front is reached first.
 - **Markers:** `Marker_Spawn` (0, -8.3) facing N, `Marker_Entrance` (0, -8.7), `Marker_Exit` (0, 7.15) facing N.

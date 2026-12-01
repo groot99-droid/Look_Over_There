@@ -51,7 +51,9 @@ export const FARWAY = {
     {id: "rdwe", name: "Right Door, Wrong Exit", status: "built", coop: true, tone: "dreamcore",
      // its rooms: the seven the game had, then the Blender rooms (games/rdwe/blender_rooms.js, tools/blender/rdwe_links.py); each is a coop place `rdwe:<room>`
      rooms: ["dining", "hallway", "teal", "teal2", "flooded", "trampoline", "grocery",
-             "ames_room", "anamorphic_room", "attic", "bending_hall", "birthday_party", "changing_rooms", "crossroads", "dont_look", "door_hall", "elevator_lobby", "finale", "giant_chair", "green_grid", "kids_bedroom", "laundromat", "lights_out", "long_table", "map_room", "melting_library", "mirror_room", "moon_window", "motel_room", "office_night", "painted_door", "repeating_room", "shrink_hall", "stair_loop", "stretching_hall", "three_doors", "tilted_hall", "tiny_kitchen", "upside_room", "vending_room", "void_room", "waiting_room", "wrong_clock"]},
+             "ames_room", "anamorphic_room", "attic", "bending_hall", "birthday_party", "changing_rooms", "crossroads", "dont_look", "door_hall", "elevator_lobby", "finale", "giant_chair", "green_grid", "kids_bedroom", "laundromat", "lights_out", "long_table", "map_room", "melting_library", "mirror_room", "moon_window", "motel_room", "office_night", "painted_door", "repeating_room", "shrink_hall", "stair_loop", "stretching_hall", "three_doors", "tilted_hall", "tiny_kitchen", "upside_room", "vending_room", "void_room", "waiting_room", "wrong_clock",
+             // the six god rooms (#139), in the order the way runs: trampoline > Nyx > Selene > Hypnos > Morpheus > Oneiros > Thanatos > grocery
+             "god_nyx", "god_selene", "god_hypnos", "god_morpheus", "god_oneiros", "god_thanatos"]},
     {id: "intern", name: "The Intern", status: "built", coop: true, tone: "liminal", spine: ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]},
     {
       // v0 is one scene: the parking lot with the table and chairs as the spawn, the store doors, and one sky mode. The other scenes are designed, not built (they have no files).
@@ -158,8 +160,8 @@ export const FARWAY = {
     // the bus: a stop in the parking lot (a shelter beside the lot's own bus stop post) takes you to Hallam Row, and the stop on the street brings you back. A room can ride it (session 17): both ends are presence scenes.
     {id: "overworld.bus>city", status: "built", connector: "bus", from: {area: "overworld", scene: "parking_lot", door: "bus_stop"}, to: {area: "city", scene: "street", arrive: [3.6, 0.0, 4.0], face: [0.0, -1.0]},
      note: "Just a ride. You arrive on the east sidewalk of Hallam Row, facing up the street."},
-    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-41.0, 9.6, 43.0], face: [0.0, -1.0]},
-     note: "The ride back. The City's clock pauses while you are away."},
+    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-46.0, 9.75, 46.9], face: [0.0, -1.0]},
+     note: "The ride back: you get off on the bus station's platform (#137). The City's clock pauses while you are away."},
     // slice 2 had the apartment tower's door open straight into your apartment. Since the hotel (2026-11-28, the owner: "Lobby only") it opens the hotel's lobby, and your apartment is
     // room 301 on floor 3: city.tower>hotel_lobby, hotel.lobby.street, hotel.floor_3.room_301>apartment and city.apartment>floor_3 are in farway.scenes.js. A room can use them all.
     // slice 3: once the Intern's application is accepted (the quiz in shared/application.js; the flag is kept in the browser), 666 Hallam Row's door starts your shift: the Intern game, solo only.
