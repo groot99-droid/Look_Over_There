@@ -98,6 +98,15 @@ try {
   check("the server has Ann in the meadow and Bob still in the game", await serverPlace(aid, "meadow") && placeOf(bid) === "rdwe:hallway", `${placeOf(aid)} / ${placeOf(bid)}`);
   const sb2 = await gameState(b);
   check("Bob's game is still running", !!sb2 && sb2.peers === 0, JSON.stringify(sb2));
+  // "go to a friend" into the game: Ann, in the meadow, goes to Bob and walks in at his room; the way back out is the meadow house's (the game has had no gate since #133)
+  await a.evaluate(id => window.__game.goToFriend(id), bid);
+  check("Ann goes to her friend in the game and is in his room", await inRoom(a, "hallway") && await serverPlace(aid, "rdwe:hallway"), String(placeOf(aid)));
+  const one = page => until(page, async () => (await import("./games/rdwe/walk.js")).debug.current?.peerCount() === 1, null, 20000);
+  check("they see each other there", await one(a) && await one(b));
+  await a.evaluate(async () => (await import("./games/rdwe/walk.js")).cancel());
+  check("Ann leaves again and is back in the meadow, in front of the house", await until(a, () => window.__game.S.id === "meadow" && !window.__game.loading && document.getElementById("gamemount").style.display === "none", null, 150000)
+    && await a.evaluate(([x, z]) => { const p = window.__game.P.p; return Math.hypot(p.x - x, p.z - z) < 2.5; }, [MEADOW.returnHouse.arrive[0], MEADOW.returnHouse.arrive[2]]) && await serverPlace(aid, "meadow"));
+  check("Bob's game is still running, alone again", (await gameState(b))?.peers === 0);
   // the Intern is still solo only
   await a.evaluate(() => window.__game.loadScene("L4")); await until(a, () => window.__game.S.id === "L4" && !window.__game.loading);
   await a.evaluate(() => { const g = window.__game, dr = g.doors.find(d => d.d.name === "DoorLeaf_Gate_ITN"); g.teleport([dr.cx, g.S.floor, dr.cz]); g.openDoor(dr, true); });
