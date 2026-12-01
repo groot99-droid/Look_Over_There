@@ -12,6 +12,7 @@ import {SWITCH_FLOORS, newSwitches, flip as flipSwitch} from "../shared/switches
 import {POWER_SOURCES, newPower, throwPower} from "../shared/power.js";
 import {createMemoryStore} from "./store/memory.js";
 import {createSessions} from "./auth/session.js";
+import {createDiscord, SignInError} from "./auth/discord.js";
 import {ALARM_MS, newRun, exitPlayer, done as runDone, finish, results as runResults, score, runRecord} from "../shared/finish.js";
 import {LOOT_FLOORS, newLoot, takeLocker, takePack, takeBeacon, putBack} from "../shared/loot.js";
 import {KEYPAD_FLOORS, newKeypad, view as keypadView, find as keypadFind, tryCode} from "../shared/keypad.js";
@@ -30,10 +31,57 @@ if (COLORS.length < MAX_PLAYERS) throw new Error(`the world manifest allows ${MA
 const FIRST_UNIT = 301, APT_SCENE = "apartment";                                                                    // floor 3's apartments are 301 to 310 (shared/farway.scenes.js APARTMENT_UNITS); solo is 301
 const partyKey = (mode, code) => mode === DEFAULT_MODE ? code : `${mode}:${code}`;
 
-export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret} = {}) {
+export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes = REGISTRY.modes, rng = Math.random, simHz = Number(process.env.SIM_HZ) || 20, clock = () => Date.now() / 1000, registry = REGISTRY, log = line => console.log(line), store = createMemoryStore(), sessionSecret, discord: discordCfg = null} = {}) {
   // accounts (docs/BACKEND.md): the page gets a session cookie, and a join that carries it has an account in the store. What the server itself sees that account
   // earn is kept there. With no secret given the cookies are good until this process ends, which is all the in-memory store lasts anyway.
   const sessions = createSessions(sessionSecret ? {secret: sessionSecret} : {});
+  // "Continue with Discord" is there only when the server was given the application's id, secret and redirect address (and so a session secret)
+  const discord = discordCfg ? createDiscord({...discordCfg, secret: sessionSecret}) : null;
+  const authHits = new Map(), AUTH_PER_MIN = 20;          // the sign-in routes: a budget per address, refilled over a minute
+  const authAllowed = req => {
+    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?", now = Date.now(), h = authHits.get(ip) || {n: AUTH_PER_MIN, t: now};
+    h.n = Math.min(AUTH_PER_MIN, h.n + (now - h.t) / 60000 * AUTH_PER_MIN); h.t = now; authHits.set(ip, h);
+    if (authHits.size > 5000) for (const [k, v] of authHits) if (now - v.t > 120000) authHits.delete(k);
+    if (h.n < 1) return false; h.n--; return true;
+  };
+  const isSecure = req => req.headers["x-forwarded-proto"] === "https";
+  const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };          // a request another site's page made is refused
+  const json = (res, code, body, headers = {}) => { res.writeHead(code, {"content-type": "application/json", "cache-control": "no-store", ...headers}); res.end(JSON.stringify(body)); };
+  const redirect = (res, to, cookies = []) => { res.writeHead(302, {location: to, "cache-control": "no-store", ...(cookies.length ? {"set-cookie": cookies} : {})}); res.end(); };
+  // the account routes: who am I, sign in with Discord (start and the way back), sign out. Returns true when the request was one of them.
+  function accountRoute(req, res, url) {
+    const p = url.pathname; if (p !== "/me" && !p.startsWith("/auth/")) return false;
+    const secure = isSecure(req), fail = (at, e) => log(JSON.stringify({event: "store_error", at, error: e.message}));
+    if (p === "/me" && req.method === "GET") {
+      (async () => {
+        const key = sessions.read(req.headers.cookie), id = key ? await store.peekSession(key) : null, a = id ? await store.getAccount(id) : null;
+        json(res, 200, {account: !!a, linked: !!a && a.kind === "linked", name: a && a.kind === "linked" ? a.displayName : null, flags: a ? await store.flagsOf(a.id) : [], discord: !!discord});
+      })().catch(e => { fail("me", e); json(res, 200, {account: false, linked: false, name: null, flags: [], discord: !!discord}); });
+      return true;
+    }
+    if (!authAllowed(req)) { json(res, 429, {error: "slow_down"}); return true; }
+    if (p === "/auth/logout" && req.method === "POST") {
+      if (!sameOrigin(req)) { json(res, 403, {error: "origin"}); return true; }
+      const key = sessions.read(req.headers.cookie);
+      (key ? store.endSession(key) : Promise.resolve()).catch(e => fail("logout", e)).then(() => { res.writeHead(204, {"set-cookie": sessions.setCookie(sessions.issue().value, {secure}), "cache-control": "no-store"}); res.end(); });          // a new cookie: anonymous again
+      return true;
+    }
+    if (!discord || req.method !== "GET") { res.writeHead(404); res.end("not found"); return true; }
+    if (p === "/auth/discord") {
+      let key = sessions.read(req.headers.cookie); const cookies = [];
+      if (!key) { const c = sessions.issue(); key = c.key; cookies.push(sessions.setCookie(c.value, {secure})); }
+      const go = discord.start(key, {secure}); redirect(res, go.url, [...cookies, go.cookie]); return true;
+    }
+    if (p === "/auth/discord/callback") {
+      const key = sessions.read(req.headers.cookie), clear = [discord.clearCookie({secure})];
+      discord.finish({query: url.searchParams, cookieHeader: req.headers.cookie, sessionKey: key})
+        .then(identity => store.signIn(key, identity, {ttlMs: sessions.ttlMs}))
+        .then(r => { log(JSON.stringify({event: "signin", provider: "discord", merged: r.merged, created: r.created})); redirect(res, "/", clear); },          // no ids and no names in the log
+              e => { if (e instanceof SignInError) log(JSON.stringify({event: "signin_failed", why: e.code})); else fail("signin", e); redirect(res, "/?signin=failed", clear); });
+      return true;
+    }
+    res.writeHead(404); res.end("not found"); return true;
+  }
   const accountOf = async req => {
     const key = sessions.read(req.headers.cookie); if (!key) return null;
     try { const id = await store.sessionAccount(key, {ttlMs: sessions.ttlMs}); return {id, flags: await store.flagsOf(id)}; }
@@ -51,6 +99,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
       const list = [...rooms.values()].filter(r => (mode === null || r.mode === mode) && r.players.size < r.max).map(r => ({mode: r.mode, code: r.code, players: r.players.size, max: r.max, state: r.phase}));
       res.writeHead(200, {"content-type": "application/json", "cache-control": "no-store"}); return res.end(JSON.stringify({rooms: list}));
     }
+    if (accountRoute(req, res, url)) return;
     if (url.pathname === "/health") { res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({ok: true, rooms: rooms.size})); }
     let rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
     const file = path.resolve(root, rel);
@@ -390,6 +439,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const url = process.env.DATABASE_URL, secret = process.env.SESSION_SECRET;
   if (url && !secret) { console.error("DATABASE_URL is set but SESSION_SECRET is not: sessions would be lost at every restart. Set SESSION_SECRET (32 random bytes or more)."); process.exit(1); }
   const store = url ? await (await import("./store/index.js")).openPgStore(url, {log: l => console.log(l)}) : undefined;
-  const s = await createServer({port, ...(store ? {store} : {}), ...(secret ? {sessionSecret: secret} : {})});
+  // Discord sign-in is on when all three are set (and the session secret): the application's id and secret, and the redirect address registered for it
+  const d = {clientId: process.env.DISCORD_CLIENT_ID, clientSecret: process.env.DISCORD_CLIENT_SECRET, redirectUri: process.env.DISCORD_REDIRECT_URI}, dSet = Object.values(d).filter(Boolean).length;
+  if (dSet && (dSet < 3 || !secret)) { console.error("Discord sign-in needs DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET: set all four or none."); process.exit(1); }
+  const s = await createServer({port, ...(store ? {store} : {}), ...(secret ? {sessionSecret: secret} : {}), ...(dSet ? {discord: d} : {})});
   console.log(`Look Over There: http://localhost:${s.port}/   (rooms: ?room=CODE)`);
 }

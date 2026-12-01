@@ -7,7 +7,13 @@
 //   createAccount()                        -> {id, kind: "anonymous", displayName, bannedAt, deletedAt, createdAt}
 //   getAccount(id)                         -> the account, or null
 //   sessionAccount(key, {now, ttlMs})      -> the id of the session's account; a session never seen (or expired) gets a new anonymous account. Seeing a session extends it.
+//   peekSession(key, {now})                -> the id of the session's account, or null; never makes one
 //   endSession(key)                        -> the session is gone (its account stays)
+//   signIn(key, identity, {now, ttlMs})    -> {accountId, merged, created}: this session signs in with identity {provider, providerUserId, displayName, avatarHash}.
+//                                             A new identity: the session's anonymous account becomes "linked" and keeps everything (created). An identity that already
+//                                             has an account: that account wins, the anonymous account's flags are added to it, its sessions move over and it is removed
+//                                             (merged). A session whose account is already linked to another identity just moves to the right account; nothing is merged.
+//   identityOf(accountId, provider)        -> {provider, providerUserId, displayName, avatarHash}, or null
 //   setFlag(accountId, flag)               -> the account holds the flag (again is fine)
 //   flagsOf(accountId)                     -> [flag], sorted
 //   close()
