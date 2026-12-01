@@ -36,8 +36,9 @@ export const FLOOR_Y = 0;
 export const ROAD = {x0: -5, x1: 5, z0: -140, z1: 14}, WALK = 3, FRONT = 8;
 // the bus stop on the street: you arrive on the east sidewalk, facing up the street, next to the shelter
 export const BUS_STREET = {at: [6.2, 4.0], arrive: [3.6, 0, 4.0], face: [0, -1], radius: 3.4, shelter: [7.0, 5.0]};
-// the bus stop in the Overworld's parking lot, beside the lot's own bus stop post (Post_stop2 at x -40, z 41): the shelter is built in index.html
-export const BUS_LOT = {at: [-42.4, 44.2], radius: 3.4, shelter: [-43.4, 46.4]};
+// the bus stop in the Overworld's parking lot: on the bus station's platform (world/bus_station.glb, placed in the lot by #137), at its `bus_stop` link's F spot in
+// world/parking_lot.json (a test keeps the two the same). The station's shelter, bench and timetable are its own art and colliders.
+export const BUS_LOT = {at: [-46.0, 47.9], radius: 2.4};
 // kind: tower = the apartment tower (the way in is slice 2), store = closes at night, filler = no door. `n` is the job number where there is one.
 export const BUILDINGS = [
   {id: "tower", side: "w", z0: -8, z1: -30, depth: 20, h: 38, color: 0x6c6a72, door: {kind: "tower", label: "APARTMENT TOWER", z: -19}},

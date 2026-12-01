@@ -39,6 +39,6 @@ One line a room, in list order. Each has a minimal greybox (a shell, its doors a
 | 33 | `rdwe_vending_room` | the institution | 8 m by 8 m, 3 m high | Psychological puzzle: a room of vending machines and a door marked EXIT that never opens; the machine in the middle swings open on the grocery's stockroom. |
 | 34 | `rdwe_melting_library` | the institution | 14 m by 14 m, 5 m high | Object distortion: two rows of shelves that lean and sag into each other like wax, the books sliding; the arch at the end is the way deeper. |
 
-Reserved, built elsewhere (not greyboxed here): the six god rooms, `rdwe_nyx`, `rdwe_selene`, `rdwe_hypnos`, `rdwe_morpheus`, `rdwe_oneiros`, `rdwe_thanatos`, between the trampoline park and the grocery.
+Built elsewhere (not greyboxed here): the six god rooms, `rdwe_god_nyx`, `rdwe_god_selene`, `rdwe_god_hypnos`, `rdwe_god_morpheus`, `rdwe_god_oneiros`, `rdwe_god_thanatos`, between the trampoline park and the grocery, in that order (each one's way out names the next one's way in; `tools/blender/build_rdwe_greybox.py` PAIRS, layout files by `tools/blender/export_rdwe_gods.py`).
 
 With the 7 remakes and the 2 set pieces that makes 49 rooms.

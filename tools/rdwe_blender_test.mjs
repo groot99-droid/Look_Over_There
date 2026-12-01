@@ -2,13 +2,16 @@
 // dining room, which is now world/rdwe_dining.glb with its baked light and world/rdwe_dining.json's colliders; the walker stands on the floor, is
 // stopped by a wall and climbs the green stairs; the door at the top takes it to the hallway, a side door of the hallway to the hall of doors and
 // back, each time at the far side's arrival point; a shut door does not open; the dining room's front door (`house`) ends the game and the player is
-// back in the meadow, in front of the house. Then the grocery's entrance into the finale, and the finale's `win` door out. Every delivered room is checked for its files.
+// back in the meadow, in front of the house. Then the grocery's entrance into the finale, and the finale's `win` door out. Then the six god rooms, from the trampoline park to the grocery. Every delivered room is checked for its files.
 // Usage: node tools/rdwe_blender_test.mjs     (needs Playwright + Chromium, and internet for three.js from unpkg; run from the repo root)
 import {createRequire} from "node:module";
 import {readFileSync, existsSync} from "node:fs";
 import {createServer} from "../server/server.js";
 import {ROOMS, SPINE, MISSING} from "../games/rdwe/blender_rooms.js";
 import {MEADOW} from "../shared/forest.js";
+// the six god rooms (#139), in the order the way runs, and the door each is left by
+const GODS = ["god_nyx", "god_selene", "god_hypnos", "god_morpheus", "god_oneiros", "god_thanatos"];
+const GOD_WAY = {god_nyx: "Nyx_Star", god_selene: "Selene_Painted", god_hypnos: "Hypnos_Bed", god_morpheus: "Morpheus_Cabinet", god_oneiros: "Oneiros_Horn", god_thanatos: "Thanatos_Exit"};
 const {chromium} = createRequire(import.meta.url)("playwright");
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log((ok ? "PASS " : "FAIL ") + name + (extra ? "  " + extra : "")); if (!ok) failed++; };
@@ -22,11 +25,13 @@ const check = (name, ok, extra = "") => { console.log((ok ? "PASS " : "FAIL ") +
     if (doc.links.length !== Object.keys(r.links).length) bad.push(`${id}: ${doc.links.length} links in its json, ${Object.keys(r.links).length} in the graph`);
     for (const [door, e] of Object.entries(r.links)) if (e.to && !(ROOMS[e.to.room] && ROOMS[e.to.room].links[e.to.door])) bad.push(`${id}.${door} -> ${e.to.room}.${e.to.door}`);
   }
-  check(`the graph: ${Object.keys(ROOMS).length} rooms, each with its glb and json, every link landing on a link`, Object.keys(ROOMS).length === 43 && bad.length === 0, bad.join("; "));
+  check(`the graph: ${Object.keys(ROOMS).length} rooms, each with its glb and json, every link landing on a link`, Object.keys(ROOMS).length === 49 && bad.length === 0, bad.join("; "));
   check("the seven rooms the game had are all Blender rooms, and the story joins them", ["dining", "hallway", "teal", "teal2", "flooded", "trampoline", "grocery"].every(id => ROOMS[id])
     && Object.entries(SPINE).every(([id, d]) => d === null ? id === "grocery" : !!ROOMS[id].links[d].to));
   check("the dining room's front door and the finale's win door leave the game", ROOMS.dining.links.house.out === "leave" && ROOMS.finale.links.win.out === "leave");
-  check("the six god rooms have no json yet and are left out", MISSING.length === 6 && MISSING.every(s => /^rdwe_god_/.test(s)) && !Object.keys(ROOMS).some(id => /god/.test(id)), MISSING.join(","));
+  check("the six god rooms are in (#139): none is missing", MISSING.length === 0 && GODS.every(id => ROOMS[id]), MISSING.join(","));
+  const chain = []; for (let r = "trampoline", d = "gods"; r !== "grocery" && chain.length < 10; ) { const e = ROOMS[r].links[d]; if (!e || !e.to) break; chain.push(e.to.room); r = e.to.room; d = GOD_WAY[r]; }
+  check("the god rooms' way runs trampoline > Nyx > Selene > Hypnos > Morpheus > Oneiros > Thanatos > grocery", JSON.stringify(chain) === JSON.stringify([...GODS, "grocery"]), chain.join(" > "));
 }
 
 const srv = await createServer({port: 0, countdownMs: 60000});
@@ -137,13 +142,17 @@ try {
   const p4 = await page.evaluate(() => window.__game.P.p.toArray());
   check("... and the player is back in the meadow, in front of the house", back && atHouse(p4), JSON.stringify(p4));
   check("... and the walk says the game was left by the house door", await page.evaluate(async W => { const w = await import(W); return w.next() === null && w.leftBy() === "house"; }, W));
-  // again: the trampoline park's reserved door is shut; the grocery's entrance opens on the finale, and the finale's win door ends the game
+  // again: the trampoline park's bronze door through the six god rooms to the grocery; the grocery's entrance opens on the finale, and the finale's win door ends the game
   check("into the game again", await enterGate(page) && await inRoom(page, "dining"));
   await page.evaluate(async W => (await import(W)).debug.current.jump("trampoline", "vent"), W);
   check("the trampoline park (coming out of the vent)", await inRoom(page, "trampoline") && near(await where(page), ROOMS.trampoline.links.vent.arrive), JSON.stringify(await where(page)));
-  const gods = await useLink(page, "gods");
-  check("its reserved door to the god rooms does not open", gods.state === "walk" && gods.label === "IT DOES NOT OPEN", JSON.stringify(gods));
-  await page.evaluate(async W => (await import(W)).debug.current.jump("grocery", "glow"), W);
+  // the god rooms (#139): the trampoline park's bronze door leads through the six of them, one way, and Thanatos's exit comes out in the grocery
+  let from = "trampoline", door = "gods";
+  for (const id of [...GODS, "grocery"]) {
+    const e = ROOMS[from].links[door], u = await useLink(page, door);
+    check(`${from}.${door} leads into ${id}, at its arrival point`, u.state === "exit" && await inRoom(page, id) && near(await where(page), ROOMS[id].links[e.to.door].arrive), JSON.stringify({u, w: await where(page)}));
+    from = id; door = GOD_WAY[id];
+  }
   check("the grocery", await inRoom(page, "grocery"));
   const ent = await useLink(page, "entrance");
   check("the grocery's entrance leads into the finale", ent.state === "exit" && await inRoom(page, "finale") && near(await where(page), ROOMS.finale.links.grocery.arrive), JSON.stringify(await where(page)));

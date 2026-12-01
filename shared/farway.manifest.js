@@ -51,7 +51,9 @@ export const FARWAY = {
     {id: "rdwe", name: "Right Door, Wrong Exit", status: "built", coop: true, tone: "dreamcore",
      // its rooms: the seven the game had, then the Blender rooms (games/rdwe/blender_rooms.js, tools/blender/rdwe_links.py); each is a coop place `rdwe:<room>`
      rooms: ["dining", "hallway", "teal", "teal2", "flooded", "trampoline", "grocery",
-             "ames_room", "anamorphic_room", "attic", "bending_hall", "birthday_party", "changing_rooms", "crossroads", "dont_look", "door_hall", "elevator_lobby", "finale", "giant_chair", "green_grid", "kids_bedroom", "laundromat", "lights_out", "long_table", "map_room", "melting_library", "mirror_room", "moon_window", "motel_room", "office_night", "painted_door", "repeating_room", "shrink_hall", "stair_loop", "stretching_hall", "three_doors", "tilted_hall", "tiny_kitchen", "upside_room", "vending_room", "void_room", "waiting_room", "wrong_clock"]},
+             "ames_room", "anamorphic_room", "attic", "bending_hall", "birthday_party", "changing_rooms", "crossroads", "dont_look", "door_hall", "elevator_lobby", "finale", "giant_chair", "green_grid", "kids_bedroom", "laundromat", "lights_out", "long_table", "map_room", "melting_library", "mirror_room", "moon_window", "motel_room", "office_night", "painted_door", "repeating_room", "shrink_hall", "stair_loop", "stretching_hall", "three_doors", "tilted_hall", "tiny_kitchen", "upside_room", "vending_room", "void_room", "waiting_room", "wrong_clock",
+             // the six god rooms (#139), in the order the way runs: trampoline > Nyx > Selene > Hypnos > Morpheus > Oneiros > Thanatos > grocery
+             "god_nyx", "god_selene", "god_hypnos", "god_morpheus", "god_oneiros", "god_thanatos"]},
     {id: "intern", name: "The Intern", status: "built", coop: true, tone: "liminal", spine: ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]},
     {
       // v0 is one scene: the parking lot with the table and chairs as the spawn, the store doors, and one sky mode. The other scenes are designed, not built (they have no files).
@@ -124,7 +126,8 @@ export const FARWAY = {
       id: "lab", name: "Laboratory (214 Hallam Row)", status: "built", tone: "liminal",
       scenes: [{id: "laboratory", floorY: 0, files: ["world/laboratory.glb", "world/laboratory.json"]}],
     },
-    stub("jobs", "Hallam Row (street of jobs)", "planned", ["street_of_jobs"]),
+    // #140: Hallam Row goes on north through the viaduct's road arch: three street segments with six job slots, a second bus stop and 41's depot yard
+    {id: "jobs", name: "Hallam Row (street of jobs)", status: "built", tone: "liminal", scenes: BLENDER_SCENES.jobs},
     // #125 and #127: thirteen scenes. Open for now (the owner, 2026-11-28): the lab's B2 door and the grocery's freight lift need no keycard yet
     {id: "secret_ops", name: "Secret Operations (Project Never Land)", status: "built", tone: "liminal", scenes: BLENDER_SCENES.secret_ops},
     {id: "future_addon_shed", name: "Reserved for the shed", status: "reserved"},
@@ -157,8 +160,8 @@ export const FARWAY = {
     // the bus: a stop in the parking lot (a shelter beside the lot's own bus stop post) takes you to Hallam Row, and the stop on the street brings you back. A room can ride it (session 17): both ends are presence scenes.
     {id: "overworld.bus>city", status: "built", connector: "bus", from: {area: "overworld", scene: "parking_lot", door: "bus_stop"}, to: {area: "city", scene: "street", arrive: [3.6, 0.0, 4.0], face: [0.0, -1.0]},
      note: "Just a ride. You arrive on the east sidewalk of Hallam Row, facing up the street."},
-    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-41.0, 9.6, 43.0], face: [0.0, -1.0]},
-     note: "The ride back. The City's clock pauses while you are away."},
+    {id: "city.bus>overworld", status: "built", connector: "bus", from: {area: "city", scene: "street", door: "bus_stop"}, to: {area: "overworld", scene: "parking_lot", arrive: [-46.0, 9.75, 46.9], face: [0.0, -1.0]},
+     note: "The ride back: you get off on the bus station's platform (#137). The City's clock pauses while you are away."},
     // slice 2 had the apartment tower's door open straight into your apartment. Since the hotel (2026-11-28, the owner: "Lobby only") it opens the hotel's lobby, and your apartment is
     // room 301 on floor 3: city.tower>hotel_lobby, hotel.lobby.street, hotel.floor_3.room_301>apartment and city.apartment>floor_3 are in farway.scenes.js. A room can use them all.
     // slice 3: once the Intern's application is accepted (the quiz in shared/application.js; the flag is kept in the browser), 666 Hallam Row's door starts your shift: the Intern game, solo only.
@@ -184,7 +187,6 @@ export const FARWAY = {
     {id: "city.street>grocery", status: "built", connector: "doors", soloOnly: true, from: {area: "city", scene: "street", door: "grocery"}, to: {area: "grocery", scene: "main_floor", arrive: [0.0, 0.0, 7.4], face: [0.0, -1.0]},
      note: "Open by day, abandoned by night."},
     {id: "grocery.main_floor>street", status: "built", connector: "doors", soloOnly: true, from: {area: "grocery", scene: "main_floor", door: "front_door"}, to: {area: "city", scene: "street", arrive: [6.2, 0.0, -17.0], face: [-1.0, 0.0]}},
-    plan("city.street>jobs", {area: "city", scene: "street"}, {area: "jobs", scene: "street_of_jobs"}, "doors"),
     // slice 14: 108's door starts the museum guard's shift (20:00 to 21:00, the page checks the hours) and the hall's door ends it, back by 108; solo only.
     {id: "city.e108>museum", status: "built", connector: "doors", soloOnly: true, requires: ["job_museum"], from: {area: "city", scene: "street", door: "e108"}, to: {area: "museum", scene: "galleries", arrive: [0.0, 0.0, 4.4], face: [0.0, -1.0]},
      note: "Everything comes alive at night."},

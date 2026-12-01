@@ -1,0 +1,775 @@
+{
+ "scene": "rdwe_god_hypnos",
+ "colliders": [
+  {
+   "s": "HY-01_bedside_table_N",
+   "min": [
+    3.018,
+    0.0,
+    0.577
+   ],
+   "max": [
+    3.46,
+    0.62,
+    1.023
+   ]
+  },
+  {
+   "s": "HY-01_bedside_table_S",
+   "min": [
+    3.018,
+    0.0,
+    2.977
+   ],
+   "max": [
+    3.46,
+    0.62,
+    3.423
+   ]
+  },
+  {
+   "s": "HY-02_armchair",
+   "min": [
+    1.532,
+    0.0,
+    -3.443
+   ],
+   "max": [
+    2.368,
+    0.98,
+    -2.557
+   ]
+  },
+  {
+   "s": "HY-03_dresser",
+   "min": [
+    -3.47,
+    0.0,
+    1.663
+   ],
+   "max": [
+    -2.961,
+    0.88,
+    2.737
+   ]
+  },
+  {
+   "s": "HY-05_bed",
+   "min": [
+    1.319,
+    0.0,
+    1.057
+   ],
+   "max": [
+    3.47,
+    1.549,
+    2.943
+   ]
+  },
+  {
+   "s": "HY-07_writing_desk",
+   "min": [
+    2.808,
+    0.0,
+    -3.576
+   ],
+   "max": [
+    3.47,
+    0.76,
+    -2.424
+   ]
+  },
+  {
+   "s": "P10_poppy_urn_E",
+   "min": [
+    0.799,
+    0.0,
+    -3.93
+   ],
+   "max": [
+    1.401,
+    0.942,
+    -3.386
+   ]
+  },
+  {
+   "s": "P10_poppy_urn_W",
+   "min": [
+    -1.401,
+    0.0,
+    -3.93
+   ],
+   "max": [
+    -0.799,
+    0.942,
+    -3.386
+   ]
+  },
+  {
+   "s": "P11_lethe_basin",
+   "min": [
+    -0.699,
+    0.0,
+    -2.401
+   ],
+   "max": [
+    0.699,
+    0.713,
+    -0.999
+   ]
+  },
+  {
+   "s": "decor_lean_cabinet",
+   "min": [
+    -3.46,
+    0.0,
+    -3.777
+   ],
+   "max": [
+    -2.771,
+    1.9,
+    -2.823
+   ]
+  },
+  {
+   "s": "decor_lean_column",
+   "min": [
+    -3.4,
+    0.0,
+    -0.202
+   ],
+   "max": [
+    -2.82,
+    1.6,
+    0.802
+   ]
+  },
+  {
+   "s": "floor",
+   "min": [
+    -5.0,
+    -0.2,
+    -5.5
+   ],
+   "max": [
+    5.0,
+    0.0,
+    5.5
+   ]
+  },
+  {
+   "s": "pass_E_a",
+   "min": [
+    3.7,
+    0.0,
+    -1.0
+   ],
+   "max": [
+    4.95,
+    2.5,
+    -0.85
+   ]
+  },
+  {
+   "s": "pass_E_b",
+   "min": [
+    3.7,
+    0.0,
+    -2.35
+   ],
+   "max": [
+    4.95,
+    2.5,
+    -2.2
+   ]
+  },
+  {
+   "s": "pass_E_back",
+   "min": [
+    4.8,
+    0.0,
+    -2.2
+   ],
+   "max": [
+    4.95,
+    2.5,
+    -1.0
+   ]
+  },
+  {
+   "s": "pass_N_a",
+   "min": [
+    0.6,
+    0.0,
+    -5.45
+   ],
+   "max": [
+    0.75,
+    2.5,
+    -4.2
+   ]
+  },
+  {
+   "s": "pass_N_b",
+   "min": [
+    -0.75,
+    0.0,
+    -5.45
+   ],
+   "max": [
+    -0.6,
+    2.5,
+    -4.2
+   ]
+  },
+  {
+   "s": "pass_N_back",
+   "min": [
+    -0.6,
+    0.0,
+    -5.45
+   ],
+   "max": [
+    0.6,
+    2.5,
+    -5.3
+   ]
+  },
+  {
+   "s": "pass_S_a",
+   "min": [
+    -0.75,
+    0.0,
+    4.2
+   ],
+   "max": [
+    -0.6,
+    2.5,
+    5.45
+   ]
+  },
+  {
+   "s": "pass_S_b",
+   "min": [
+    0.6,
+    0.0,
+    4.2
+   ],
+   "max": [
+    0.75,
+    2.5,
+    5.45
+   ]
+  },
+  {
+   "s": "pass_S_back",
+   "min": [
+    -0.6,
+    0.0,
+    5.3
+   ],
+   "max": [
+    0.6,
+    2.5,
+    5.45
+   ]
+  },
+  {
+   "s": "pass_W_a",
+   "min": [
+    -4.95,
+    0.0,
+    -2.35
+   ],
+   "max": [
+    -3.7,
+    2.5,
+    -2.2
+   ]
+  },
+  {
+   "s": "pass_W_b",
+   "min": [
+    -4.95,
+    0.0,
+    -1.0
+   ],
+   "max": [
+    -3.7,
+    2.5,
+    -0.85
+   ]
+  },
+  {
+   "s": "pass_W_back",
+   "min": [
+    -4.95,
+    0.0,
+    -2.2
+   ],
+   "max": [
+    -4.8,
+    2.5,
+    -1.0
+   ]
+  },
+  {
+   "s": "wall_E_0",
+   "min": [
+    3.5,
+    0.0,
+    -1.13
+   ],
+   "max": [
+    3.7,
+    3.4,
+    4.2
+   ]
+  },
+  {
+   "s": "wall_E_1",
+   "min": [
+    3.5,
+    0.0,
+    -4.2
+   ],
+   "max": [
+    3.7,
+    3.4,
+    -2.07
+   ]
+  },
+  {
+   "s": "wall_E_head",
+   "min": [
+    3.5,
+    2.16,
+    -2.07
+   ],
+   "max": [
+    3.7,
+    3.4,
+    -1.13
+   ]
+  },
+  {
+   "s": "wall_N_0",
+   "min": [
+    0.47,
+    0.0,
+    -4.2
+   ],
+   "max": [
+    3.7,
+    3.4,
+    -4.0
+   ]
+  },
+  {
+   "s": "wall_N_1",
+   "min": [
+    -3.7,
+    0.0,
+    -4.2
+   ],
+   "max": [
+    -0.47,
+    3.4,
+    -4.0
+   ]
+  },
+  {
+   "s": "wall_N_head",
+   "min": [
+    -0.47,
+    2.16,
+    -4.2
+   ],
+   "max": [
+    0.47,
+    3.4,
+    -4.0
+   ]
+  },
+  {
+   "s": "wall_S_0",
+   "min": [
+    -3.7,
+    0.0,
+    4.0
+   ],
+   "max": [
+    -0.47,
+    3.4,
+    4.2
+   ]
+  },
+  {
+   "s": "wall_S_1",
+   "min": [
+    0.47,
+    0.0,
+    4.0
+   ],
+   "max": [
+    3.7,
+    3.4,
+    4.2
+   ]
+  },
+  {
+   "s": "wall_S_head",
+   "min": [
+    -0.47,
+    2.16,
+    4.0
+   ],
+   "max": [
+    0.47,
+    3.4,
+    4.2
+   ]
+  },
+  {
+   "s": "wall_W_0",
+   "min": [
+    -3.7,
+    0.0,
+    -4.2
+   ],
+   "max": [
+    -3.5,
+    3.4,
+    -2.07
+   ]
+  },
+  {
+   "s": "wall_W_1",
+   "min": [
+    -3.7,
+    0.0,
+    -1.13
+   ],
+   "max": [
+    -3.5,
+    3.4,
+    4.2
+   ]
+  },
+  {
+   "s": "wall_W_head",
+   "min": [
+    -3.7,
+    2.16,
+    -2.07
+   ],
+   "max": [
+    -3.5,
+    3.4,
+    -1.13
+   ]
+  }
+ ],
+ "colliders_off": [],
+ "doors": [
+  {
+   "name": "DoorLeaf_Hypnos_E",
+   "level": "rdwe_god_hypnos",
+   "hinge": [
+    3.47,
+    0.0,
+    -2.043
+   ],
+   "width": 0.94,
+   "height": 2.16,
+   "closed_yaw_deg": 180.0,
+   "swing_deg": 90.0,
+   "state": "open",
+   "exit": "Hypnos_E",
+   "state_note": "open into the room (as baked)"
+  },
+  {
+   "name": "DoorLeaf_Hypnos_In",
+   "level": "rdwe_god_hypnos",
+   "hinge": [
+    -0.442,
+    0.0,
+    3.97
+   ],
+   "width": 0.94,
+   "height": 2.16,
+   "closed_yaw_deg": 90.0,
+   "swing_deg": 90.0,
+   "state": "open",
+   "exit": "Hypnos_In",
+   "state_note": "open into the room (as baked)"
+  },
+  {
+   "name": "DoorLeaf_Hypnos_N",
+   "level": "rdwe_god_hypnos",
+   "hinge": [
+    -0.442,
+    0.0,
+    -3.97
+   ],
+   "width": 0.94,
+   "height": 2.16,
+   "closed_yaw_deg": -90.0,
+   "swing_deg": 90.0,
+   "state": "open",
+   "exit": "Hypnos_N",
+   "state_note": "open into the room (as baked)"
+  },
+  {
+   "name": "DoorLeaf_Hypnos_W",
+   "level": "rdwe_god_hypnos",
+   "hinge": [
+    -3.47,
+    0.0,
+    -2.043
+   ],
+   "width": 0.94,
+   "height": 2.16,
+   "closed_yaw_deg": 0.0,
+   "swing_deg": 90.0,
+   "state": "open",
+   "exit": "Hypnos_W",
+   "state_note": "open into the room (as baked)"
+  }
+ ],
+ "cameras": [],
+ "markers": [
+  {
+   "name": "Entrance",
+   "room": "rdwe_god_hypnos",
+   "level": "rdwe_god_hypnos",
+   "kind": "Entrance",
+   "position": [
+    0.0,
+    0.0,
+    3.7
+   ]
+  },
+  {
+   "name": "Exit",
+   "room": "rdwe_god_hypnos",
+   "level": "rdwe_god_hypnos",
+   "kind": "Exit",
+   "position": [
+    0.969,
+    0.0,
+    2.0
+   ]
+  },
+  {
+   "name": "Spawn",
+   "room": "rdwe_god_hypnos",
+   "level": "rdwe_god_hypnos",
+   "kind": "Spawn",
+   "position": [
+    0.0,
+    0.0,
+    3.3
+   ]
+  }
+ ],
+ "links": [
+  {
+   "door": "Hypnos_Bed",
+   "at": [
+    0.969,
+    0.0,
+    2.0
+   ],
+   "arrive": [
+    0.169,
+    0.0,
+    2.0
+   ],
+   "face": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "door": "Hypnos_E",
+   "at": [
+    4.25,
+    0.0,
+    -1.6
+   ],
+   "arrive": [
+    4.2,
+    0.0,
+    -1.6
+   ],
+   "face": [
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "door": "Hypnos_In",
+   "at": [
+    0.0,
+    0.0,
+    3.7
+   ],
+   "arrive": [
+    0.0,
+    0.0,
+    3.3
+   ],
+   "face": [
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "door": "Hypnos_N",
+   "at": [
+    0.0,
+    0.0,
+    -4.75
+   ],
+   "arrive": [
+    0.0,
+    0.0,
+    -4.7
+   ],
+   "face": [
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "door": "Hypnos_S",
+   "at": [
+    0.0,
+    0.0,
+    4.75
+   ],
+   "arrive": [
+    0.0,
+    0.0,
+    4.7
+   ],
+   "face": [
+    0.0,
+    -1.0
+   ]
+  },
+  {
+   "door": "Hypnos_W",
+   "at": [
+    -4.25,
+    0.0,
+    -1.6
+   ],
+   "arrive": [
+    -4.2,
+    0.0,
+    -1.6
+   ],
+   "face": [
+    1.0,
+    0.0
+   ]
+  }
+ ],
+ "zones": [
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_E",
+   "min": [
+    4.25,
+    0.0,
+    -2.2
+   ],
+   "max": [
+    4.8,
+    2.5,
+    -1.0
+   ]
+  },
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_N",
+   "min": [
+    -0.6,
+    0.0,
+    -5.3
+   ],
+   "max": [
+    0.6,
+    2.5,
+    -4.75
+   ]
+  },
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_S",
+   "min": [
+    -0.6,
+    0.0,
+    4.75
+   ],
+   "max": [
+    0.6,
+    2.5,
+    5.3
+   ]
+  },
+  {
+   "kind": "trigger",
+   "name": "Zone_trigger_W",
+   "min": [
+    -4.8,
+    0.0,
+    -2.2
+   ],
+   "max": [
+    -4.25,
+    2.5,
+    -1.0
+   ]
+  },
+  {
+   "kind": "trigger",
+   "name": "Zone_use_bed",
+   "min": [
+    0.719,
+    0.0,
+    0.757
+   ],
+   "max": [
+    1.719,
+    2.0,
+    3.243
+   ]
+  }
+ ],
+ "spots": [
+  {
+   "kind": "bed",
+   "name": "Spot_bed",
+   "position": [
+    0.969,
+    0.0,
+    2.0
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "scale": 1.0,
+   "note": "play.js target 'Lie down', live after the third pass; its use() ends the room (exitPath onto the pillow)",
+   "on": [
+    3.02,
+    0.919,
+    2.0
+   ]
+  }
+ ]
+}

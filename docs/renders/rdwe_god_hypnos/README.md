@@ -149,6 +149,8 @@ PASS no layout object (COL_, Zone_, Marker_, Link_, Arrive_, Spot_) in the GLB
 PASS privacy: no user name, absolute path or session id in the GLB, the copies or the decompressed .blend; the stills carry no COM or APP1 segment
 ```
 
+**Since then:** `world/rdwe_god_hypnos.json` is written from this `.blend` by `tools/blender/export_rdwe_gods.py` (the doors renamed for the #134 links in memory, the `.blend` and the GLB untouched), and the room is in `tools/blender/build_rdwe_greybox.py` PAIRS; the paragraph below is as it was at delivery.
+
 **`world/rdwe_god_hypnos.json` and `worlddoc check`:** not produced, as with Nyx: `tools/blender/export_scene.py` is not on `main`. The exporter's objects are in the `.blend`'s `Layout` collection, named as BLENDER_AREAS part 2 asks: 36 `COL_` boxes (the floor; each wall as two boxes round its door plus one over the door head; each passage's two sides and back; one per standing piece, the leaning ones included), the markers, links, zones and spots below. Layout coordinates are Blender (x east, y north); game = (x, z, -y).
 
 ## What the coordinator must wire

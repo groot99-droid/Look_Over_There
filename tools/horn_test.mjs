@@ -19,7 +19,7 @@ const st = () => page.evaluate(() => { const g = window.__game, h = g.HORN.st; r
 const ahead = () => page.evaluate(() => { const g = window.__game, fx = -Math.sin(g.P.yaw), fz = -Math.cos(g.P.yaw); return g.monsters.map(m => ({d: +((m.pos.x - g.P.p.x) * fx + (m.pos.z - g.P.p.z) * fz).toFixed(2), side: +((m.pos.x - g.P.p.x) * fz - (m.pos.z - g.P.p.z) * fx).toFixed(2), stun: +m.stunT.toFixed(2), hp: m.hp, cap: m.cfg.hp, state: m.state})); });
 // stand somewhere open facing a clear line `clear` m long; monster 0 is `dist` m ahead, monster 1 `d1` m ahead; the third is put `back` m behind you (or far away). Their speeds are zero so they stay where they are put.
 const stage = ({dist, d1, back = 900, clear = 12}) => page.evaluate(({dist, d1, back, clear}) => {
-  const g = window.__game, cells = g.mainRegion().map(g.cellXZ);
+  const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 12000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];
