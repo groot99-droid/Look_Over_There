@@ -297,7 +297,7 @@ function openDoor(dr, byPlayer) {
   if (dr.link && isLocked(dr)) { doorLocked(); return; }
   dr.target = 1; dr.at = performance.now(); AUD.play(dr.link ? "door_open" : "door_creak", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); if (dr.link && (!net.on || (dr.link.game && !roomShutGate(dr.link)) || S.id === "T") && (dr.link.game || S.id === "T")) pendingLink = dr;                  // the game gates lead into a walkable passage (solo, or in a room for a coop game)
   else if (dr.link) addPortal(dr, P.p.toArray());                                                  // a stair door opens onto its hallway: step into the doorway to cross
-  else if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1});
+  else if (net.on && !dr.lift) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1});          // a lift's leaves are the rider's own: each player rides alone
 }
 // X / E on an open door shuts it, unless someone is standing in the doorway. Monsters open doors (0.5 s each) but never shut them; the stair doors never shut.
 function doorBusy(dr) {
@@ -319,7 +319,7 @@ function updateDoors(dt) {
     if (dr.leaf) { const e = dr.p * dr.p * (3 - 2 * dr.p); dr.leaf.quaternion.slerpQuaternions(dr.qClosed, dr.qOpen, e); }
     if (dr.lift) slideLift(dr);
     dr.box.off = dr.p > 0.5;
-    if (dr.target === 0 && dr.p > 0 && dr.box.off && doorBusy(dr)) { dr.target = 1; dr.at = performance.now(); if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1}); }   // somebody stepped into a closing doorway
+    if (dr.target === 0 && dr.p > 0 && dr.box.off && !dr.riding && doorBusy(dr)) { dr.target = 1; dr.at = performance.now(); if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1}); }   // somebody stepped into a closing doorway
   }
   if (pendingLink && pendingLink.p > 0.7 && !loading) { const l = pendingLink; pendingLink = null; goLink(l); }
 }
@@ -439,6 +439,7 @@ function slideLift(dr) {
   if (k.R) k.R.position.x = k.R0 + k.slide * e;
 }
 // riding: the leaves open, you step into the car and turn round, they close, the car runs (RIDE_S), and the next scene opens with you in its car
+// (the closing leaves do not wait for whoever stands by the doorway: another player or a monster near the lift does not hold the car)
 const RIDE_S = 3, RIDE = {on: false};
 function rideLift(dr, link) {
   if (RIDE.on || loading) return;
@@ -3379,7 +3380,7 @@ function onNet(m) {
       break;
     case "door": {
       if (m.scene !== S.id) break;
-      const dr = doors.find(x => x.d.name === m.name); if (dr && !dr.link) { const was = dr.target; dr.target = m.open === 0 ? 0 : 1; dr.at = performance.now(); if (was !== dr.target) AUD.play(dr.target ? "door_creak" : "door_close", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); }
+      const dr = doors.find(x => x.d.name === m.name); if (dr && !dr.link && !dr.lift) { const was = dr.target; dr.target = m.open === 0 ? 0 : 1; dr.at = performance.now(); if (was !== dr.target) AUD.play(dr.target ? "door_creak" : "door_close", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); }
       break;
     }
     case "me": {                                                      // the server's word on your health, rounds, cloak and beacons
