@@ -22,7 +22,7 @@ import {Floor} from "./floorsim.js";
 import * as PS from "./playerstate.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SERVE = new Set(["index.html", "world", "monsters", "characters", "shared", "models", "audio", "games"]);            // nothing else in the repo is public
+const SERVE = new Set(["index.html", "privacy.html", "terms.html", "world", "monsters", "characters", "shared", "models", "audio", "games"]);            // nothing else in the repo is public
 const TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json", ".glb": "model/gltf-binary", ".jpg": "image/jpeg", ".js": "text/javascript", ".ogg": "audio/ogg", ".m4a": "audio/mp4"};
 const RATE_BURST = 240, RATE_PER_S = 90, RATE_KICK = 600;                                   // messages: a burst of 240, 90 a second after (the game sends about 25 a second)
 const NUM_CHARS = 5, DEFAULT_MODE = "original", MAX_PLAYERS = REGISTRY.maxPlayers(DEFAULT_MODE), COLORS = ["#e0a040", "#4fc3f7", "#9ccc65", "#f06292", "#ba68c8", "#ffd54f", "#4db6ac", "#ff8a65", "#7986cb", "#90a4ae"];
@@ -52,7 +52,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
   // the account routes: who am I, sign in with Discord (start and the way back), sign out. Returns true when the request was one of them.
   const BOARD_SIZES = {solo: "solo", "2-4": "small", "5-10": "large"};
   function accountRoute(req, res, url) {
-    const p = url.pathname; if (p !== "/me" && p !== "/leaderboard" && !p.startsWith("/auth/")) return false;
+    const p = url.pathname; if (p !== "/me" && p !== "/leaderboard" && !p.startsWith("/auth/") && !p.startsWith("/account/")) return false;
     const secure = isSecure(req), fail = (at, e) => log(JSON.stringify({event: "store_error", at, error: e.message}));
     if (p === "/leaderboard") {          // read only: a board is built from what the server stored at the end of rounds, never from a request (RND-26)
       if (req.method !== "GET") { json(res, 405, {error: "read_only"}, {allow: "GET"}); return true; }
@@ -70,8 +70,8 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     if (p === "/me" && req.method === "GET") {
       (async () => {
         const key = sessions.read(req.headers.cookie), id = key ? await store.peekSession(key) : null, a = id ? await store.getAccount(id) : null;
-        json(res, 200, {account: !!a, linked: !!a && a.kind === "linked", name: a && a.kind === "linked" ? a.displayName : null, flags: a ? await store.flagsOf(a.id) : [], discord: !!discord});
-      })().catch(e => { fail("me", e); json(res, 200, {account: false, linked: false, name: null, flags: [], discord: !!discord}); });
+        json(res, 200, {account: !!a, linked: !!a && a.kind === "linked", adult: !!a && !!a.adultConfirmedAt, name: a && a.kind === "linked" ? a.displayName : null, flags: a ? await store.flagsOf(a.id) : [], discord: !!discord});
+      })().catch(e => { fail("me", e); json(res, 200, {account: false, linked: false, adult: false, name: null, flags: [], discord: !!discord}); });
       return true;
     }
     if (!authAllowed(req)) { json(res, 429, {error: "slow_down"}); return true; }
@@ -81,11 +81,41 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
       (key ? store.endSession(key) : Promise.resolve()).catch(e => fail("logout", e)).then(() => { res.writeHead(204, {"set-cookie": sessions.setCookie(sessions.issue().value, {secure}), "cache-control": "no-store"}); res.end(); });          // a new cookie: anonymous again
       return true;
     }
+    // ---- privacy (build step 5): the 18+ confirmation and "delete my account". Both only from the game's own page, and only for a session this server issued.
+    if (p === "/account/adult" || p === "/account/delete") {
+      if (req.method !== "POST") { json(res, 405, {error: "post_only"}, {allow: "POST"}); return true; }
+      if (!sameOrigin(req)) { json(res, 403, {error: "origin"}); return true; }
+      const key = sessions.read(req.headers.cookie); if (!key) { json(res, 401, {error: "no_session"}); return true; }
+      if (p === "/account/adult") {          // "I am 18 or older": stored with its time on the session's account (made now if this browser has not joined yet). It cannot verify an age.
+        store.sessionAccount(key, {ttlMs: sessions.ttlMs}).then(id => store.confirmAdult(id)).then(() => { res.writeHead(204, {"cache-control": "no-store"}); res.end(); }, e => { fail("adult", e); json(res, 503, {error: "unavailable"}); });
+        return true;
+      }
+      let body = ""; req.on("data", d => { body += d; if (body.length > 1024) req.destroy(); });
+      req.on("end", () => {
+        let said = null; try { said = JSON.parse(body).confirm; } catch {}
+        if (said !== "delete") return json(res, 400, {error: "confirm"});          // it has to be said in so many words: {"confirm": "delete"}
+        (async () => {
+          const id = await store.peekSession(key);
+          if (id) {
+            await store.deleteAccount(id);
+            for (const room of rooms.values()) { for (const pl of room.players.values()) if (pl.account === id) pl.account = null; for (const o of (room.out || new Map()).values()) if (o.account === id) o.account = null; }          // a round they are in goes on, tied to nobody
+            log(JSON.stringify({event: "account_deleted"}));          // that one was, not whose
+          }
+          res.writeHead(204, {"set-cookie": sessions.setCookie(sessions.issue().value, {secure}), "cache-control": "no-store"}); res.end();
+        })().catch(e => { fail("delete", e); json(res, 503, {error: "unavailable"}); });
+      });
+      return true;
+    }
     if (!discord || req.method !== "GET") { res.writeHead(404); res.end("not found"); return true; }
     if (p === "/auth/discord") {
       let key = sessions.read(req.headers.cookie); const cookies = [];
       if (!key) { const c = sessions.issue(); key = c.key; cookies.push(sessions.setCookie(c.value, {secure})); }
-      const go = discord.start(key, {secure}); redirect(res, go.url, [...cookies, go.cookie]); return true;
+      // an account that lasts is for adults: the 18+ confirmation comes first (the lobby asks for it), or it is back to the lobby
+      store.peekSession(key).then(id => id ? store.getAccount(id) : null).then(a => {
+        if (!a || !a.adultConfirmedAt) return redirect(res, "/?signin=adult", cookies);
+        const go = discord.start(key, {secure}); redirect(res, go.url, [...cookies, go.cookie]);
+      }, e => { fail("signin", e); redirect(res, "/?signin=failed", cookies); });
+      return true;
     }
     if (p === "/auth/discord/callback") {
       const key = sessions.read(req.headers.cookie), clear = [discord.clearCookie({secure})];
@@ -117,6 +147,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     if (accountRoute(req, res, url)) return;
     if (url.pathname === "/health") { res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({ok: true, rooms: rooms.size})); }
     let rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    if (rel === "privacy" || rel === "terms") rel += ".html";
     const file = path.resolve(root, rel);
     if (!file.startsWith(root + path.sep) || !SERVE.has(rel.split("/")[0])) { res.writeHead(404); return res.end("not found"); }
     fs.readFile(file, (err, buf) => {

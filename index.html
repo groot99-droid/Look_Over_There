@@ -3629,16 +3629,28 @@ function lobby() {
     };
     $("l-board").onclick = () => { page = 1; $("board").style.display = "flex"; load(); }; $("b-close").onclick = () => { $("board").style.display = "none"; };
     $("b-size").onchange = $("b-by").onchange = () => { page = 1; load(); }; $("b-prev").onclick = () => { page--; load(); }; $("b-next").onclick = () => { page++; load(); }; }
-  // ---- your account (session 5, docs/BACKEND.md): signed in with Discord or not, and the flags the server holds for you. The server offers Discord only when it is set up.
+  // ---- your account (session 5, docs/BACKEND.md): signed in with Discord or not, the 18+ confirmation that comes before signing in, delete my account, and the
+  // flags the server holds for you. The server offers Discord only when it is set up; the privacy and terms pages are always linked.
   (async () => {
-    const box = $("l-account"); let me; try { me = await (await fetch("/me")).json(); } catch (e) { return; }
+    const box = $("l-account"), q = new URLSearchParams(location.search).get("signin"), post = (url, body) => fetch(url, {method: "POST", ...(body ? {headers: {"content-type": "application/json"}, body: JSON.stringify(body)} : {})});
+    const link = (id, text, href = "#") => { const a = document.createElement("a"); a.id = id; a.href = href; a.textContent = text; return a; };
+    const foot = () => { const f = document.createElement("div"); f.append(link("l-privacy", "Privacy", "/privacy"), " · ", link("l-terms", "Terms", "/terms")); return f; };
+    let me; try { me = await (await fetch("/me")).json(); } catch (e) { if (box) box.append(foot()); return; }
     try { for (const f of me.flags || []) if (f === ORIGINAL_KEY || JOB_KEYS.includes(f)) localStorage.setItem(f, "1"); } catch (e) {}          // what your account holds, this browser holds too (another device you signed in on)
-    if (!box || !me.discord) return;
-    if (new URLSearchParams(location.search).get("signin") === "failed") $("l-err").textContent = "Signing in did not work. Try again.";
-    if (!me.linked) { box.innerHTML = `<a id="l-signin" href="/auth/discord">Continue with Discord</a> to keep your progress on other devices`; return; }
-    box.textContent = "Signed in as "; const b = document.createElement("b"); b.id = "l-who"; b.textContent = me.name || "you"; const out = document.createElement("a"); out.id = "l-signout"; out.href = "#"; out.textContent = "Sign out";
-    out.onclick = async e => { e.preventDefault(); await fetch("/auth/logout", {method: "POST"}); location.reload(); };
-    box.append(b, " · ", out);
+    if (!box) return;
+    if (q === "failed") $("l-err").textContent = "Signing in did not work. Try again."; if (q === "adult") $("l-err").textContent = "Confirm that you are 18 or older first.";
+    const del = link("l-delete", "Delete my account");
+    del.onclick = async e => { e.preventDefault(); if (!confirm("Delete your account, your sign-in and what you finished? This cannot be undone.")) return; const r = await post("/account/delete", {confirm: "delete"}); if (r.ok) location.reload(); else $("l-err").textContent = "That did not work. Try again."; };
+    if (me.discord && me.linked) {
+      const b = document.createElement("b"); b.id = "l-who"; b.textContent = me.name || "you"; const out = link("l-signout", "Sign out");
+      out.onclick = async e => { e.preventDefault(); await post("/auth/logout"); location.reload(); };
+      box.append("Signed in as ", b, " · ", out, " · ", del);
+    } else if (me.discord) {
+      const go = link("l-signin", "Continue with Discord", "/auth/discord"), lab = document.createElement("label"), tick = document.createElement("input"); tick.type = "checkbox"; tick.id = "l-adult"; tick.checked = !!me.adult; lab.append(tick, " I am 18 or older");
+      go.onclick = async e => { e.preventDefault(); if (!tick.checked) { $("l-err").textContent = "Confirm that you are 18 or older first."; return; } if (!me.adult) await post("/account/adult"); location.href = go.href; };          // the server keeps the confirmation, and asks for it before Discord
+      box.append(go, " to keep your progress on other devices ", lab); if (me.account) box.append(" · ", del);
+    } else if (me.account) box.append(del);
+    box.append(foot());
   })();
   el.style.display = "flex";
   return new Promise(resolve => {

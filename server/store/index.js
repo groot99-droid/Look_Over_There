@@ -4,7 +4,7 @@
 //   createMemoryStore()   ./memory.js     the tests, and a server with no DATABASE_URL
 //   createPgStore(pool)   ./postgres.js   PostgreSQL
 //
-//   createAccount()                        -> {id, kind: "anonymous", displayName, bannedAt, deletedAt, createdAt}
+//   createAccount()                        -> {id, kind: "anonymous", displayName, adultConfirmedAt, bannedAt, deletedAt, createdAt}
 //   getAccount(id)                         -> the account, or null
 //   sessionAccount(key, {now, ttlMs})      -> the id of the session's account; a session never seen (or expired) gets a new anonymous account. Seeing a session extends it.
 //   peekSession(key, {now})                -> the id of the session's account, or null; never makes one
@@ -23,6 +23,9 @@
 //                                             highest (the faster time first on a tie, then the earlier run). A row is {rank, name, ms, score, deaths, revives, players,
 //                                             endedAt, me}; `me` (the same shape, or null) is accountId's own row wherever it ranks. Banned and deleted accounts, and
 //                                             players with no account, are on no board.
+//   confirmAdult(accountId, now)           -> the account's "I am 18 or older" is stored with its time (the first time is kept). It cannot verify an age.
+//   deleteAccount(accountId)               -> the account, its sign-in, its sessions and its flags are removed; its rows in run records stay as "Deleted player" with no
+//                                             account, so the other players' records are whole and the deleted player is on no board
 //   close()
 //
 // A session `key` is the SHA-256 of the id in the player's cookie (server/auth/session.js): the store never sees the cookie itself.

@@ -36,7 +36,8 @@ async function world(opts = {}) {
 }
 const open = (w) => { const b = browser(); b.port = w.srv.port; return b; };
 const me = async (w, b) => (await b.get(`${w.base}/me`)).json();
-const signIn = (w, b) => b.walk(`${w.base}/auth/discord`);
+// sign in as the page does it: the 18+ confirmation first (step 5: the server asks for it before Discord), then to Discord and back
+const signIn = async (w, b) => { await b.post(`${w.base}/account/adult`, {origin: w.base}); return b.walk(`${w.base}/auth/discord`); };
 // play the Original to its end in a room of one, as this browser
 async function finishOriginal(w, b, room) {
   const ws = new WebSocket(`ws://localhost:${w.srv.port}/ws`, {headers: {cookie: b.cookie()}}), inbox = [];
@@ -50,9 +51,9 @@ async function finishOriginal(w, b, room) {
 
 test("before signing in: /me says who you are not, and that Discord is offered; with no Discord configured the routes are not there", async () => {
   const w = await world(), b = open(w);
-  assert.deepEqual(await me(w, b), {account: false, linked: false, name: null, flags: [], discord: true});
+  assert.deepEqual(await me(w, b), {account: false, linked: false, adult: false, name: null, flags: [], discord: true});
   await b.get(w.base + "/");
-  assert.deepEqual(await me(w, b), {account: false, linked: false, name: null, flags: [], discord: true}, "a visit makes no account");
+  assert.deepEqual(await me(w, b), {account: false, linked: false, adult: false, name: null, flags: [], discord: true}, "a visit makes no account");
   await w.close();
   const off = await world({noDiscord: true}), c = open(off);
   assert.equal((await me(off, c)).discord, false);
@@ -70,7 +71,7 @@ test("signing in: to Discord and back, and you are linked under your Discord nam
   assert.ok(to.searchParams.get("state").length >= 32 && to.searchParams.get("code_challenge").length === 43);
   assert.equal(new URL(hops[2].headers.location, w.base).pathname, "/", "back to the game");
   assert.ok(!b.jar.has(OAUTH_COOKIE), "the sign-in cookie is gone");
-  assert.deepEqual(await me(w, b), {account: true, linked: true, name: "Ann", flags: ["original_complete"], discord: true});
+  assert.deepEqual(await me(w, b), {account: true, linked: true, adult: true, name: "Ann", flags: ["original_complete"], discord: true});
   assert.deepEqual(w.fake.log, ["GET /oauth2/authorize", "POST /api/oauth2/token", "GET /api/v10/users/@me", "POST /api/oauth2/token/revoke"]);
   await new Promise(r => setTimeout(r, 50)); assert.equal(w.fake.liveTokens(), 0, "the token was revoked, not kept");
   assert.ok(w.lines.some(l => /"event":"signin".*"created":true/.test(l)));
@@ -82,7 +83,7 @@ test("the same Discord user on another browser gets the same account: the flag e
   await second.get(w.base + "/");
   assert.deepEqual((await me(w, second)).flags, []);
   await signIn(w, second);
-  assert.deepEqual(await me(w, second), {account: true, linked: true, name: "Ann", flags: ["original_complete"], discord: true});
+  assert.deepEqual(await me(w, second), {account: true, linked: true, adult: true, name: "Ann", flags: ["original_complete"], discord: true});
   const welcome = await finishOriginal(w, second, "D3");
   assert.deepEqual(welcome.flags, ["original_complete"], "and a join on the second browser holds it");
   assert.ok(w.lines.some(l => /"event":"signin".*"merged":true/.test(l)));
@@ -93,7 +94,7 @@ test("another Discord user is another account", async () => {
   await a.get(w.base + "/"); await finishOriginal(w, a, "D4"); await signIn(w, a);
   w.fake.user = {id: "100000000000000002", username: "bob", global_name: null, avatar: null};
   await b.get(w.base + "/"); await signIn(w, b);
-  assert.deepEqual(await me(w, b), {account: true, linked: true, name: "bob", flags: [], discord: true}, "the username when there is no display name");
+  assert.deepEqual(await me(w, b), {account: true, linked: true, adult: true, name: "bob", flags: [], discord: true}, "the username when there is no display name");
   await w.close();
 });
 test("signing out: anonymous again with a new cookie, and the account is still there to sign back in to", async () => {
@@ -104,7 +105,7 @@ test("signing out: anonymous again with a new cookie, and the account is still t
   assert.equal((await me(w, b)).linked, true);
   assert.equal((await b.post(w.base + "/auth/logout", {origin: w.base})).status, 204);
   assert.notEqual(b.jar.get(COOKIE), before);
-  assert.deepEqual(await me(w, b), {account: false, linked: false, name: null, flags: [], discord: true});
+  assert.deepEqual(await me(w, b), {account: false, linked: false, adult: false, name: null, flags: [], discord: true});
   await signIn(w, b);
   assert.deepEqual((await me(w, b)).flags, ["original_complete"]);
   await w.close();
@@ -112,6 +113,7 @@ test("signing out: anonymous again with a new cookie, and the account is still t
 test("the way back is refused unless this browser started it: no cookie, another browser's cookie, a changed state, a wrong issuer", async () => {
   const w = await world(), b = open(w), thief = open(w);
   await b.get(w.base + "/"); await thief.get(w.base + "/");
+  await b.post(`${w.base}/account/adult`, {origin: w.base});          // (the 18+ confirmation, which the start asks for)
   const start = await b.get(w.base + "/auth/discord"), back = (await b.get(start.headers.location)).headers.location;          // the callback address Discord sends the browser to
   const failed = async (br, url) => { const r = await br.get(url); assert.equal(r.status, 302); assert.equal(r.headers.location, "/?signin=failed"); };
   await failed(thief, back);          // the link opened in another browser (a login CSRF): that browser never started it
@@ -152,7 +154,7 @@ if (process.env.TEST_DATABASE_URL) test("the same on PostgreSQL: sign in on two 
   const store = createPgStore(pool), w = await world({store}), first = open(w), second = open(w);
   await first.get(w.base + "/"); await finishOriginal(w, first, "D9"); await signIn(w, first);
   await second.get(w.base + "/"); await finishOriginal(w, second, "D10"); await signIn(w, second);
-  assert.deepEqual(await me(w, second), {account: true, linked: true, name: "Ann", flags: ["original_complete"], discord: true});
+  assert.deepEqual(await me(w, second), {account: true, linked: true, adult: true, name: "Ann", flags: ["original_complete"], discord: true});
   assert.deepEqual((await pool.query("select (select count(*)::int from accounts) a, (select count(*)::int from identities) i, (select count(*)::int from flags) f")).rows[0], {a: 1, i: 1, f: 1});
   assert.deepEqual(Object.keys((await pool.query("select * from identities")).rows[0]).sort(), ["account_id", "avatar_hash", "created_at", "display_name", "id", "provider", "provider_user_id"], "no token and no email column");
   await w.close(); await store.close();

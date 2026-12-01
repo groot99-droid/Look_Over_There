@@ -4,7 +4,7 @@ const BUCKETS = {solo: [1, 1], small: [2, 4], large: [5, 10]};          // the s
 
 export function createPgStore(pool) {
   const one = async (sql, args) => (await pool.query(sql, args)).rows[0] || null;
-  const account = r => r && {id: r.id, kind: r.kind, displayName: r.display_name, bannedAt: r.banned_at ? +r.banned_at : null, deletedAt: r.deleted_at ? +r.deleted_at : null, createdAt: +r.created_at};
+  const account = r => r && {id: r.id, kind: r.kind, displayName: r.display_name, adultConfirmedAt: r.adult_confirmed_at ? +r.adult_confirmed_at : null, bannedAt: r.banned_at ? +r.banned_at : null, deletedAt: r.deleted_at ? +r.deleted_at : null, createdAt: +r.created_at};
   return {
     kind: "postgres",
     async createAccount() { return account(await one("insert into accounts (id) values ($1) returning *", [randomUUID()])); },
@@ -95,6 +95,13 @@ export function createPgStore(pool) {
       const total = rows.length ? rows[0].total : (await one("select count(distinct p.account_id)::int as n from run_players p join run_records r on r.id = p.run_id join accounts a on a.id = p.account_id where r.mode = $1 and r.players between $2 and $3 and a.banned_at is null and a.deleted_at is null", [mode, lo, hi])).n;
       const mine = rows.find(r => r.account_id === accountId);
       return {total, rows: rows.filter(r => r.rank > offset && r.rank <= offset + limit).map(shape), me: mine ? shape(mine) : null};
+    },
+    async confirmAdult(accountId, now = Date.now()) { const r = await pool.query("update accounts set adult_confirmed_at = coalesce(adult_confirmed_at, $2) where id = $1", [accountId, new Date(now)]); if (!r.rowCount) throw new Error("no such account"); },
+    // the account row goes, and with it (on delete cascade) its sessions, flags and identities; its run rows stay for the other players' sake, without the account and under another name
+    async deleteAccount(accountId) {
+      const c = await pool.connect();
+      try { await c.query("begin"); await c.query("update run_players set name = 'Deleted player', account_id = null where account_id = $1", [accountId]); await c.query("delete from accounts where id = $1", [accountId]); await c.query("commit"); }
+      catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
     },
     async close() { await pool.end(); },
   };

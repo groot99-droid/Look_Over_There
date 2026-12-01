@@ -108,7 +108,7 @@ None of these involve pasting a secret into a chat or a file.
 - **The session cookie** is `lot_session` (`server/auth/session.js`): a random id signed with `SESSION_SECRET`, `HttpOnly`, `SameSite=Lax`, `Secure` when the request came over https, good for 180 days from the last join. The page (`/`) sets it when you have none. No row is written for a visit: the anonymous account is made at the first join that carries the cookie, so a crawler makes none. The database holds the SHA-256 of the id, not the id.
 - **A join** with the cookie has an account; the flags that account holds count as earned at once, and `welcome` lists them (`flags`). When the server sees a round end it stores `original_complete` for everyone ranked. What a browser claims (`flags` in `join`, or the `flags` message) still opens places for that join, as before, but is never stored. A join with no cookie, or with one this server did not issue, plays as before with no account.
 - **If the database fails** during a join or when storing a flag, the server logs one line (`store_error`, with no cookie in it) and the game goes on without the account.
-- **Not built yet:** step 5 below.
+- **All five build steps are built** (below). None of it has run against the real Discord or Railway's database yet.
 
 ### Step 3: Discord sign-in
 
@@ -132,6 +132,14 @@ None of these involve pasting a secret into a chat or a file.
 - **The page:** a LEADERBOARD button in the lobby opens the screen: group size, fastest or highest score, pages, and "You are number N of M".
 - **If the database fails** when a round ends, the players still get their results and the server logs one `store_error` line; that run is not stored.
 - **Open for the owner:** whether a board should show the Discord name instead of the typed one; whether players with no Discord sign-in should be on boards at all (today any account is, anonymous ones too); and no word filter runs on names yet.
+
+### Step 5: privacy
+
+- **The 18+ confirmation** is `POST /account/adult`: it stores the time on the session's account (`adult_confirmed_at`, the first time is kept). The lobby has a tick box, "I am 18 or older", next to "Continue with Discord". **The server asks for it before Discord:** `GET /auth/discord` without it goes back to the lobby (`/?signin=adult`). Playing without signing in is not gated. It cannot verify an age.
+- **Delete my account** is `POST /account/delete` with the body `{"confirm": "delete"}`, in the lobby as "Delete my account" (with a confirm box). It removes the account, its Discord sign-in, its sessions and its flags, hands the browser a new anonymous cookie, and logs `account_deleted` with nothing else. The player's rows in run records stay, as "Deleted player" with no account, so other players' records are whole; a deleted player is on no board. An anonymous account can be deleted too. A round the player is in at that moment goes on and is stored tied to nobody.
+- Both routes answer only to the game's own page (the `Origin` is checked), only to a session this server issued, and share the sign-in routes' budget.
+- **`/privacy` and `/terms`** are `privacy.html` and `terms.html`, linked from the lobby. They are stubs marked DRAFT: they say what the code keeps and the 18+ rule, and list what the owner still has to write (who runs the game, where data is stored and for how long, the applicable law). They are not legal advice.
+- **Not built:** bans (the column is there and a banned account is left off boards, but nothing sets it), a word filter and name reports, cleaning up expired sessions and never-used accounts, and exporting a player's data. What the browser itself stores (its own flags and best time) is not touched by "Delete my account".
 
 ## Build steps for session 5
 

@@ -7,7 +7,7 @@ export function storeContract(test, name, make) {
     const s = await make();
     const a = await s.createAccount(), b = await s.createAccount();
     assert.match(a.id, /^[0-9a-f-]{36}$/); assert.notEqual(a.id, b.id);
-    assert.deepEqual([a.kind, a.displayName, a.bannedAt, a.deletedAt], ["anonymous", null, null, null]);
+    assert.deepEqual([a.kind, a.displayName, a.adultConfirmedAt, a.bannedAt, a.deletedAt], ["anonymous", null, null, null, null]);
     assert.deepEqual(await s.getAccount(a.id), a);
     assert.equal(await s.getAccount("00000000-0000-4000-8000-000000000000"), null);
     await s.close();
@@ -157,6 +157,30 @@ export function storeContract(test, name, make) {
     assert.deepEqual(p1.rows.map(r => r.me), [false, false, false]); assert.deepEqual(p2.rows.map(r => r.me), [false, false, true]);
     assert.equal((await board(s, {accountId: (await s.createAccount()).id})).me, null, "no run, no rank");
     assert.equal((await board(s)).me, null);
+    await s.close();
+  });
+  // ---- privacy (build step 5)
+  test(`${name}: the 18+ confirmation is stored once, with its time`, async () => {
+    const s = await make(), a = await s.createAccount();
+    assert.equal((await s.getAccount(a.id)).adultConfirmedAt, null);
+    await s.confirmAdult(a.id, T0); await s.confirmAdult(a.id, T0 + 5000);
+    assert.equal((await s.getAccount(a.id)).adultConfirmedAt, T0, "the first time is kept");
+    await s.close();
+  });
+  test(`${name}: deleting an account removes it, its sign-in, its sessions and its flags, and its runs lose its name`, async () => {
+    const s = await make(), now = Date.UTC(2026, 0, 1);
+    const a = await s.sessionAccount(key(1), {now, ttlMs: DAY}); await s.signIn(key(1), disc("111"), {now, ttlMs: DAY}); await s.setFlag(a, "original_complete");
+    const b = (await s.createAccount()).id;
+    const solo = await s.saveRun(run([pl(a, "Ann", 60000, 700)])), duo = await s.saveRun(run([pl(a, "Ann", 80000, 600), pl(b, "Bob", 81000, 590, 2)]));
+    await s.deleteAccount(a);
+    assert.equal(await s.getAccount(a), null); assert.equal(await s.peekSession(key(1), {now}), null); assert.equal(await s.identityOf(a, "discord"), null); assert.deepEqual(await s.flagsOf(a), []);
+    assert.deepEqual((await s.getRun(solo)).players.map(p => [p.accountId, p.name, p.ms]), [[null, "Deleted player", 60000]], "the run stays, without the player");
+    assert.deepEqual((await s.getRun(duo)).players.map(p => [p.accountId, p.name]), [[null, "Deleted player"], [b, "Bob"]], "and the other player's row is untouched");
+    assert.deepEqual((await board(s)).rows, [], "a deleted player is on no board");
+    assert.deepEqual((await board(s, {bucket: "small"})).rows.map(r => [r.rank, r.name]), [[1, "Bob"]]);
+    const again = await s.signIn(key(2), disc("111"), {now, ttlMs: DAY});
+    assert.deepEqual([again.created, await s.flagsOf(again.accountId)], [true, []], "the same Discord user signing in later starts from nothing");
+    await s.deleteAccount(a); await s.deleteAccount("00000000-0000-4000-8000-000000000000");          // deleting what is not there is not an error
     await s.close();
   });
 }

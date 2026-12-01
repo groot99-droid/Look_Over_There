@@ -1,11 +1,12 @@
 // The store, kept in memory: what every test uses, and what the server runs on when it has no database. Nothing here outlives the process.
 // The interface is in ./index.js; ./contract.js holds the tests both implementations must pass.
 import {randomUUID} from "node:crypto";
+const DELETED_NAME = "Deleted player";          // what a run shows for a player whose account was deleted
 const BUCKETS = {solo: [1, 1], small: [2, 4], large: [5, 10]};          // the same as in ./index.js (which imports this file)
 
 export function createMemoryStore() {
   const accounts = new Map(), sessions = new Map(), flags = new Map(), identities = new Map(), runs = new Map();          // identities: `provider:userId` -> {accountId, displayName, avatarHash}          // id -> account; session key -> {accountId, expiresAt}; account id -> Set of flags
-  const newAccount = () => { const a = {id: randomUUID(), kind: "anonymous", displayName: null, bannedAt: null, deletedAt: null, createdAt: Date.now()}; accounts.set(a.id, a); return a; };
+  const newAccount = () => { const a = {id: randomUUID(), kind: "anonymous", displayName: null, adultConfirmedAt: null, bannedAt: null, deletedAt: null, createdAt: Date.now()}; accounts.set(a.id, a); return a; };
   return {
     kind: "memory",
     async createAccount() { return {...newAccount()}; },
@@ -50,6 +51,13 @@ export function createMemoryStore() {
       }
       const all = [...best.values()].sort(better).map(({accountId: id, ...row}, i) => ({rank: i + 1, ...row, me: id === accountId}));
       return {total: all.length, rows: all.slice(offset, offset + limit), me: all.find(r => r.me) || null};
+    },
+    async confirmAdult(accountId, now = Date.now()) { const a = accounts.get(accountId); if (!a) throw new Error("no such account"); a.adultConfirmedAt ??= now; },
+    async deleteAccount(accountId) {
+      accounts.delete(accountId); flags.delete(accountId);
+      for (const [k, v] of sessions) if (v.accountId === accountId) sessions.delete(k);
+      for (const [k, v] of identities) if (v.accountId === accountId) identities.delete(k);
+      for (const r of runs.values()) for (const p of r.players) if (p.accountId === accountId) { p.accountId = null; p.name = DELETED_NAME; }
     },
     async close() {},
   };

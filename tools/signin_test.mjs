@@ -1,5 +1,5 @@
 // Discord sign-in in the page (session 5, step 3), against the fake Discord the server tests use (never the real one): the lobby offers it, a click goes to
-// "Discord" and comes back signed in, a second browser that signs in as the same user gets the Original's flag the first one earned, and Sign out works.
+// "Discord" and comes back signed in (after the 18+ box), a second browser that signs in as the same user gets the Original's flag the first one earned, Sign out works, and so does Delete my account.
 // Usage: node tools/signin_test.mjs     (needs Playwright + Chromium; run from the repo root)
 import {createRequire} from "node:module";
 import http from "node:http";
@@ -23,17 +23,29 @@ try {
   const done = await a.evaluate(() => new Promise(resolve => { const ws = new WebSocket(`ws://${location.host}/ws`); ws.onopen = () => ws.send(JSON.stringify({t: "join", room: "SIGN1", name: "Ann"}));
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === "welcome") ws.send(JSON.stringify({t: "ready", ready: true})); if (m.t === "start") { ws.send(JSON.stringify({t: "s", scene: "L4"})); ws.send(JSON.stringify({t: "power"})); } if (m.t === "power") ws.send(JSON.stringify({t: "exit"})); if (m.t === "results") { ws.close(); resolve(m.rows.length); } }; }));
   check("the server saw the first browser finish the Original", done === 1);
-  await a.click("#l-signin"); await a.waitForURL(base + "/", {timeout: 60000}); await a.waitForSelector("#lobby", {state: "visible", timeout: 120000});
+  await a.click("#l-signin");
+  check("Discord is not reached before the 18+ box is ticked, and the lobby says why", /18 or older first/.test(await a.evaluate(() => document.getElementById("l-err").textContent)) && fake.log.length === 0 && a.url() === base + "/", fake.log.join());
+  await a.check("#l-adult"); await a.click("#l-signin"); await a.waitForURL(base + "/", {timeout: 60000}); await a.waitForSelector("#lobby", {state: "visible", timeout: 120000});
   check("after the click the first browser is signed in under its Discord name", /Signed in as Ann/.test(await account(a)), await account(a));
   check("and holds the flag the server stored", await held(a) === "1");
   const b = await open("second");
   check("a second browser starts with nothing", /Continue with Discord/.test(await account(b)) && await held(b) === null);
-  await b.click("#l-signin"); await b.waitForURL(base + "/", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000});
+  await b.check("#l-adult"); await b.click("#l-signin"); await b.waitForURL(base + "/", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000});
   check("signed in as the same Discord user, it has the Original's flag", /Signed in as Ann/.test(await account(b)) && await held(b) === "1", `${await account(b)} / ${await held(b)}`);
   await b.click("#l-signout"); await b.waitForSelector("#l-signin", {timeout: 60000});
   check("Sign out: the lobby offers Discord again", /Continue with Discord/.test(await account(b)));
-  fake.deny = true; await b.click("#l-signin"); await b.waitForURL(base + "/?signin=failed", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000}); await account(b);
+  fake.deny = true; await b.check("#l-adult"); await b.click("#l-signin"); await b.waitForURL(base + "/?signin=failed", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000}); await account(b);
   check("saying no at Discord comes back with a plain message and not signed in", /did not work/.test(await b.evaluate(() => document.getElementById("l-err").textContent)) && /Continue with Discord/.test(await account(b)));
+  // delete my account, from the first browser: the lobby is back to the start, and signing in again as the same Discord user holds nothing
+  check("the 18+ box stays ticked for an account that confirmed", await b.evaluate(() => document.getElementById("l-adult").checked));
+  a.once("dialog", d => d.accept()); await a.click("#l-delete"); await a.waitForSelector("#l-signin", {timeout: 60000});
+  check("Delete my account: not signed in any more, and the 18+ box is clear again", /Continue with Discord/.test(await account(a)) && await a.evaluate(() => !document.getElementById("l-adult").checked && !document.getElementById("l-delete")));
+  const me = await a.evaluate(async () => (await fetch("/me")).json());
+  check("the server holds no account for this browser now", me.account === false && me.flags.length === 0, JSON.stringify(me));
+  fake.deny = false; await a.check("#l-adult"); await a.click("#l-signin"); await a.waitForURL(base + "/", {timeout: 60000}); await a.waitForSelector("#lobby", {state: "visible", timeout: 120000}); await account(a);
+  check("signing in again as the same Discord user starts from nothing on the server", (await a.evaluate(async () => (await fetch("/me")).json())).flags.length === 0);
+  await a.click("#l-privacy"); await a.waitForURL(base + "/privacy", {timeout: 30000});
+  check("the Privacy link opens the privacy page", /DRAFT/.test(await a.textContent("body")) && /Delete your data/.test(await a.textContent("body")));
   check("no page errors", errors.length === 0, errors.join(" | "));
 } catch (e) { console.log("ERROR", e.message); failed++; }
 await browser.close(); await srv.close(); await fake.close(); console.log(failed ? `${failed} FAILED` : "ALL PASSED"); process.exit(failed ? 1 : 0);
