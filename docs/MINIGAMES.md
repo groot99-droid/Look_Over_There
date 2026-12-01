@@ -2,7 +2,7 @@
 
 Twenty-six small games stand through the world: locks to pick, terminals to hack, a dealer's table, the playground's equipment, three games on the apartment computer. Each is an overlay over the page: you walk up to its sign, press F, play, and are paid in the City's money. This file is the contract every one of them is built against.
 
-Status: the framework and one game (`lockpick`) are built. The other 25 have a place in the world, a pay rule and a card that says "not built yet".
+Status: the framework and all 26 games are built. The four `rdwe_finale` hack placements are not shown yet (that room runs inside its own game), and nothing in the world reads the saved clears and flags yet.
 
 Three rules come from the other documents and are not open:
 
@@ -115,31 +115,31 @@ A wager's stake is not taken when the hand starts. The whole hand settles once, 
 | id | Title | Kind | Where (places in the world files) | Pays | Cap a day | Status |
 |---|---|---|---|---|---|---|
 | `lockpick` | Lock pick | lock | the vents of Going back in (4), the key room (1) | $3 to $10; first clear $15 | $30 | **built** |
-| `hack` | Hack terminal | hack | Secret Operations' card readers (7) and control room (3); the four computers of `rdwe_finale` | $3 to $12; first clear $15 | $30 | not built |
-| `wires` | Wire splice | puzzle | breaker boxes (9); Going back in's puzzle spots (15); rotation (4) | $2 to $8; first clear $12 | $24 | not built |
-| `safe` | Safe cracking | lock | the stash on the hotel roof (1) and in each safe house (5) | $4 to $12; first clear $18 | $30 | not built |
-| `cards` | Dealer's table | wager | the three dealers in the hotel lobby (3) | stake $1 to $10; net from -stake to +1.5 x stake | $30 | not built |
-| `dice` | Dice | wager | in front of the market's weapons stall (1) | stake $1 to $10; net from -stake to +2 x stake | $30 | not built |
-| `shell` | Shell game | wager | in front of the market's gear stall (1) | stake $1 to $10; net from -stake to +2 x stake | $24 | not built |
-| `arcade_corridor` | Corridor | skill | the apartment computer, GAMES | $2 to $8 | $16 | not built |
-| `arcade_sweep` | Anomaly sweep | puzzle | the apartment computer, GAMES | $2 to $10 | $20 | not built |
-| `arcade_filing` | Filing | skill | the apartment computer, GAMES | $2 to $8 | $16 | not built |
-| `pg_swing` | Swing | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_slide` | Slide | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_seesaw` | Seesaw | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_merry_go_round` | Merry-go-round | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_monkey_bars` | Monkey bars | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_sandbox` | Sandbox | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_spring_riders` | Spring riders | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `pg_climbing_frame` | Climbing frame | skill | the playground (1) | $2 to $6 | $12 | not built |
-| `freethrow` | Free throws | skill | the basketball court in `sports` (1) | $2 to $8 | $16 | not built |
-| `rally` | Rally | skill | the tennis court in `sports` (1) | $2 to $8 | $16 | not built |
-| `lap` | Timed lap | skill | the racetrack's start line (1) | $2 to $10 | $20 | not built |
-| `stones` | Stacking stones | puzzle | the endless hills (1); rotation (5) | $2 to $8; first clear $12 | $24 | not built |
-| `ring` | Mushroom ring | puzzle | the endless hills (1); rotation (4) | $2 to $8; first clear $12 | $24 | not built |
-| `doorframe` | Lone door frame | puzzle | the endless hills (1); rotation (3) | $2 to $8; first clear $12 | $24 | not built |
-| `hopscotch` | Hopscotch | puzzle | the endless hills (1); rotation (3) | $2 to $8; first clear $12 | $24 | not built |
-| `mirror` | The right mirror | puzzle | the mirror bathroom (1); rotation (5) | $3 to $10; first clear $15 | $25 | not built |
+| `hack` | Hack terminal | hack | Secret Operations' card readers (7) and control room (3); the four computers of `rdwe_finale` | $3 to $12; first clear $15 | $30 | built |
+| `wires` | Wire splice | puzzle | breaker boxes (9); Going back in's puzzle spots (15); rotation (4) | $2 to $8; first clear $12 | $24 | built |
+| `safe` | Safe cracking | lock | the stash on the hotel roof (1) and in each safe house (5) | $4 to $12; first clear $18 | $30 | built |
+| `cards` | Dealer's table | wager | the three dealers in the hotel lobby (3) | stake $1 to $10; net from -stake to +1.5 x stake | $30 | built |
+| `dice` | Dice | wager | in front of the market's weapons stall (1) | stake $1 to $10; net from -stake to +2 x stake | $30 | built |
+| `shell` | Shell game | wager | in front of the market's gear stall (1) | stake $1 to $10; net from -stake to +2 x stake | $24 | built |
+| `arcade_corridor` | Corridor | skill | the apartment computer, GAMES | $2 to $8 | $16 | built |
+| `arcade_sweep` | Anomaly sweep | puzzle | the apartment computer, GAMES | $2 to $10 | $20 | built |
+| `arcade_filing` | Filing | skill | the apartment computer, GAMES | $2 to $8 | $16 | built |
+| `pg_swing` | Swing | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_slide` | Slide | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_seesaw` | Seesaw | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_merry_go_round` | Merry-go-round | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_monkey_bars` | Monkey bars | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_sandbox` | Sandbox | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_spring_riders` | Spring riders | skill | the playground (1) | $2 to $6 | $12 | built |
+| `pg_climbing_frame` | Climbing frame | skill | the playground (1) | $2 to $6 | $12 | built |
+| `freethrow` | Free throws | skill | the basketball court in `sports` (1) | $2 to $8 | $16 | built |
+| `rally` | Rally | skill | the tennis court in `sports` (1) | $2 to $8 | $16 | built |
+| `lap` | Timed lap | skill | the racetrack's start line (1) | $2 to $10 | $20 | built |
+| `stones` | Stacking stones | puzzle | the endless hills (1); rotation (5) | $2 to $8; first clear $12 | $24 | built |
+| `ring` | Mushroom ring | puzzle | the endless hills (1); rotation (4) | $2 to $8; first clear $12 | $24 | built |
+| `doorframe` | Lone door frame | puzzle | the endless hills (1); rotation (3) | $2 to $8; first clear $12 | $24 | built |
+| `hopscotch` | Hopscotch | puzzle | the endless hills (1); rotation (3) | $2 to $8; first clear $12 | $24 | built |
+| `mirror` | The right mirror | puzzle | the mirror bathroom (1); rotation (5) | $3 to $10; first clear $15 | $25 | built |
 
 When a game is built, change its Status here. `tools/minigames_test.mjs` prints which ids mounted and which said "not built yet".
 
