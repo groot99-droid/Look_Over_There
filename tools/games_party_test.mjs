@@ -98,6 +98,15 @@ try {
   check("the server has Ann in the meadow and Bob still in the game", await serverPlace(aid, "meadow") && placeOf(bid) === "rdwe:hallway", `${placeOf(aid)} / ${placeOf(bid)}`);
   const sb2 = await gameState(b);
   check("Bob's game is still running", !!sb2 && sb2.peers === 0, JSON.stringify(sb2));
+  // "go to a friend" into the game: Ann, in the meadow, goes to Bob and walks in at his room; the way back out is the meadow house's (the game has had no gate since #133)
+  await a.evaluate(id => window.__game.goToFriend(id), bid);
+  check("Ann goes to her friend in the game and is in his room", await inRoom(a, "hallway") && await serverPlace(aid, "rdwe:hallway"), String(placeOf(aid)));
+  const one = page => until(page, async () => (await import("./games/rdwe/walk.js")).debug.current?.peerCount() === 1, null, 20000);
+  check("they see each other there", await inRoom(a, "hallway") && await one(a) && await one(b), JSON.stringify({ann: await gameState(a), bob: await gameState(b)}));
+  await a.evaluate(async () => (await import("./games/rdwe/walk.js")).cancel());
+  check("Ann leaves again and is back in the meadow, in front of the house", await until(a, () => window.__game.S.id === "meadow" && !window.__game.loading && document.getElementById("gamemount").style.display === "none", null, 150000)
+    && await a.evaluate(([x, z]) => { const p = window.__game.P.p; return Math.hypot(p.x - x, p.z - z) < 2.5; }, [MEADOW.returnHouse.arrive[0], MEADOW.returnHouse.arrive[2]]) && await serverPlace(aid, "meadow"));
+  check("Bob's game is still running, alone again", (await gameState(b))?.peers === 0);
   await a.evaluate(() => window.__game.loadScene("L4")); await until(a, () => window.__game.S.id === "L4" && !window.__game.loading);          // back up to the store for the finish (the Intern in a room has its own test: tools/intern_party_test.mjs)
   // Ann finishes the Original while Bob is in the game: the round ends without him, and he gets the results when he comes back (docs/ROUND.md section D)
   for (const p of room().players.values()) p.ps.immUntil = 1e15;          // the server's immunity: this part is about the results, not the monsters
