@@ -232,6 +232,7 @@ import {MonsterSim, MON_STATES, SHOT_RANGE, SHOT_COOL, HIT_R, SHOT_NOISE_S, BANI
 import {levelMix, stepInterval, stepGain} from "./shared/mix.js";
 import {POWER_SOURCES, newPower, throwPower} from "./shared/power.js";
 import {REGISTRY} from "./shared/registry.js";
+import {APARTMENT_UNITS} from "./shared/farway.scenes.js";
 import {requirementsMet} from "./shared/manifest.js";
 import {QUIZZES, grade as gradeQuiz, newApplications, canApply, begin as beginApp, abandon as abandonApp, finish as finishApp} from "./shared/application.js";
 import {shiftPay, STUB_SHIFTS, canStartStub} from "./shared/pay.js";
@@ -247,6 +248,7 @@ import {wavePlan, startWave, killed} from "./shared/gbi.js";
 import {newBow, addBolts, tick as bowTick, shoot as bowShoot, killShot, MAX_BOLTS, START_BOLTS, PACK_BOLTS, SHOT_NOISE_S as BOW_NOISE_S} from "./shared/crossbow.js";
 import {newKit, setE, useSlot, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
 import {newShear, tick as shearTickState, hold as shearHold, release as shearRelease, resetHold as shearResetHold, addCuts as shearAdd, lost as shearLost, cutTarget, worn as shearWorn, spooled as shearSpooled, blocked as shearBlocked, CUTS as SHEAR_CUTS, SPOOL_S as SHEAR_SPOOL_S, READY_S as SHEAR_READY_S, RESET_S as SHEAR_RESET_S, PACK_CUTS as SHEAR_PACK, WALK_K as SHEAR_WALK, NOISE_S as SHEAR_NOISE_S} from "./shared/shear.js";
+import {roomDoors, placeRoom, placeBox, liftDoors, liftPlacement} from "./shared/rooms.js";
 import {pickChainedDoor, setChained, relink, behindSpot, newBarricades, cutOpen as barricadeCut, shutList as barricadesShut, BEHIND_PACKS} from "./shared/barricade.js";
 import {newLaser, beam as laserBeam, dot as laserDot, idle as laserIdle, addCharge as laserAdd, lost as laserLost, dmgMul as laserMul, dotHears, RANGE_M as LASER_RANGE, PACK_CHARGE as LASER_PACK} from "./shared/laser.js";
 import {newRocket, addRockets, tick as rocketTickState, fire as rocketShoot, lost as rocketLost, newFlight as newRocketFlight, stepFlight as stepRocket, armed as rocketArmed, blastTargets as rocketTargets, inMist, START_ROCKETS, MAX_ROCKETS, MIST_S, MIST_SLOW, MIST_R, NOISE_R as ROCKET_NOISE_R, BLAST_R as ROCKET_BLAST_R} from "./shared/rocket.js";
@@ -292,13 +294,14 @@ const near = (x, z, r) => nearW(S, x, z, r);                    // the shared wo
 let pendingLink = null, loading = false;
 function openDoor(dr, byPlayer) {
   if (dr.target !== 0) return;
+  if (dr.lift && !dr.riding) return;                          // a lift's leaves open for a ride only (F at the lift)
   if (dr.chained) { if (byPlayer) toast("Chained shut: a rebar shear cuts the chain"); return; }          // nobody opens a chained door, monsters neither (shared/barricade.js)
   if (dr.link && !byPlayer) return;                           // monsters do not use the stair doors
   if (dr.link && dr.link.game && net.on && roomShutGate(dr.link)) { toast("That door does not open in a room"); return; }          // the manifest says which gates are solo only (the Intern's; Right Door, Wrong Exit is coop)
   if (dr.link && isLocked(dr)) { doorLocked(); return; }
   dr.target = 1; dr.at = performance.now(); AUD.play(dr.link ? "door_open" : "door_creak", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); if (dr.link && (!net.on || (dr.link.game && !roomShutGate(dr.link)) || S.id === "T") && (dr.link.game || S.id === "T")) pendingLink = dr;                  // the game gates lead into a walkable passage (solo, or in a room for a coop game)
   else if (dr.link) addPortal(dr, P.p.toArray());                                                  // a stair door opens onto its hallway: step into the doorway to cross
-  else if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1});
+  else if (net.on && !dr.lift) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1});          // a lift's leaves are the rider's own: each player rides alone
 }
 // X / E on an open door shuts it, unless someone is standing in the doorway. Monsters open doors (0.5 s each) but never shut them; the stair doors never shut.
 function doorBusy(dr) {
@@ -318,8 +321,9 @@ function updateDoors(dt) {
     if (dr.p === dr.target) continue;
     dr.p = dr.target > dr.p ? Math.min(dr.target, dr.p + dt * 2.8) : Math.max(dr.target, dr.p - dt * 2.8);
     if (dr.leaf) { const e = dr.p * dr.p * (3 - 2 * dr.p); dr.leaf.quaternion.slerpQuaternions(dr.qClosed, dr.qOpen, e); }
+    if (dr.lift) slideLift(dr);
     dr.box.off = dr.p > 0.5;
-    if (dr.target === 0 && dr.p > 0 && dr.box.off && doorBusy(dr)) { dr.target = 1; dr.at = performance.now(); if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1}); }   // somebody stepped into a closing doorway
+    if (dr.target === 0 && dr.p > 0 && dr.box.off && !dr.riding && doorBusy(dr)) { dr.target = 1; dr.at = performance.now(); if (net.on) net.send({t: "door", scene: S.id, name: dr.d.name, open: 1}); }   // somebody stepped into a closing doorway
   }
   if (pendingLink && pendingLink.p > 0.7 && !loading) { const l = pendingLink; pendingLink = null; goLink(l); }
 }
@@ -387,6 +391,88 @@ function setBackdrop(name) {
   b.userData.now = url; b.userData.set = b.userData.pictures[name] ? name : "day"; b.material.map = t; b.material.needsUpdate = true;
 }
 const backdropTick = () => { if (S.backdrop) camera.getWorldPosition(S.backdrop.position); };
+// ---------------------------------------------------------------- rooms behind doors (shared/rooms.js): a hotel corridor's room door names the room behind it, `world/rooms/<layout>`.
+// Each layout's model is loaded once per visit, baked light and all, and copied behind every door that names it; its colliders and spots are placed with it. A layout with
+// no file of its own (floor 3's apartments: your own is a scene of its own, part 1's apartment) is left out.
+async function loadRooms(doc) {
+  const rd = roomDoors(doc), layouts = {};
+  await Promise.all([...new Set(rd.map(d => d.room_layout))].map(async name => {
+    try {
+      const r = await fetch(`world/rooms/${name}.json`); if (!r.ok) return;
+      const room = await r.json(), gl = await loadGlb(`world/rooms/${name}.glb`); await applyLightmaps([gl]);
+      gl.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
+      layouts[name] = {room, art: gl.scene};
+    } catch (e) { console.warn("room", name, e); }
+  }));
+  let kit = null;
+  if (liftDoors(doc).length) try {                           // the connector kit's elevator, for the lifts (below)
+    const r = await fetch("world/kit/elevator.json"), k = r.ok ? await r.json() : null, gl = k && await loadGlb("world/kit/elevator.glb");
+    if (gl) { await applyLightmaps([gl]); kit = {doc: k, art: gl.scene}; }
+  } catch (e) { console.warn("lift kit", e); }
+  return {rd, layouts, kit};
+}
+function placeRooms({rd, layouts, kit}, root) {                  // after the scene's own colliders: no waiting here, so no frame runs between the old scene and the new
+  S.rooms = []; S.roomSpots = [];
+  for (const d of rd) {
+    const L = layouts[d.room_layout]; if (!L) continue;
+    const r = placeRoom(d, L.room), g = L.art.clone();
+    g.name = "Room_" + (d.room || d.name); g.position.set(...r.at); g.rotation.y = r.yaw; root.add(g);
+    for (const c of r.colliders) { boxes.push({n: c.min, x: c.max}); S.colliders.push(c); }
+    S.rooms.push(r); S.roomSpots.push(...r.spots);
+  }
+  placeLifts(kit, root);
+}
+// ---------------------------------------------------------------- the lifts (blender/kit/README.md): each lift door (`car`, `leaves`) gets the kit's elevator, placed from the door itself
+// (shared/rooms.js liftPlacement). Its leaves slide apart as the door opens; nobody opens them by hand: F at the lift's spot rides it (rideLift below).
+function placeLifts(kit, root) {
+  S.lifts = [];
+  if (!kit) return;
+  for (const d of liftDoors({doors: doors.map(dr => dr.d)})) {
+    const dr = doors.find(x => x.d === d), pl = liftPlacement(d), g = kit.art.clone();
+    g.name = "Lift_" + d.name; g.position.set(...pl.at); g.rotation.y = pl.yaw; root.add(g);
+    for (const c of kit.doc.colliders) { const b = placeBox(c, pl.at, pl.deg); boxes.push({n: b.min, x: b.max}); S.colliders.push({...b, s: `${d.name}:${c.s}`}); }
+    const [L, R] = String(d.leaves).split(",").map(n => g.getObjectByName(n.trim()));
+    dr.lift = {g, L, R, L0: L ? L.position.x : 0, R0: R ? R.position.x : 0, slide: d.slide_m || 0.6, ...pl};
+    if (L) L.matrixAutoUpdate = true; if (R) R.matrixAutoUpdate = true;
+    S.lifts.push(dr);
+  }
+}
+function slideLift(dr) {
+  const k = dr.lift, e = dr.p * dr.p * (3 - 2 * dr.p);
+  if (k.L) k.L.position.x = k.L0 - k.slide * e;
+  if (k.R) k.R.position.x = k.R0 + k.slide * e;
+}
+// riding: the leaves open, you step into the car and turn round, they close, the car runs (RIDE_S), and the next scene opens with you in its car
+// (the closing leaves do not wait for whoever stands by the doorway: another player or a monster near the lift does not hold the car)
+const RIDE_S = 3, RIDE = {on: false};
+function rideLift(dr, link) {
+  if (RIDE.on || loading) return;
+  Object.assign(RIDE, {on: true, dr, link, phase: "open", t: 0, from: P.p.toArray()});
+  dr.riding = true; openDoor(dr, true);
+}
+function rideTick(dt) {
+  const R = RIDE, dr = R.dr, k = dr.lift; R.t += dt; P.v.set(0, 0, 0);
+  if (R.phase === "open" && dr.p >= 1) { R.phase = "in"; R.t = 0; }
+  else if (R.phase === "in") {
+    const u = Math.min(1, R.t / 0.8), e = u * u * (3 - 2 * u);
+    P.p.set(R.from[0] + (k.car[0] - R.from[0]) * e, k.car[1] + 0.02, R.from[2] + (k.car[2] - R.from[2]) * e);
+    const want = Math.atan2(-k.face[0], -k.face[1]); let da = want - P.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); P.yaw += da * Math.min(1, dt * 6);
+    if (u >= 1) { R.phase = "close"; R.t = 0; dr.target = 0; dr.at = performance.now(); AUD.play("door_close", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); }
+  } else if (R.phase === "close" && dr.p <= 0) { R.phase = "ride"; R.t = 0; toast("The lift is moving.", 2400); }
+  else if (R.phase === "ride") {
+    P.p.y = k.car[1] + 0.02 + Math.sin(R.t * 31) * 0.006 * Math.min(1, R.t) * Math.min(1, RIDE_S - R.t);       // the car's hum
+    if (R.t >= RIDE_S) { R.on = false; dr.riding = false; const l = R.link; loadScene(l.to.scene, {pos: l.to.arrive, face: l.to.face, lift: true}); }
+  }
+}
+function arriveByLift(pos) {                                  // in the next scene: inside the car of its lift nearest where the link arrives, facing out, and the leaves open
+  let best = null, bd = 1e9;
+  for (const dr of S.lifts || []) { const d = Math.hypot(dr.lift.car[0] - pos[0], dr.lift.car[2] - pos[2]) + Math.abs(dr.lift.car[1] - pos[1]) * 4; if (d < bd) { bd = d; best = dr; } }
+  if (!best || bd > 6) return false;
+  const k = best.lift; teleport([k.car[0], k.car[1] + 0.02, k.car[2]]); P.yaw = Math.atan2(-k.face[0], -k.face[1]); P.pitch = 0;
+  best.riding = true; openDoor(best, true); best.riding = false;
+  return true;
+}
+
 // ---------------------------------------------------------------- transition passages: every door pair is joined by a short walkable corridor (built here, no model)
 const PASSAGE_TINT = {B1: 0x7aa7a0, L1: 0xd9c36a, L2: 0xc9b27a, L3: 0xe8e4d8, L4: 0xcfd8dc, rdwe: 0x4a7a3e, intern: 0x4a4a52};
 const PASSAGE_LEN = 10, PASSAGE_W = 2.4, PASSAGE_H = 2.7;
@@ -482,7 +568,7 @@ function crossPortals() {                                   // stepping into an 
 
 async function loadScene(id, arrival) {
   if (!net.on && S.id && GATED.includes(S.id) && FZ.st[S.id]) { const n = fuseReduce(FZ.st[S.id], net.id, {a: "release"}); if (n) FZ.st[S.id] = n; }     // solo: a fuse you carry off the floor goes back (a room's server does this)
-  loading = true; pendingLink = null; devOn.v = false; net.snap = null; net.shut = null; closeKeypad();
+  loading = true; pendingLink = null; devOn.v = false; RIDE.on = false; net.snap = null; net.shut = null; closeKeypad();
   const fade = $("fade"); fade.style.opacity = 1; await new Promise(r => setTimeout(r, 380));
   if (S.root) { scene.remove(S.root); disposeTree(S.root); }
   clearPortals();
@@ -492,6 +578,7 @@ async function loadScene(id, arrival) {
   const root = passage ? passage.root : new THREE.Group();
   const gl = await Promise.all(cfg.glbs.map(loadGlb));
   const bake = await applyLightmaps(gl);
+  const rooms = passage ? {rd: [], layouts: {}} : await loadRooms(doc);
   if (passage) id = "T";
   for (const g of gl) { g.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); root.add(g.scene); }
   scene.add(root);
@@ -514,6 +601,7 @@ async function loadScene(id, arrival) {
     if (leaf) { leaf.matrixAutoUpdate = true; leaf.quaternion.copy(dr.qClosed); leaf.updateMatrix(); }
     boxes.push(box); doors.push(dr);
   }
+  placeRooms(rooms, root);
   S.shutter = null;
   if (id === "L4") { S.shutter = {n: [-2.7, 9.6, 27.0], x: [2.7, 13.0, 27.5], off: POWER.on}; boxes.push(S.shutter); }       // the store's glass doors: shut until the power is on (the opening has no collider in the model)
   if (id === OW_SCENE) { overworldProps(root); busStopLotProps(root); forestRoadLotProps(root); }
@@ -551,7 +639,8 @@ async function loadScene(id, arrival) {
       if (dr.link && !dr.link.game && id !== "T" && arrival.pos) addPortal(dr, arrival.pos);   // the hallway you came out of is behind you
     }
   }
-  if (arrival && arrival.pos) { teleport(arrival.pos); P.yaw = arrival.face ? Math.atan2(-arrival.face[0], -arrival.face[1]) : P.yaw; P.pitch = 0; }
+  if (arrival && arrival.pos && arrival.lift && arriveByLift(arrival.pos)) {}
+  else if (arrival && arrival.pos) { teleport(arrival.pos); P.yaw = arrival.face ? Math.atan2(-arrival.face[0], -arrival.face[1]) : P.yaw; P.pitch = 0; }
   else if (net.on && chamber) { teleport(groupSpawn(id)); P.yaw = Math.random() * Math.PI * 2; }          // a party starts a chamber together: the server places the wave away from whoever is first in
   else { teleport(spawnFor(id)); P.yaw = Math.random() * Math.PI * 2; }                      // everyone gets their own spot, leaning toward what the floor still needs
   S.arrive = [P.p.x, S.floor, P.p.z];
@@ -589,18 +678,25 @@ function sceneLinkNear(walk = false) {
 const SCENE_VERB = {elevator: "take the elevator", escalator: "take the escalator", stairs: "take the stairs", one_way: "go through", doors: "go through the door", stair_door: "take the stairs",
   hatch: "climb through the hatch", lift: "take the lift", freight_lift: "take the freight lift", mirror: "step through the mirror", sky_hall: "go into the hall", service: "go through the service door",
   service_corridor: "take the service corridor", pool_route: "swim on", pool_dive: "dive in", door: "go through the door"};
+// your room on the hotel's floor 3 (the owner, 2026-11-28): the server gives each player of a room their own number, by their colour; solo it is 301. Only that door opens.
+const myUnit = () => (net.on && net.unit) || 301;
+const lockedFor = l => Number.isInteger(l.unit) && l.unit !== myUnit();
 function sceneLinkPrompt() {
   const x = sceneLinkNear(false); if (!x) return "";
   const l = x.link;
+  if (lockedFor(l)) return `Room ${l.unit} is locked. Yours is ${myUnit()}.`;
   if (l.status !== "built") return "This way is shut for now";
   if (roomShut(l)) return "A solo place for now (not in a room)";
   return `Press F to ${SCENE_VERB[l.connector] || "go through"}`;
 }
 function followSceneLink(x) {
   const l = x.link;
+  if (l && lockedFor(l)) { toast(`Room ${l.unit} is locked. Yours is ${myUnit()}.`); return true; }
   if (!l || l.status !== "built") { toast("This way is shut for now"); return true; }
   if (roomShut(l)) { toast("That does not open in a room yet"); return true; }
   if (!l.to.scene) { toast("That leads somewhere not built yet"); return true; }
+  const lift = (S.lifts || []).find(dr => dr.d.name === "DoorLeaf_" + x.door);
+  if (lift) { rideLift(lift, l); return true; }
   loadScene(l.to.scene, {pos: l.to.arrive, face: l.to.face});
   return true;
 }
@@ -2749,7 +2845,7 @@ function tryCity() {
   if (S.id === OW_SCENE && nearXZ(BUS_LOT.at[0], BUS_LOT.at[1], BUS_LOT.radius)) return ride(OW_SCENE, "bus_stop");
   if (tryForest(ride)) return true;
   if (S.id === APT_SCENE) {
-    if (nearXZ(...APARTMENT.door.at, APARTMENT.door.reach)) return ride(APT_SCENE, "front_door");
+    if (nearXZ(...APARTMENT.door.at, APARTMENT.door.reach)) { const u = APARTMENT_UNITS[myUnit()], l = REGISTRY.linkFrom(APT_SCENE, "front_door"); if (!u || roomShut(l)) return ride(APT_SCENE, "front_door"); loadScene(l.to.scene, {pos: u.arrive, face: u.face}); return true; }          // out at your own door
     if (nearXZ(...APARTMENT.computer.at, APARTMENT.computer.reach)) { openComputer(); return true; }
     if (nearXZ(...bedUse.at, bedUse.reach)) { sleepNow(); return true; }
     if (nearXZ(...APARTMENT.fridge.at, APARTMENT.fridge.reach)) { const r = eatFood(NEEDS); NEEDS = r.n; needsHud(); toast(r.ok ? `You eat: ${FOODS.find(f => f.id === r.ate).label}.` : r.reason); return true; }
@@ -3230,7 +3326,7 @@ function addPeer(info) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), color: 0xffc040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true}));      // lit while they carry a fuse
   halo.scale.set(1.6, 1.6, 1); halo.position.y = 1.0; halo.visible = false; obj.add(halo);
   obj.visible = false; scene.add(obj);
-  const peer = {halo, id: info.id, name: info.name, color: info.color, char: info.char, scene: info.scene ?? null, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, yaw: 0, tyaw: 0, crouch: false, moving: false, dead: false, imm: false, fresh: true, tod: null,
+  const peer = {halo, id: info.id, name: info.name, color: info.color, char: info.char, unit: info.unit, scene: info.scene ?? null, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, yaw: 0, tyaw: 0, crouch: false, moving: false, dead: false, imm: false, fresh: true, tod: null,
     obj, pivot, stand, mixer: null, acts: null, playing: null, lie: [.6, .25], cv, tex, hp: MAX_HP};
   peerTag(peer); net.peers.set(info.id, peer);
   loadModel("gun").then(g => { if (!g || !net.peers.has(info.id)) return; const m = SkeletonUtils.clone(g.scene); m.scale.setScalar(0.12); m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) o.frustumCulled = false; });         // the ray gun in a teammate's hand
@@ -3262,7 +3358,7 @@ function onNet(m) {
   switch (m.t) {
     case "welcome":
       if (Number.isFinite(m.now)) net.off = m.now - Date.now();
-      net.id = m.id; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
+      net.id = m.id; net.unit = m.unit; net.room = m.room; net.on = true; net.phase = m.phase; net.mode = m.mode || "original"; net.start = m.start;
       for (const p of m.players) if (p.id !== m.id) addPeer(p);
       if (m.phase !== "lobby") net.startRes?.();
       if (m.power) setPower(true, null, true);
@@ -3289,11 +3385,11 @@ function onNet(m) {
     case "m":
       if (m.scene !== S.id || net.host()) break;
       net.snap = m;
-      if (m.d) { const now = performance.now(); for (const dr of doors) if (!dr.link && now - (dr.at || 0) > 1500) dr.target = m.d.includes(dr.d.name) ? 1 : 0; }
+      if (m.d) { const now = performance.now(); for (const dr of doors) if (!dr.link && !dr.lift && now - (dr.at || 0) > 1500) dr.target = m.d.includes(dr.d.name) ? 1 : 0; }
       break;
     case "door": {
       if (m.scene !== S.id) break;
-      const dr = doors.find(x => x.d.name === m.name); if (dr && !dr.link) { const was = dr.target; dr.target = m.open === 0 ? 0 : 1; dr.at = performance.now(); if (was !== dr.target) AUD.play(dr.target ? "door_creak" : "door_close", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); }
+      const dr = doors.find(x => x.d.name === m.name); if (dr && !dr.link && !dr.lift) { const was = dr.target; dr.target = m.open === 0 ? 0 : 1; dr.at = performance.now(); if (was !== dr.target) AUD.play(dr.target ? "door_creak" : "door_close", {pos: [dr.cx, dr.cy + 1, dr.cz], loud: true}); }
       break;
     }
     case "me": {                                                      // the server's word on your health, rounds, cloak and beacons
@@ -3367,6 +3463,7 @@ function goToFriend(id) {
 // the server's answer: their scene and spot, or a refusal
 async function arriveAtFriend(m) {
   const p = net.peers.get(m.id), name = p ? p.name : "your friend";
+  if (m.refused === "private") { toast(`${name} is in their own apartment. Meet them in the corridor.`, 4200); return; }
   if (m.refused) { toast(`You cannot go to ${name} yet${(m.missing || []).includes("original_complete") ? ": finish the Original first" : ""}.`, 4200); return; }
   const gp = REGISTRY.gamePlaces[m.scene];          // a friend inside a game (Right Door, Wrong Exit): walk in at their room. The way back is the gate's.
   if (loading || dead || inGame || (!gp && !SCENES[m.scene]) || !REGISTRY.canReach(m.scene, heldFlags(), net.mode).ok || nightBound(m.scene)) return;
@@ -3399,7 +3496,7 @@ function drawAlert() {
 function updatePeers(dt) {
   const k = Math.min(1, dt * 14);
   for (const p of net.peers.values()) {
-    const here = p.scene === S.id && !loading && net.shut !== S.id;          // (a presence scene the server refused you: you are not there for the others, so they are not drawn for you)
+    const here = p.scene === S.id && !loading && net.shut !== S.id && (S.id !== APT_SCENE || p.unit === myUnit());          // (the apartment: everyone is in their own, by room number) (a presence scene the server refused you: you are not there for the others, so they are not drawn for you)
     p.obj.visible = here; if (!here) continue;
     p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k;
     let da = p.tyaw - p.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); p.yaw += da * k;
@@ -3566,6 +3663,7 @@ function simMonsters(dt) {
 function update(dt) {
   if (loading || OW.open || STN.open || PC.open || SH.open) return;
   updateDoors(dt);
+  if (RIDE.on) { rideTick(dt); return; }
   if (dead) {
     deadT += dt;
     if (net.on) { simMonsters(dt); $("death").textContent = "DOWNED · " + Math.max(0, Math.ceil(DOWNED_S - deadT)); }
@@ -3675,7 +3773,7 @@ FIN.t0 = performance.now();
 await loadScene(net.on && net.start ? net.start : "B1");                 // a room starts where its mode says (the server's welcome): B1, or the first chamber of Going back in
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
-window.__game = {CITY_ALL, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {CITY_ALL, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
