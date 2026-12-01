@@ -13,7 +13,7 @@ test("every local module the server imports is copied into the image", () => {
     for (const m of read(f).matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)) {
       const target = path.relative(root, path.resolve(root, path.dirname(f), m[1]));
       if (!target.endsWith(".js")) continue; queue.push(target);
-      assert.ok(copied.has(target) || copied.has(target.split("/")[0]), `${target} (imported by ${f}) has no COPY line in the Dockerfile`);
+      assert.ok(copied.has(target) || copied.has(target.split("/")[0]) || copied.has(path.dirname(target)), `${target} (imported by ${f}) has no COPY line in the Dockerfile`);          // the file, its top folder, or the folder it is in (server/store)
     }
   }
   assert.ok(seen.size >= 5, "walked the import graph: " + [...seen].join(", "));

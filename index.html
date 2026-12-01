@@ -11,6 +11,12 @@
   #fear{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(120,0,0,.85) 100%);z-index:2}
   #fade{position:fixed;inset:0;pointer-events:none;opacity:0;background:#000;z-index:3;transition:opacity .35s}
   #lobby{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#050505;color:#b8b8a8;font:15px/1.5 system-ui,sans-serif;z-index:6}
+  #board{position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.9);color:#d8d8c4;font:14px/1.5 system-ui,sans-serif}
+  #board .card{width:min(460px,92vw);display:flex;flex-direction:column;gap:10px} #board h1{margin:0;font:700 20px/1 Georgia,serif;letter-spacing:.2em;text-align:center}
+  #board table{width:100%;border-collapse:collapse} #board td,#board th{padding:5px 4px;border-bottom:1px solid #22221c;text-align:right} #board th{font-weight:400;font-size:11px;letter-spacing:.1em;color:#8a8a78}
+  #board td:nth-child(2),#board th:nth-child(2){text-align:left} #board tr.me td{color:#e0a040;font-weight:700} #b-pick,#b-foot{display:flex;gap:8px;align-items:center} #b-page{flex:1;text-align:center;color:#8a8a78}
+  #board select,#board button{font:inherit;padding:6px 10px;border:1px solid #3a3a32;background:#111;color:#e6e6d6;border-radius:3px} #b-me{color:#e0a040;min-height:20px}
+  #l-account{font-size:13px;color:#8a8a7a;min-height:20px} #l-account a{color:#c8c8b8}
   #lobby form{display:flex;flex-direction:column;gap:12px;width:min(340px,86vw)}
   #lobby h1{margin:0 0 6px;font:700 28px/1 Georgia,serif;letter-spacing:.18em;color:#cfcfbf}
   #lobby input,#lobby button{font:inherit;padding:10px 12px;border:1px solid #3a3a32;background:#111;color:#e6e6d6;border-radius:3px}
@@ -177,6 +183,9 @@
 <div id="death">YOU DIED</div>
 <div id="hud"></div>
 <div id="camhud"></div><div id="buzz"></div><div id="cloak"><b>CLOAK · V</b><i></i></div><div id="cloakfx"></div><div id="beacons"></div><div id="hp"><b>HP</b><i></i></div><div id="hurt"></div><div id="stam"><i></i></div><div id="breath"><i></i></div><div id="alarm"></div><div id="redpulse"></div>
+<div id="board"><div class="card"><h1>LEADERBOARD</h1>
+  <div id="b-pick"><select id="b-size"><option value="solo">Solo</option><option value="2-4">2 to 4 players</option><option value="5-10">5 to 10 players</option></select><select id="b-by"><option value="time">Fastest</option><option value="score">Highest score</option></select></div>
+  <table id="b-rows"></table><div id="b-me"></div><div id="b-foot"><button id="b-prev" type="button">Earlier</button><span id="b-page"></span><button id="b-next" type="button">Later</button><button id="b-close" type="button">Close</button></div></div></div>
 <div id="results"><div class="card"><h1>OUT</h1><div id="r-welcome" hidden></div><table id="r-rows"></table><div id="r-best"></div><button id="r-walk" type="button" hidden>Walk out to the parking lot</button><button id="r-again" type="button">Play again</button></div></div>
 <div id="station"><div class="card"><h2>LOST AND FOUND</h2><p>Your loadout. Click a piece (or press its number) to carry it or leave it here: two weapons at most besides the ray and the cloak. E swaps the E slot between the land mine and the tripwire.</p><div id="st-rows" style="display:flex;flex-direction:column;gap:8px"></div><small>After a death the gear comes back from here for free. Ammo, rays, bolts and consumables do not.</small><button id="st-close" type="button" style="justify-content:center">Close (Esc)</button></div></div>
 <div id="qz"><div class="card"><div id="qz-title"></div><p id="qz-prompt"></p><div id="qz-tray"></div><div id="qz-bins"></div><div id="qz-foot"><button id="qz-next" type="button"></button><button id="qz-cancel" type="button">Close (Esc)</button></div></div></div>
@@ -206,6 +215,8 @@
   <button class="go" id="l-join" type="submit">JOIN ROOM</button>
   <button id="l-solo" type="button">PLAY SOLO</button>
   <div id="l-err"></div>
+  <div id="l-account"></div>
+  <button id="l-board" type="button">LEADERBOARD</button>
   <small>Everyone in a room shares the building and its monsters. Doors you open stay open until someone closes them.</small>
 </form>
 <div id="l-wait"><h1>WAITING ROOM</h1><div id="l-roomcode"></div><div id="l-players"></div>
@@ -2674,7 +2685,19 @@ function cityProps(root) {
     shutter.visible = false; g.add(shutter); CITY.doors.push({d, shutter, lamp});
   }
   if (!art) for (const z of LAMP_ZS) for (const s of [-1, 1]) { g.add(boxMesh([s * 5.5 - 0.07, y, z - 0.07], [s * 5.5 + 0.07, y + 4.2, z + 0.07], 0x3c3c40)); const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.5), CITY.mats.lamp); l.position.set(s * 5.5, y + 4.25, z); g.add(l); }
+  viaductGate(g, y);
   anomalyProps(g, y); if (!art) shelter(g, BUS_STREET.shelter, y); root.add(g);
+}
+// the way on north (#140): the street's north wall is the railway viaduct, and the road's arch through it has a steel gate. F at it takes you through to the street of
+// jobs (the manifest's city.street.viaduct>jobs: its F spot is 0.6 m in front of the gate). The gate is drawn here: the street's art has only the wall.
+const VIADUCT = (() => { const l = REGISTRY.linkFrom(CITY_SCENE, "viaduct"); return l && Array.isArray(l.from.at) ? {at: [l.from.at[0], l.from.at[2]], reach: 2.2} : null; })();
+function viaductGate(g, y) {
+  if (!VIADUCT) return;
+  const z = VIADUCT.at[1] - 0.55, steel = 0x4a4e54;
+  g.add(boxMesh([-3.2, y, z - 0.08], [3.2, y + 3.6, z], 0x2a2c30));                                                    // the arch's dark mouth behind the bars
+  for (let x = -3; x <= 3.01; x += 0.5) g.add(boxMesh([x - 0.04, y, z], [x + 0.04, y + 3.6, z + 0.08], steel));       // the gate's bars
+  for (const h of [0.15, 1.8, 3.5]) g.add(boxMesh([-3.2, y + h - 0.06, z], [3.2, y + h + 0.06, z + 0.09], steel));     // its rails
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.78), new THREE.MeshBasicMaterial({map: signTexture("HALLAM ROW NORTH")})); sign.position.set(0, y + 4.3, z + 0.1); g.add(sign);
 }
 // the City's anomalies (rules: shared/anomalies.js, slice 8): a sign that changes a letter each time you pass it, pedestrians who all face up the street, and a lit window
 // with no building round it. Drawn only: nothing here collides, and nothing is saved (a reload puts the sign back). CITY.signPasses lasts for the page's life.
@@ -2890,6 +2913,7 @@ function cityPrompt() {
     const dd = nearCityDoor(); if (dd && dd.id === TRASH.depot) return `Press F to clock out (${CITY.tr.got.length}/${BINS.length} bins)`;
   }
   if (nearXZ(BUS_STREET.at[0], BUS_STREET.at[1], BUS_STREET.radius)) return dangerous(hourAt(CITY.t)) ? "The bus does not run at night" : CITY.tr.active ? "Press F to take the bus back (it ends your shift)" : "Press F to take the bus back";
+  if (VIADUCT && nearXZ(VIADUCT.at[0], VIADUCT.at[1], VIADUCT.reach)) return roomShut(REGISTRY.linkFrom(CITY_SCENE, "viaduct")) ? "The gate does not open in a room yet" : CITY.tr.active ? "Press F to go through the gate (it ends your shift)" : "Press F to go through the gate: Hallam Row goes on north";
   const d = nearCityDoor(); if (!d) return "";
   if (roomShut(REGISTRY.linkFrom(CITY_SCENE, d.id) || {})) return `${d.label}: a solo place for now (not in a room)`;
   const stub = stubJob(d); if (stub) { const can = canStartStub(stub, hourAt(CITY.t)); return can.ok ? `Press F to start your shift (${d.job})` : `${d.label} (${d.job}): ${can.reason}`; }
@@ -2952,6 +2976,7 @@ function tryCity() {
     const dd = nearCityDoor(); if (dd && dd.id === TRASH.depot) { endTrash("done"); return true; }
   }
   if (nearXZ(BUS_STREET.at[0], BUS_STREET.at[1], BUS_STREET.radius)) { if (dangerous(hourAt(CITY.t))) { toast("The bus does not run at night."); return true; } if (CITY.tr.active) endTrash("left"); return ride(CITY_SCENE, "bus_stop"); }   // the City's tick stops outside the City, so the bus ends the route itself
+  if (VIADUCT && nearXZ(VIADUCT.at[0], VIADUCT.at[1], VIADUCT.reach)) { if (CITY.tr.active) endTrash("left"); return ride(CITY_SCENE, "viaduct"); }          // through the viaduct's gate to the street of jobs (#140)
   const d = nearCityDoor(); if (!d) return false;
   if (roomShut(REGISTRY.linkFrom(CITY_SCENE, d.id) || {})) { toast(`${d.label}: a solo place for now. It does not open while you are in a room.`, 4200); return true; }          // the manifest's soloOnly links
   if (d.kind === "tower") return ride(CITY_SCENE, "tower");
@@ -3708,6 +3733,38 @@ function lobby() {
   $("l-open").onclick = e => { const b = e.target.closest("button"); if (b) $("l-room").value = b.dataset.code; };
   $("l-mode").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; mode = b.dataset.mode; $("l-mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); openRooms(); };
   openRooms();
+  // ---- the leaderboard (session 5): what the server stored at the end of rounds played in a room, by group size, fastest or highest score. Read only.
+  { let page = 1; const esc = t => String(t).replace(/[<>&"]/g, ""), cell = r => `<td>${r.rank}</td><td>${esc(r.name)}</td><td>${fmtTime(r.ms)}</td><td>${r.score}</td><td>${r.deaths}</td><td>${esc(r.date)}</td>`;
+    const load = async () => {
+      let b; try { const r = await fetch(`/leaderboard?mode=${mode}&players=${$("b-size").value}&by=${$("b-by").value}&page=${page}`); if (!r.ok) throw 0; b = await r.json(); } catch (e) { $("b-rows").innerHTML = ""; $("b-me").textContent = "The leaderboard cannot be reached right now."; return; }
+      $("b-rows").innerHTML = `<tr><th>#</th><th></th><th>TIME</th><th>SCORE</th><th>DEATHS</th><th>DATE</th></tr>` + (b.rows.length ? b.rows.map(r => `<tr class="${r.me ? "me" : ""}">${cell(r)}</tr>`).join("") : `<tr><td colspan="6" style="text-align:center">Nobody yet. Finish the Original in a room to be here.</td></tr>`);
+      $("b-me").textContent = b.me ? `You are number ${b.me.rank} of ${b.total}` : ""; $("b-page").textContent = `${b.page} / ${b.pages}`; $("b-prev").disabled = b.page <= 1; $("b-next").disabled = b.page >= b.pages;
+    };
+    $("l-board").onclick = () => { page = 1; $("board").style.display = "flex"; load(); }; $("b-close").onclick = () => { $("board").style.display = "none"; };
+    $("b-size").onchange = $("b-by").onchange = () => { page = 1; load(); }; $("b-prev").onclick = () => { page--; load(); }; $("b-next").onclick = () => { page++; load(); }; }
+  // ---- your account (session 5, docs/BACKEND.md): signed in with Discord or not, the 18+ confirmation that comes before signing in, delete my account, and the
+  // flags the server holds for you. The server offers Discord only when it is set up; the privacy and terms pages are always linked.
+  (async () => {
+    const box = $("l-account"), q = new URLSearchParams(location.search).get("signin"), post = (url, body) => fetch(url, {method: "POST", ...(body ? {headers: {"content-type": "application/json"}, body: JSON.stringify(body)} : {})});
+    const link = (id, text, href = "#") => { const a = document.createElement("a"); a.id = id; a.href = href; a.textContent = text; return a; };
+    const foot = () => { const f = document.createElement("div"); f.append(link("l-privacy", "Privacy", "/privacy"), " · ", link("l-terms", "Terms", "/terms")); return f; };
+    let me; try { me = await (await fetch("/me")).json(); } catch (e) { if (box) box.append(foot()); return; }
+    try { for (const f of me.flags || []) if (f === ORIGINAL_KEY || JOB_KEYS.includes(f)) localStorage.setItem(f, "1"); } catch (e) {}          // what your account holds, this browser holds too (another device you signed in on)
+    if (!box) return;
+    if (q === "failed") $("l-err").textContent = "Signing in did not work. Try again."; if (q === "adult") $("l-err").textContent = "Confirm that you are 18 or older first.";
+    const del = link("l-delete", "Delete my account");
+    del.onclick = async e => { e.preventDefault(); if (!confirm("Delete your account, your sign-in and what you finished? This cannot be undone.")) return; const r = await post("/account/delete", {confirm: "delete"}); if (r.ok) location.reload(); else $("l-err").textContent = "That did not work. Try again."; };
+    if (me.discord && me.linked) {
+      const b = document.createElement("b"); b.id = "l-who"; b.textContent = me.name || "you"; const out = link("l-signout", "Sign out");
+      out.onclick = async e => { e.preventDefault(); await post("/auth/logout"); location.reload(); };
+      box.append("Signed in as ", b, " · ", out, " · ", del);
+    } else if (me.discord) {
+      const go = link("l-signin", "Continue with Discord", "/auth/discord"), lab = document.createElement("label"), tick = document.createElement("input"); tick.type = "checkbox"; tick.id = "l-adult"; tick.checked = !!me.adult; lab.append(tick, " I am 18 or older");
+      go.onclick = async e => { e.preventDefault(); if (!tick.checked) { $("l-err").textContent = "Confirm that you are 18 or older first."; return; } if (!me.adult) await post("/account/adult"); location.href = go.href; };          // the server keeps the confirmation, and asks for it before Discord
+      box.append(go, " to keep your progress on other devices ", lab); if (me.account) box.append(" · ", del);
+    } else if (me.account) box.append(del);
+    box.append(foot());
+  })();
   el.style.display = "flex";
   return new Promise(resolve => {
     $("l-solo").onclick = () => { el.remove(); resolve(); };
