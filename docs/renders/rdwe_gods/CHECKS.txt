@@ -1,0 +1,741 @@
+Checks on the six god rooms' layout files (world/rdwe_god_<god>.json), written by tools/blender/export_rdwe_gods.py.
+
+== Export (Blender 5.2.1)
+EXPORT_SCENE rdwe_god_nyx.json: 70 colliders (+0 off at load), 2 doors, 3 markers, 2 links (Nyx_In, Nyx_Star), 3 zones, 1 spots
+EXPORT_SCENE rdwe_god_selene.json: 47 colliders (+0 off at load), 2 doors, 3 markers, 2 links (Selene_In, Selene_Painted), 3 zones, 2 spots
+EXPORT_SCENE rdwe_god_hypnos.json: 36 colliders (+0 off at load), 4 doors, 3 markers, 6 links (Hypnos_Bed, Hypnos_E, Hypnos_In, Hypnos_N, Hypnos_S, Hypnos_W), 5 zones, 1 spots
+EXPORT_SCENE rdwe_god_morpheus.json: 99 colliders (+0 off at load), 3 doors, 3 markers, 2 links (Morpheus_Cabinet, Morpheus_In), 1 zones, 1 spots
+EXPORT_SCENE rdwe_god_oneiros.json: 41 colliders (+7 off at load), 5 doors, 3 markers, 3 links (Oneiros_Horn, Oneiros_In, Oneiros_Ivory), 2 zones, 5 spots
+EXPORT_SCENE rdwe_god_thanatos.json: 35 colliders (+18 off at load), 2 doors, 3 markers, 2 links (Thanatos_Exit, Thanatos_In), 2 zones, 1 spots
+
+== node tools/worlddoc.mjs check world/rdwe_god_<god>.json
+  warning: scene rdwe_god_nyx is not in the world manifest yet: a new scene to add
+  warning: link Nyx_In: the manifest has no link from this door yet: a new link to add
+  warning: link Nyx_Star: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_nyx.json: 70 colliders, 2 doors, 3 markers, 2 links, 3 zones, 1 spots, 0 errors, 3 warnings
+(exit 0)
+  warning: scene rdwe_god_selene is not in the world manifest yet: a new scene to add
+  warning: link Selene_In: the manifest has no link from this door yet: a new link to add
+  warning: link Selene_Painted: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_selene.json: 47 colliders, 2 doors, 3 markers, 2 links, 3 zones, 2 spots, 0 errors, 3 warnings
+(exit 0)
+  warning: scene rdwe_god_hypnos is not in the world manifest yet: a new scene to add
+  warning: link Hypnos_Bed: the manifest has no link from this door yet: a new link to add
+  warning: link Hypnos_E: the manifest has no link from this door yet: a new link to add
+  warning: link Hypnos_In: the manifest has no link from this door yet: a new link to add
+  warning: link Hypnos_N: the manifest has no link from this door yet: a new link to add
+  warning: link Hypnos_S: the manifest has no link from this door yet: a new link to add
+  warning: link Hypnos_W: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_hypnos.json: 36 colliders, 4 doors, 3 markers, 6 links, 5 zones, 1 spots, 0 errors, 7 warnings
+(exit 0)
+  warning: scene rdwe_god_morpheus is not in the world manifest yet: a new scene to add
+  warning: link Morpheus_Cabinet: the manifest has no link from this door yet: a new link to add
+  warning: link Morpheus_In: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_morpheus.json: 99 colliders, 3 doors, 3 markers, 2 links, 1 zones, 1 spots, 0 errors, 3 warnings
+(exit 0)
+  warning: scene rdwe_god_oneiros is not in the world manifest yet: a new scene to add
+  warning: link Oneiros_Horn: the manifest has no link from this door yet: a new link to add
+  warning: link Oneiros_In: the manifest has no link from this door yet: a new link to add
+  warning: link Oneiros_Ivory: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_oneiros.json: 41 colliders, 5 doors, 3 markers, 3 links, 2 zones, 5 spots, 0 errors, 4 warnings
+(exit 0)
+  warning: scene rdwe_god_thanatos is not in the world manifest yet: a new scene to add
+  warning: link Thanatos_Exit: the manifest has no link from this door yet: a new link to add
+  warning: link Thanatos_In: the manifest has no link from this door yet: a new link to add
+OK world/rdwe_god_thanatos.json: 35 colliders, 2 doors, 3 markers, 2 links, 2 zones, 1 spots, 0 errors, 3 warnings
+(exit 0)
+
+== python tools/blender/build_rdwe_greybox.py --check .
+GATE links: 54 pairs with both sides built (108 sides, the one-way ones included), 2 that loop on their own room, 3 that leave the set; 115 links in the files, every one accounted for
+  waiting for a later phase (2): rdwe_trampoline.gods -> rdwe_god_nyx; rdwe_grocery.gods -> rdwe_god_thanatos
+GATE navigable: 43 of 43 rooms reachable from rdwe_dining; 42 can get back to it (no true exit: the finale's one way out is the ending)
+GATE overlaps: 0 interpenetrating collider pairs of 39511 checked (none allowed)
+GATE clearances: 357 links, arrivals, spots and spawns clear by 0.28 m with a floor under them; 248 door-front points (0.5 and 1 m in) clear
+GATE steps: 56 step boxes in 6 flights, one box a step; the highest rise 0.250 m (at most 0.27 m)
+GATE corridors: 15 corridor rects, the narrowest 2.00 m (at least 1.6 m), none blocked
+GATE extent: the largest room is 50.4 m across (a store floor, about 52 m, at most)
+GATE spots: every room has its trick's spot and the ones it needs; 10 SecCam; agent x6, beacon x1, book x3, buttons x3, cake x1, cards x1, cart x1, chandelier x1, change x3, clock x2, computer x4, count x1, dark x3, end x1, far x2, frame x1, grid x6, hide x12, hum x1, lamp x1, lap x1, locker x3, map x3, monitor x2, moon x2, note x1, notebook x1, notes x1, painting x1, photo x6, plaque x1, scuff x1, seam x1, seeker x1, stars x1, statue x3, switch x4, ticket x3, tin x3, trick x21, tv x3, view x6, watch x1, window x1, word x1
+GATE doors: 124 door leaves, no two with the same look; 103 exits with one Link_ each, 4 arrival-only, 17 that never open; every exit fixed
+GATES PASS
+(exit 0)
+
+== python tools/blender/rdwe_links.py --check
+games\rdwe\blender_rooms.js: up to date
+(exit 0)
+
+== python tools/blender/wire_scenes.py --check
+farway.scenes.js is current
+(exit 0)
+
+== node tools/walkable_test.mjs rdwe
+not run: this checkout has no node_modules (server/server.js needs ws, the test needs Playwright), and rdwe is not an area of shared/farway.scenes.js BLENDER_SCENES (RDWE loads its rooms through games/rdwe/blender.js), so the test has no rdwe scene to walk. In its place, a floor-plan reach check: from each room's way-in arrival, with the walker's radius 0.28 m, the colliders that stand (not colliders_off) and the page's closed door boxes:
+nyx: start [0.0, 0.0, 4.3] free=True, 23079 cells; Nyx_In: at 0.00 m away OK, arrive free; Nyx_Star: at 0.00 m away OK, arrive free
+selene: start [0.0, 0.0, 4.6] free=True, 49275 cells; Selene_In: at 0.00 m away OK, arrive free; Selene_Painted: at 0.00 m away OK, arrive free
+hypnos: start [0.0, 0.0, 3.3] free=True, 12546 cells; Hypnos_Bed: at 0.02 m away OK, arrive free; Hypnos_E: at 0.00 m away OK, arrive free; Hypnos_In: at 0.00 m away OK, arrive free; Hypnos_N: at 0.00 m away OK, arrive free; Hypnos_S: at 0.00 m away OK, arrive free; Hypnos_W: at 0.00 m away OK, arrive free
+morpheus: start [0.0, 0.0, 8.3] free=True, 57624 cells; Morpheus_Cabinet: at 0.00 m away OK, arrive free; Morpheus_In: at 0.00 m away OK, arrive free
+oneiros: start [0.0, 0.0, 3.9] free=True, 26062 cells; Oneiros_Horn: at 0.01 m away OK, arrive free; Oneiros_In: at 0.00 m away OK, arrive free; Oneiros_Ivory: at 0.01 m away OK, arrive free
+thanatos: start [0.0, 0.0, 10.0] free=True, 33244 cells; Thanatos_Exit: at 0.00 m away OK, arrive free; Thanatos_In: at 0.00 m away OK, arrive free
+
+== check_layout.py --links, the Art collection split into its loose parts (--boxes), each .blend as saved
+(The rooms' Art is merged by material, so whole-mesh boxes span the room; loose parts are the closest to 'one solid'. COVER and STRAY fail where organic furniture leaves corners of its box empty and where door frames, casings and leaves stand without a COL_ box of their own; Morpheus's splayed walls are one connected mesh, so its CLEAR lines are that box. Every other CLEAR passes.)
+layout check: scene rdwe_god_nyx, 41638 visible meshes, 70 colliders
+FAIL  COVER  NX-01_bedside_table_E: no art within 5 cm of its box at x 1.26, y 0.09, z -4.86
+FAIL  COVER  NX-01_bedside_table_W: no art within 5 cm of its box at x -1.58, y 0.09, z -4.86
+FAIL  COVER  NX-02_armchair: no art within 5 cm of its box at x 3.42, y 0.10, z 0.28
+FAIL  COVER  NX-03_dresser: no art within 5 cm of its box at x -4.78, y 0.29, z -0.65
+PASS  COVER  NX-04_tall_cabinet: 2006 mesh(es) cover it (1029 sample points, every one within 5 cm of art)
+FAIL  COVER  NX-05_bed: no art within 5 cm of its box at x -0.94, y 0.49, z -4.38
+FAIL  COVER  NX-06_wall_mirror: no art within 5 cm of its box at x -4.90, y 1.00, z -0.48
+FAIL  COVER  NX-07_writing_desk: no art within 5 cm of its box at x 4.44, y 0.10, z -0.03
+PASS  COVER  P18_world_egg: 1975 mesh(es) cover it (768 sample points, every one within 5 cm of art)
+FAIL  COVER  P20_veil_canopy: no art within 5 cm of its box at x -1.20, y 0.10, z -4.88
+PASS  COVER  P4_statue_nyx: 1830 mesh(es) cover it (3267 sample points, every one within 5 cm of art)
+PASS  COVER  P9_star_orrery: 2937 mesh(es) cover it (1296 sample points, every one within 5 cm of art)
+FAIL  COVER  floor: no art within 5 cm of its box at x -5.41, y -0.20, z -5.41
+FAIL  COVER  plug_nyx_star: no art within 5 cm of its box at x 5.06, y 0.01, z -1.67
+FAIL  COVER  wall_E_a: no art within 5 cm of its box at x 5.10, y 0.01, z -0.72
+FAIL  COVER  wall_E_b: no art within 5 cm of its box at x 5.10, y 0.01, z -2.07
+FAIL  COVER  wall_E_head: no art within 5 cm of its box at x 5.10, y 2.17, z -1.67
+FAIL  COVER  wall_N: no art within 5 cm of its box at x -2.07, y 0.01, z -5.20
+FAIL  COVER  wall_NE_00: no art within 5 cm of its box at x 5.06, y 0.01, z -2.56
+PASS  COVER  wall_NE_01: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_02: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_03: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_04: 14 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_05: 26 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_06: 26 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_07: 14 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_08: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_09: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NE_10: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_NE_11: no art within 5 cm of its box at x 2.20, y 0.01, z -5.24
+FAIL  COVER  wall_NW_00: no art within 5 cm of its box at x -2.56, y 0.01, z -5.24
+PASS  COVER  wall_NW_01: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_02: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_03: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_04: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_05: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_06: 23 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_07: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_08: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_09: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_NW_10: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_NW_11: no art within 5 cm of its box at x -5.24, y 0.01, z -2.56
+FAIL  COVER  wall_SE_00: no art within 5 cm of its box at x 2.20, y 0.01, z 5.06
+PASS  COVER  wall_SE_01: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_02: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_03: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_04: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_05: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_06: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_07: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_08: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_09: 12 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SE_10: 23 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_SE_11: no art within 5 cm of its box at x 5.06, y 0.01, z 2.20
+FAIL  COVER  wall_SW_00: no art within 5 cm of its box at x -5.24, y 0.01, z 2.20
+PASS  COVER  wall_SW_01: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_02: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_03: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_04: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_05: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_06: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_07: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_08: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_09: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+PASS  COVER  wall_SW_10: 11 mesh(es) cover it (1025 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_SW_11: no art within 5 cm of its box at x -2.56, y 0.01, z 5.06
+FAIL  COVER  wall_S_a: no art within 5 cm of its box at x -2.07, y 0.01, z 5.10
+FAIL  COVER  wall_S_b: no art within 5 cm of its box at x 0.47, y 0.01, z 5.20
+FAIL  COVER  wall_S_head: no art within 5 cm of its box at x -0.46, y 2.17, z 5.20
+FAIL  COVER  wall_W: no art within 5 cm of its box at x -5.20, y 0.01, z -2.07
+FAIL  STRAY  Wall_Damask#1 at x 2.07, z -4.90: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Wall_Damask#3 at x -5.00, z -5.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Wall_Damask#5 at x -5.00, z 2.87: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Wall_Damask#8 at x 2.07, z 2.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Frame_In#0 at x -0.62, z 4.93: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Frame_In#1 at x 0.50, z 4.93: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Reveal_In#0 at x -0.40, z 5.10: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Nyx_In#0 at x -0.47, z 4.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Niche_Arch#16 at x 4.03, z -3.03: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Niche_Arch#17 at x 2.97, z -4.09: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Niche_Back#0 at x 3.02, z -4.03: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+PASS  CLEAR  marker Entrance (0.00, 4.55): clear within 0.28 m
+PASS  CLEAR  marker Exit (4.65, -1.20): clear within 0.28 m
+PASS  CLEAR  marker Spawn (0.00, 4.30): clear within 0.28 m
+PASS  CLEAR  link Nyx_In.at (0.00, 4.55): clear within 0.28 m
+PASS  CLEAR  link Nyx_In.arrive (0.00, 4.30): clear within 0.28 m
+PASS  CLEAR  link Nyx_Star.at (4.65, -1.20): clear within 0.28 m
+PASS  CLEAR  link Nyx_Star.arrive (3.85, -1.20): clear within 0.28 m
+PASS  CLEAR  link Nyx_In.at (0.00, 0.00, 4.55): clear within 0.28 m
+PASS  CLEAR  link Nyx_In.arrive (0.00, 0.00, 4.30): clear within 0.28 m
+PASS  CLEAR  link Nyx_Star.at (4.65, 0.00, -1.20): clear within 0.28 m
+PASS  CLEAR  link Nyx_Star.arrive (3.85, 0.00, -1.20): clear within 0.28 m
+FAIL: 55 of 92 checks passed, 37 failed
+=== check_layout rdwe_god_nyx, Art split into its loose parts (exit 1)
+layout check: scene rdwe_god_selene, 40903 visible meshes, 47 colliders
+FAIL  COVER  P8_statue_selene: no art within 5 cm of its box at x -3.18, y 0.10, z 4.41
+FAIL  COVER  SE-01_bedside_table_N: no art within 5 cm of its box at x -3.87, y 0.27, z -2.75
+FAIL  COVER  SE-01_bedside_table_S: no art within 5 cm of its box at x -3.87, y 0.27, z -0.25
+FAIL  COVER  SE-02_armchair: no art within 5 cm of its box at x -3.21, y 0.10, z 2.81
+FAIL  COVER  SE-03_dresser: no art within 5 cm of its box at x 3.46, y 0.10, z -2.39
+FAIL  COVER  SE-04_tall_cabinet: no art within 5 cm of its box at x 3.48, y 0.10, z -4.95
+FAIL  COVER  SE-05_bed: no art within 5 cm of its box at x -3.86, y 0.10, z -2.39
+FAIL  COVER  SE-07_writing_desk: no art within 5 cm of its box at x -3.88, y 0.10, z 2.96
+FAIL  COVER  crescent_plinth: no art within 5 cm of its box at x 2.32, y 1.07, z 4.58
+PASS  COVER  door_in: 30 mesh(es) cover it (1012 sample points, every one within 5 cm of art)
+FAIL  COVER  floor: no art within 5 cm of its box at x -4.00, y -0.20, z -5.50
+FAIL  COVER  pilaster_E_n3_5: no art within 5 cm of its box at x 3.76, y 4.10, z -3.73
+FAIL  COVER  pilaster_E_s0_8: no art within 5 cm of its box at x 3.76, y 4.10, z 0.57
+FAIL  COVER  pilaster_E_s4_4: no art within 5 cm of its box at x 3.76, y 4.10, z 4.17
+FAIL  COVER  pilaster_W_n3_5: no art within 5 cm of its box at x -3.84, y 4.10, z -3.73
+FAIL  COVER  pilaster_W_s0_8: no art within 5 cm of its box at x -3.84, y 4.10, z 0.57
+FAIL  COVER  pilaster_W_s4_4: no art within 5 cm of its box at x -3.84, y 4.10, z 4.17
+FAIL  COVER  r_P8_statue_selene: no art touches it
+FAIL  COVER  r_SE-01_bedside_table_N: no art touches it
+FAIL  COVER  r_SE-01_bedside_table_S: no art touches it
+FAIL  COVER  r_SE-02_armchair: no art touches it
+FAIL  COVER  r_SE-03_dresser: no art touches it
+FAIL  COVER  r_SE-04_tall_cabinet: no art touches it
+FAIL  COVER  r_SE-05_bed: no art touches it
+FAIL  COVER  r_SE-07_writing_desk: no art touches it
+FAIL  COVER  r_crescent_plinth: no art touches it
+FAIL  COVER  r_door_in: no art touches it
+FAIL  COVER  r_floor: no art within 5 cm of its box at x -4.00, y -0.20, z -16.50
+FAIL  COVER  r_pilaster_E_n3_5: no art touches it
+FAIL  COVER  r_pilaster_E_s0_8: no art touches it
+FAIL  COVER  r_pilaster_E_s4_4: no art touches it
+FAIL  COVER  r_pilaster_W_n3_5: no art touches it
+FAIL  COVER  r_pilaster_W_s0_8: no art touches it
+FAIL  COVER  r_pilaster_W_s4_4: no art touches it
+FAIL  COVER  r_wall_E: no art within 5 cm of its box at x 4.00, y 0.01, z -16.50
+FAIL  COVER  r_wall_S_a: no art touches it
+FAIL  COVER  r_wall_S_b: no art touches it
+FAIL  COVER  r_wall_S_head: no art touches it
+FAIL  COVER  r_wall_W: no art within 5 cm of its box at x -4.29, y 0.01, z -16.50
+FAIL  COVER  wall_E: no art within 5 cm of its box at x 4.10, y 0.01, z -5.50
+FAIL  COVER  wall_N_a: no art within 5 cm of its box at x -4.00, y 0.01, z -5.86
+FAIL  COVER  wall_N_b: no art within 5 cm of its box at x 0.42, y 0.01, z -5.86
+FAIL  COVER  wall_N_head: no art within 5 cm of its box at x -0.41, y 2.45, z -5.86
+FAIL  COVER  wall_S_a: no art within 5 cm of its box at x -4.00, y 0.01, z 5.60
+FAIL  COVER  wall_S_b: no art within 5 cm of its box at x 0.47, y 2.30, z 5.60
+FAIL  COVER  wall_S_head: no art within 5 cm of its box at x -0.46, y 2.26, z 5.60
+FAIL  COVER  wall_W: no art within 5 cm of its box at x -4.29, y 0.01, z -5.50
+FAIL  STRAY  Door_Casings#0 at x -0.61, z 5.45: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Casings#1 at x 0.47, z 5.45: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Casings#3 at x 3.95, z 2.97: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Casings#4 at x 3.95, z 1.89: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Reveals#0 at x -0.47, z 5.86: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Reveals#1 at x 4.36, z 2.03: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_In#0 at x -0.47, z 5.44: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_In#1 at x -0.33, z 5.43: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_In#2 at x -0.33, z 5.43: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_Painted#0 at x 3.94, z -13.96: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_Painted#1 at x 3.93, z -13.83: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Selene_Painted#2 at x 3.93, z -13.83: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Crescent_Sculpture#0 at x 2.26, z 4.79: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#32 at x -0.32, z -5.32: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#40 at x -0.03, z -5.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#60 at x -0.33, z -5.41: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#92 at x 0.23, z -5.38: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#98 at x 0.32, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#101 at x 0.31, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#103 at x 0.32, z -5.33: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#134 at x -0.34, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#135 at x -0.36, z -5.38: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#136 at x -0.37, z -5.32: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#140 at x -0.33, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#165 at x -0.36, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#195 at x 0.17, z -5.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#220 at x -0.32, z -5.32: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#392 at x -0.34, z -5.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#472 at x -0.35, z -5.39: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#597 at x 0.15, z -5.33: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#643 at x -0.33, z -5.39: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#645 at x -0.37, z -5.32: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#647 at x -0.35, z -5.33: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#766 at x -0.35, z -5.49: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  P3_pier_mirror#944 at x -0.36, z -5.39: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+PASS  CLEAR  marker Entrance (0.00, 5.00): clear within 0.28 m
+PASS  CLEAR  marker Exit (3.55, -13.50): clear within 0.28 m
+PASS  CLEAR  marker Spawn (0.00, 4.60): clear within 0.28 m
+PASS  CLEAR  link Selene_In.at (0.00, 5.00): clear within 0.28 m
+PASS  CLEAR  link Selene_In.arrive (0.00, 4.60): clear within 0.28 m
+PASS  CLEAR  link Selene_Painted.at (3.55, -13.50): clear within 0.28 m
+PASS  CLEAR  link Selene_Painted.arrive (2.75, -13.50): clear within 0.28 m
+PASS  CLEAR  link Selene_In.at (0.00, 0.00, 5.00): clear within 0.28 m
+PASS  CLEAR  link Selene_In.arrive (0.00, 0.00, 4.60): clear within 0.28 m
+PASS  CLEAR  link Selene_Painted.at (3.55, 0.00, -13.50): clear within 0.28 m
+PASS  CLEAR  link Selene_Painted.arrive (2.75, 0.00, -13.50): clear within 0.28 m
+FAIL: 12 of 93 checks passed, 81 failed
+=== check_layout rdwe_god_selene, Art split into its loose parts (exit 1)
+layout check: scene rdwe_god_hypnos, 58822 visible meshes, 36 colliders
+FAIL  COVER  HY-01_bedside_table_N: no art within 5 cm of its box at x 3.02, y 0.09, z 0.58
+FAIL  COVER  HY-01_bedside_table_S: no art within 5 cm of its box at x 3.02, y 0.09, z 2.98
+FAIL  COVER  HY-02_armchair: no art within 5 cm of its box at x 1.54, y 0.10, z -3.44
+FAIL  COVER  HY-03_dresser: no art within 5 cm of its box at x -3.37, y 0.10, z 1.86
+FAIL  COVER  HY-05_bed: no art within 5 cm of its box at x 1.32, y 0.10, z 1.36
+FAIL  COVER  HY-07_writing_desk: no art within 5 cm of its box at x 2.81, y 0.10, z -3.38
+FAIL  COVER  P10_poppy_urn_E: no art within 5 cm of its box at x 0.80, y 0.10, z -3.93
+FAIL  COVER  P10_poppy_urn_W: no art within 5 cm of its box at x -1.40, y 0.10, z -3.93
+FAIL  COVER  P11_lethe_basin: no art within 5 cm of its box at x -0.69, y 0.09, z -2.40
+FAIL  COVER  decor_lean_cabinet: no art within 5 cm of its box at x -3.36, y 0.10, z -3.77
+FAIL  COVER  decor_lean_column: no art within 5 cm of its box at x -3.40, y 0.10, z -0.20
+FAIL  COVER  floor: no art within 5 cm of its box at x -5.00, y -0.20, z -5.50
+FAIL  COVER  pass_E_a: no art within 5 cm of its box at x 3.71, y 0.01, z -0.93
+FAIL  COVER  pass_E_b: no art within 5 cm of its box at x 3.71, y 0.01, z -2.35
+FAIL  COVER  pass_E_back: no art within 5 cm of its box at x 4.88, y 0.01, z -2.20
+FAIL  COVER  pass_N_a: no art within 5 cm of its box at x 0.60, y 0.01, z -5.45
+FAIL  COVER  pass_N_b: no art within 5 cm of its box at x -0.74, y 0.01, z -5.45
+FAIL  COVER  pass_N_back: no art within 5 cm of its box at x -0.59, y 0.01, z -5.45
+FAIL  COVER  pass_S_a: no art within 5 cm of its box at x -0.74, y 0.01, z 4.21
+FAIL  COVER  pass_S_b: no art within 5 cm of its box at x 0.60, y 0.01, z 5.45
+FAIL  COVER  pass_S_back: no art within 5 cm of its box at x -0.59, y 0.01, z 5.38
+FAIL  COVER  pass_W_a: no art within 5 cm of its box at x -4.95, y 0.01, z -2.35
+FAIL  COVER  pass_W_b: no art within 5 cm of its box at x -4.95, y 0.01, z -0.99
+FAIL  COVER  pass_W_back: no art within 5 cm of its box at x -4.95, y 0.01, z -2.20
+FAIL  COVER  wall_E_0: no art within 5 cm of its box at x 3.50, y 0.01, z 4.10
+FAIL  COVER  wall_E_1: no art within 5 cm of its box at x 3.50, y 0.01, z -4.20
+FAIL  COVER  wall_E_head: no art within 5 cm of its box at x 3.60, y 2.26, z -2.06
+FAIL  COVER  wall_N_0: no art within 5 cm of its box at x 0.47, y 2.30, z -4.10
+FAIL  COVER  wall_N_1: no art within 5 cm of its box at x -3.70, y 0.01, z -4.20
+FAIL  COVER  wall_N_head: no art within 5 cm of its box at x -0.46, y 2.26, z -4.10
+FAIL  COVER  wall_S_0: no art within 5 cm of its box at x -3.70, y 0.01, z 4.00
+FAIL  COVER  wall_S_1: no art within 5 cm of its box at x 0.47, y 2.30, z 4.10
+FAIL  COVER  wall_S_head: no art within 5 cm of its box at x -0.46, y 2.26, z 4.10
+FAIL  COVER  wall_W_0: no art within 5 cm of its box at x -3.70, y 0.01, z -4.20
+FAIL  COVER  wall_W_1: no art within 5 cm of its box at x -3.70, y 0.01, z -0.93
+FAIL  COVER  wall_W_head: no art within 5 cm of its box at x -3.70, y 2.64, z -2.06
+FAIL  STRAY  DoorLeaf_Hypnos_In#0 at x -0.47, z 3.03: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Hypnos_N#0 at x -0.47, z -3.92: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Hypnos_E#0 at x 2.53, z -2.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Hypnos_W#0 at x -3.47, z -2.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+PASS  CLEAR  marker Entrance (0.00, 3.70): clear within 0.28 m
+PASS  CLEAR  marker Exit (0.97, 2.00): clear within 0.28 m
+PASS  CLEAR  marker Spawn (0.00, 3.30): clear within 0.28 m
+PASS  CLEAR  link Hypnos_Bed.at (0.97, 2.00): clear within 0.28 m
+PASS  CLEAR  link Hypnos_Bed.arrive (0.17, 2.00): clear within 0.28 m
+PASS  CLEAR  link Hypnos_E.at (4.25, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_E.arrive (4.20, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_In.at (0.00, 3.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_In.arrive (0.00, 3.30): clear within 0.28 m
+PASS  CLEAR  link Hypnos_N.at (0.00, -4.75): clear within 0.28 m
+PASS  CLEAR  link Hypnos_N.arrive (0.00, -4.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_S.at (0.00, 4.75): clear within 0.28 m
+PASS  CLEAR  link Hypnos_S.arrive (0.00, 4.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_W.at (-4.25, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_W.arrive (-4.20, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_Bed.at (0.97, 0.00, 2.00): clear within 0.28 m
+PASS  CLEAR  link Hypnos_Bed.arrive (0.17, 0.00, 2.00): clear within 0.28 m
+PASS  CLEAR  link Hypnos_E.at (4.25, 0.00, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_E.arrive (4.20, 0.00, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_In.at (0.00, 0.00, 3.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_In.arrive (0.00, 0.00, 3.30): clear within 0.28 m
+PASS  CLEAR  link Hypnos_N.at (0.00, 0.00, -4.75): clear within 0.28 m
+PASS  CLEAR  link Hypnos_N.arrive (0.00, 0.00, -4.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_S.at (0.00, 0.00, 4.75): clear within 0.28 m
+PASS  CLEAR  link Hypnos_S.arrive (0.00, 0.00, 4.70): clear within 0.28 m
+PASS  CLEAR  link Hypnos_W.at (-4.25, 0.00, -1.60): clear within 0.28 m
+PASS  CLEAR  link Hypnos_W.arrive (-4.20, 0.00, -1.60): clear within 0.28 m
+FAIL: 27 of 67 checks passed, 40 failed
+=== check_layout rdwe_god_hypnos, Art split into its loose parts (exit 1)
+layout check: scene rdwe_god_morpheus, 88018 visible meshes, 99 colliders
+PASS  COVER  Cabinet_Far: 6753 mesh(es) cover it (18816 sample points, every one within 5 cm of art)
+PASS  COVER  MO-01_bedside_table_N: 5557 mesh(es) cover it (280 sample points, every one within 5 cm of art)
+PASS  COVER  MO-01_bedside_table_S: 5419 mesh(es) cover it (280 sample points, every one within 5 cm of art)
+PASS  COVER  MO-02_armchair: 5085 mesh(es) cover it (990 sample points, every one within 5 cm of art)
+PASS  COVER  MO-03_dresser: 6150 mesh(es) cover it (1170 sample points, every one within 5 cm of art)
+PASS  COVER  MO-03_dresser_far: 5686 mesh(es) cover it (4480 sample points, every one within 5 cm of art)
+PASS  COVER  MO-04_tall_cabinet: 6773 mesh(es) cover it (1600 sample points, every one within 5 cm of art)
+PASS  COVER  MO-05_bed: 17744 mesh(es) cover it (10764 sample points, every one within 5 cm of art)
+PASS  COVER  MO-07_writing_desk: 9079 mesh(es) cover it (864 sample points, every one within 5 cm of art)
+PASS  COVER  MO-10_vase_far: 1470 mesh(es) cover it (490 sample points, every one within 5 cm of art)
+PASS  COVER  P6_sleeping_morpheus: 4436 mesh(es) cover it (1836 sample points, every one within 5 cm of art)
+PASS  COVER  column_E_01: 13 mesh(es) cover it (1008 sample points, every one within 5 cm of art)
+PASS  COVER  column_E_02: 15 mesh(es) cover it (1764 sample points, every one within 5 cm of art)
+PASS  COVER  column_E_04: 15 mesh(es) cover it (3888 sample points, every one within 5 cm of art)
+PASS  COVER  column_E_06: 17 mesh(es) cover it (9072 sample points, every one within 5 cm of art)
+PASS  COVER  column_W_00: 13 mesh(es) cover it (1008 sample points, every one within 5 cm of art)
+PASS  COVER  column_W_03: 15 mesh(es) cover it (3888 sample points, every one within 5 cm of art)
+PASS  COVER  column_W_05: 17 mesh(es) cover it (9072 sample points, every one within 5 cm of art)
+FAIL  COVER  floor: no art within 5 cm of its box at x -7.59, y -0.20, z -9.19
+FAIL  COVER  wall_E_00: no art within 5 cm of its box at x 3.06, y 0.01, z 9.07
+PASS  COVER  wall_E_01: 8 mesh(es) cover it (1296 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_02: 5 mesh(es) cover it (1332 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_03: 5 mesh(es) cover it (1368 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_04: 237 mesh(es) cover it (1440 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_05: 567 mesh(es) cover it (1476 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_06: 589 mesh(es) cover it (1512 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_07: 5 mesh(es) cover it (1584 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_08: 12 mesh(es) cover it (1620 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_09: 10 mesh(es) cover it (1656 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_10: 5 mesh(es) cover it (1692 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_11: 5 mesh(es) cover it (1764 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_12: 403 mesh(es) cover it (1800 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_13: 482 mesh(es) cover it (1836 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_14: 7 mesh(es) cover it (1872 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_15: 5 mesh(es) cover it (1944 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_16: 5 mesh(es) cover it (1980 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_17: 5 mesh(es) cover it (2016 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_18: 5 mesh(es) cover it (2052 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_19: 8 mesh(es) cover it (2124 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_20: 11 mesh(es) cover it (2160 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_21: 12 mesh(es) cover it (2196 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_22: 8 mesh(es) cover it (2232 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_23: 8 mesh(es) cover it (2304 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_24: 8 mesh(es) cover it (2340 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_25: 9 mesh(es) cover it (2376 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_26: 9 mesh(es) cover it (2448 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_27: 8 mesh(es) cover it (2484 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_28: 8 mesh(es) cover it (2520 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_29: 8 mesh(es) cover it (2556 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_30: 9 mesh(es) cover it (2628 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_31: 8 mesh(es) cover it (2664 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_32: 9 mesh(es) cover it (2700 sample points, every one within 5 cm of art)
+PASS  COVER  wall_E_33: 8 mesh(es) cover it (2736 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_E_34: no art within 5 cm of its box at x 7.57, y 0.01, z -7.53
+FAIL  COVER  wall_E_35: no art within 5 cm of its box at x 7.59, y 0.01, z -8.00
+FAIL  COVER  wall_E_36: no art within 5 cm of its box at x 7.61, y 0.01, z -8.47
+FAIL  COVER  wall_E_37: no art within 5 cm of its box at x 7.63, y 0.01, z -8.95
+FAIL  COVER  wall_N: no art within 5 cm of its box at x -7.70, y 0.01, z -9.24
+FAIL  COVER  wall_S_a: no art within 5 cm of its box at x -3.20, y 0.01, z 9.09
+FAIL  COVER  wall_S_b: no art within 5 cm of its box at x 0.47, y 0.01, z 9.24
+FAIL  COVER  wall_S_head: no art within 5 cm of its box at x -0.46, y 2.17, z 9.24
+FAIL  COVER  wall_W_00: no art within 5 cm of its box at x -3.55, y 0.01, z 9.07
+PASS  COVER  wall_W_01: 8 mesh(es) cover it (1296 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_02: 5 mesh(es) cover it (1332 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_03: 197 mesh(es) cover it (1368 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_04: 124 mesh(es) cover it (1440 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_05: 328 mesh(es) cover it (1476 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_06: 303 mesh(es) cover it (1512 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_07: 27 mesh(es) cover it (1584 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_08: 32 mesh(es) cover it (1620 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_09: 324 mesh(es) cover it (1656 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_10: 1013 mesh(es) cover it (1692 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_11: 5 mesh(es) cover it (1764 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_12: 5 mesh(es) cover it (1800 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_13: 5 mesh(es) cover it (1836 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_14: 7 mesh(es) cover it (1872 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_15: 5 mesh(es) cover it (1944 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_16: 5 mesh(es) cover it (1980 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_17: 5 mesh(es) cover it (2016 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_18: 5 mesh(es) cover it (2052 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_19: 8 mesh(es) cover it (2124 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_20: 11 mesh(es) cover it (2160 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_21: 12 mesh(es) cover it (2196 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_22: 8 mesh(es) cover it (2232 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_23: 8 mesh(es) cover it (2304 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_24: 152 mesh(es) cover it (2340 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_25: 27 mesh(es) cover it (2376 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_26: 29 mesh(es) cover it (2448 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_27: 191 mesh(es) cover it (2484 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_28: 8 mesh(es) cover it (2520 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_29: 8 mesh(es) cover it (2556 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_30: 9 mesh(es) cover it (2628 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_31: 8 mesh(es) cover it (2664 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_32: 9 mesh(es) cover it (2700 sample points, every one within 5 cm of art)
+PASS  COVER  wall_W_33: 8 mesh(es) cover it (2736 sample points, every one within 5 cm of art)
+FAIL  COVER  wall_W_34: no art within 5 cm of its box at x -7.57, y 0.01, z -7.53
+FAIL  COVER  wall_W_35: no art within 5 cm of its box at x -7.69, y 0.01, z -8.00
+FAIL  COVER  wall_W_36: no art within 5 cm of its box at x -7.81, y 0.01, z -8.47
+FAIL  COVER  wall_W_37: no art within 5 cm of its box at x -7.93, y 0.01, z -8.95
+FAIL  STRAY  Walls#0 at x -7.50, z -6.50: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Gilt_Mouldings#0 at x -7.50, z -6.50: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Column_Gilt#27 at x -5.45, z -1.33: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Column_Gilt#36 at x 4.62, z -1.33: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Column_Gilt#45 at x -7.36, z -8.64: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Column_Gilt#54 at x 6.13, z -8.64: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Frame_In#0 at x -0.62, z 8.93: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Frame_In#1 at x 0.50, z 8.93: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Reveal_In#0 at x -0.40, z 9.10: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Morpheus_In#0 at x -0.47, z 8.93: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  CLEAR  marker Entrance (0.00, 8.55): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  marker Exit (0.00, -6.85): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  marker Spawn (0.00, 8.30): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_Cabinet.at (0.00, -6.85): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_Cabinet.arrive (0.00, -6.05): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_In.at (0.00, 8.55): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_In.arrive (0.00, 8.30): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_Cabinet.at (0.00, 0.00, -6.85): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_Cabinet.arrive (0.00, 0.00, -6.05): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_In.at (0.00, 0.00, 8.55): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL  CLEAR  link Morpheus_In.arrive (0.00, 0.00, 8.30): blocked by art Walls#0, art Gilt_Mouldings#0
+FAIL: 84 of 120 checks passed, 36 failed
+=== check_layout rdwe_god_morpheus, Art split into its loose parts (exit 1)
+layout check: scene rdwe_god_oneiros, 45141 visible meshes, 41 colliders
+FAIL  COVER  brazier: no art within 5 cm of its box at x -0.39, y 0.10, z -3.39
+PASS  COVER  door_in: 30 mesh(es) cover it (1012 sample points, every one within 5 cm of art)
+FAIL  COVER  floor: no art within 5 cm of its box at x -5.00, y -0.20, z -4.50
+FAIL  COVER  furn_ON-01_bedside_table_N: no art within 5 cm of its box at x -4.87, y 0.09, z -0.93
+FAIL  COVER  furn_ON-01_bedside_table_S: no art within 5 cm of its box at x -4.87, y 0.09, z 1.37
+FAIL  COVER  furn_ON-02_armchair: no art within 5 cm of its box at x 3.51, y 0.10, z 2.91
+FAIL  COVER  furn_ON-03_dresser: no art within 5 cm of its box at x 4.43, y 0.10, z 0.29
+FAIL  COVER  furn_ON-04_tall_cabinet: no art within 5 cm of its box at x 4.41, y 0.20, z -3.88
+FAIL  COVER  furn_ON-05_bed: no art within 5 cm of its box at x -4.86, y 0.20, z -0.49
+FAIL  COVER  furn_ON-07_writing_desk: no art within 5 cm of its box at x 4.46, y 0.10, z 2.65
+FAIL  COVER  gate_horn_post_E: no art within 5 cm of its box at x 3.25, y 2.10, z -3.97
+FAIL  COVER  gate_horn_post_W: no art within 5 cm of its box at x 1.06, y 0.20, z -4.41
+FAIL  COVER  gate_ivory_post_E: no art within 5 cm of its box at x -1.60, y 0.90, z -4.41
+FAIL  COVER  gate_ivory_post_W: no art within 5 cm of its box at x -3.45, y 0.10, z -4.41
+FAIL  COVER  leaf_horn_L: no art within 5 cm of its box at x 0.01, y 0.10, z -0.03
+FAIL  COVER  leaf_horn_R: no art within 5 cm of its box at x -0.82, y 0.10, z -0.03
+PASS  COVER  leaf_ivory_L: 1183 mesh(es) cover it (736 sample points, every one within 5 cm of art)
+PASS  COVER  leaf_ivory_R: 1307 mesh(es) cover it (736 sample points, every one within 5 cm of art)
+FAIL  COVER  passage_horn_E: no art within 5 cm of its box at x 3.30, y 2.58, z -5.90
+FAIL  COVER  passage_horn_W: no art within 5 cm of its box at x 1.22, y 0.01, z -6.00
+FAIL  COVER  passage_horn_back: no art within 5 cm of its box at x 1.52, y 0.01, z -6.29
+FAIL  COVER  passage_ivory_E: no art within 5 cm of its box at x -1.55, y 2.43, z -5.90
+FAIL  COVER  passage_ivory_W: no art within 5 cm of its box at x -3.33, y 0.01, z -6.00
+FAIL  COVER  passage_ivory_back: no art within 5 cm of its box at x -3.02, y 0.01, z -6.29
+FAIL  COVER  pilaster_N: no art within 5 cm of its box at x -0.24, y 0.40, z -4.42
+FAIL  COVER  pilaster_NE: no art within 5 cm of its box at x 4.62, y 0.40, z -4.62
+FAIL  COVER  pilaster_NW: no art within 5 cm of its box at x -5.12, y 0.40, z -4.62
+FAIL  COVER  pilaster_SE: no art within 5 cm of its box at x 4.62, y 0.40, z 4.42
+FAIL  COVER  pilaster_SW: no art within 5 cm of its box at x -5.12, y 0.40, z 4.12
+FAIL  COVER  wall_E: no art within 5 cm of its box at x 5.10, y 0.01, z -4.00
+FAIL  COVER  wall_N_a: no art within 5 cm of its box at x -5.00, y 0.01, z -4.79
+FAIL  COVER  wall_N_b: no art within 5 cm of its box at x -1.55, y 2.50, z -4.79
+FAIL  COVER  wall_N_c: no art within 5 cm of its box at x 3.30, y 2.50, z -4.79
+FAIL  COVER  wall_N_head_horn: no art within 5 cm of its box at x 1.52, y 2.88, z -4.79
+FAIL  COVER  wall_N_head_ivory: no art within 5 cm of its box at x -3.02, y 2.54, z -4.79
+FAIL  COVER  wall_S_a: no art within 5 cm of its box at x -5.00, y 0.01, z 4.70
+FAIL  COVER  wall_S_b: no art within 5 cm of its box at x 0.47, y 2.30, z 4.60
+FAIL  COVER  wall_S_head: no art within 5 cm of its box at x -0.46, y 2.26, z 4.60
+FAIL  COVER  wall_W: no art within 5 cm of its box at x -5.29, y 0.01, z -4.50
+FAIL  COVER  passage_ivory_floor: no art within 5 cm of its box at x -3.02, y -0.20, z -6.00
+FAIL  COVER  passage_horn_floor: no art within 5 cm of its box at x 1.52, y -0.20, z -6.00
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#0 at x 1.57, z -3.88: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#5 at x 1.58, z -3.92: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#29 at x 1.61, z -3.89: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#34 at x 1.61, z -3.88: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#49 at x 1.63, z -4.19: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#141 at x 1.58, z -3.88: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#144 at x 1.61, z -3.89: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#180 at x 1.70, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#186 at x 1.61, z -3.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#365 at x 1.74, z -3.67: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#392 at x 1.70, z -3.79: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#469 at x 1.70, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#470 at x 1.70, z -3.79: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#472 at x 1.72, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#473 at x 1.72, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#474 at x 1.73, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#477 at x 1.72, z -3.81: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#511 at x 1.58, z -3.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#531 at x 1.58, z -3.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#553 at x 1.61, z -3.92: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#714 at x 1.81, z -3.52: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#836 at x 1.80, z -3.47: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#847 at x 1.57, z -3.88: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#848 at x 1.82, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#864 at x 1.80, z -3.47: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#868 at x 1.82, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#869 at x 1.84, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#870 at x 1.80, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#877 at x 1.58, z -3.90: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#882 at x 1.61, z -3.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#909 at x 1.75, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#914 at x 1.75, z -3.72: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#916 at x 1.73, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#918 at x 1.73, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#927 at x 1.65, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#929 at x 1.65, z -4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#931 at x 1.63, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#932 at x 1.63, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#933 at x 1.63, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#949 at x 1.63, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#951 at x 1.63, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#955 at x 1.66, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#964 at x 1.65, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#971 at x 1.64, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#976 at x 1.76, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#978 at x 1.73, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#979 at x 1.73, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#980 at x 1.75, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#981 at x 1.74, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#1026 at x 1.82, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#1129 at x 1.58, z -3.91: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_L#1143 at x 1.61, z -3.92: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#0 at x 3.01, z -4.17: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#5 at x 3.04, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#29 at x 2.97, z -4.19: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#34 at x 3.01, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#49 at x 3.19, z -4.19: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#141 at x 3.12, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#144 at x 3.09, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#180 at x 3.11, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#186 at x 2.98, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#365 at x 2.97, z -3.67: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#392 at x 3.01, z -3.79: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#469 at x 3.11, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#470 at x 3.11, z -3.79: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#472 at x 3.09, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#473 at x 3.09, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#474 at x 2.99, z -3.80: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#477 at x 3.09, z -3.81: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#511 at x 3.01, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#531 at x 3.01, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#553 at x 2.98, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#714 at x 2.98, z -3.52: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#836 at x 3.01, z -3.47: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#847 at x 3.01, z -4.17: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#848 at x 2.98, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#864 at x 3.01, z -3.47: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#868 at x 2.98, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#869 at x 2.98, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#870 at x 3.01, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#877 at x 3.09, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#882 at x 3.06, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#909 at x 3.05, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#914 at x 3.06, z -3.72: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#916 at x 3.08, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#918 at x 3.08, z -3.71: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#927 at x 3.16, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#929 at x 3.16, z -4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#931 at x 3.19, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#932 at x 3.18, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#933 at x 3.16, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#949 at x 3.18, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#951 at x 3.01, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#955 at x 2.98, z -4.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#964 at x 3.15, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#971 at x 3.18, z -4.01: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#976 at x 2.98, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#978 at x 3.01, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#979 at x 3.08, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#980 at x 3.06, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#981 at x 3.08, z -3.70: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#1026 at x 2.98, z -3.48: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#1129 at x 3.01, z -4.15: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_Horn_R#1143 at x 2.98, z -4.16: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#0 at x -4.78, z 4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#1 at x -4.78, z 4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#2 at x -4.78, z -4.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#3 at x -4.78, z -4.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#4 at x 4.52, z 4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#5 at x 4.52, z 4.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#6 at x 4.52, z -4.28: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vines#7 at x 4.52, z -4.28: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Casings#0 at x -0.61, z 4.45: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Casings#1 at x 0.47, z 4.45: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Door_Reveal#0 at x -0.47, z 4.86: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_In#0 at x -0.47, z 4.44: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_In#1 at x -0.33, z 4.43: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  DoorLeaf_Oneiros_In#2 at x -0.33, z 4.43: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+PASS  CLEAR  marker Entrance (0.00, 4.00): clear within 0.28 m
+PASS  CLEAR  marker Exit (-2.29, -5.10): clear within 0.28 m
+PASS  CLEAR  marker Spawn (0.00, 3.90): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Horn.at (2.41, -5.10): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Horn.arrive (2.41, -3.17): clear within 0.28 m
+PASS  CLEAR  link Oneiros_In.at (0.00, 4.00): clear within 0.28 m
+PASS  CLEAR  link Oneiros_In.arrive (0.00, 3.90): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Ivory.at (-2.29, -5.10): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Ivory.arrive (-2.29, -3.16): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Horn.at (2.41, 0.00, -5.10): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Horn.arrive (2.41, 0.00, -3.17): clear within 0.28 m
+PASS  CLEAR  link Oneiros_In.at (0.00, 0.00, 4.00): clear within 0.28 m
+PASS  CLEAR  link Oneiros_In.arrive (0.00, 0.00, 3.90): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Ivory.at (-2.29, 0.00, -5.10): clear within 0.28 m
+PASS  CLEAR  link Oneiros_Ivory.arrive (-2.29, 0.00, -3.16): clear within 0.28 m
+FAIL: 18 of 174 checks passed, 156 failed
+=== check_layout rdwe_god_oneiros, Art split into its loose parts (exit 1)
+layout check: scene rdwe_god_thanatos, 64848 visible meshes, 35 colliders
+FAIL  COVER  P13_torchere_E0: no art within 5 cm of its box at x 1.39, y 0.10, z 9.80
+FAIL  COVER  P13_torchere_E1: no art within 5 cm of its box at x 1.39, y 0.10, z 5.98
+FAIL  COVER  P13_torchere_E2: no art within 5 cm of its box at x 1.39, y 0.10, z 1.98
+FAIL  COVER  P13_torchere_W0: no art within 5 cm of its box at x -1.94, y 0.10, z 9.80
+FAIL  COVER  P13_torchere_W1: no art within 5 cm of its box at x -1.94, y 0.10, z 5.98
+FAIL  COVER  P13_torchere_W2: no art within 5 cm of its box at x -1.94, y 0.10, z 1.98
+FAIL  COVER  apse_P5_thanatos_statue: no art within 5 cm of its box at x -2.07, y 0.60, z -10.92
+FAIL  COVER  apse_TH-01_bedside_table_N: no art within 5 cm of its box at x -3.86, y 0.09, z -9.94
+FAIL  COVER  apse_TH-01_bedside_table_S: no art within 5 cm of its box at x -3.86, y 0.09, z -7.54
+FAIL  COVER  apse_TH-02_armchair: no art within 5 cm of its box at x 2.08, y 0.10, z -10.66
+FAIL  COVER  apse_TH-03_dresser: no art within 5 cm of its box at x 3.50, y 0.10, z -8.45
+FAIL  COVER  apse_TH-04_tall_cabinet: no art within 5 cm of its box at x 3.17, y 0.10, z -6.44
+FAIL  COVER  apse_TH-05_bed: no art within 5 cm of its box at x -3.87, y 0.10, z -9.09
+FAIL  COVER  apse_TH-07_writing_desk: no art within 5 cm of its box at x 3.12, y 0.10, z -10.44
+FAIL  COVER  apse_col_E: no art within 5 cm of its box at x 0.59, y 0.40, z -11.89
+FAIL  COVER  apse_col_W: no art within 5 cm of its box at x -1.11, y 0.40, z -11.89
+FAIL  COVER  apse_front_E: no art within 5 cm of its box at x 2.00, y 3.90, z -5.20
+FAIL  COVER  apse_front_W: no art within 5 cm of its box at x -4.20, y 0.01, z -5.00
+FAIL  COVER  apse_wall_E: no art within 5 cm of its box at x 4.00, y 0.10, z -5.00
+FAIL  COVER  apse_wall_N: no art within 5 cm of its box at x -4.20, y 4.79, z -12.19
+FAIL  COVER  apse_wall_W: no art within 5 cm of its box at x -4.20, y 0.01, z -11.60
+FAIL  COVER  col_E0: no art within 5 cm of its box at x 1.75, y 0.40, z 10.57
+FAIL  COVER  col_E1: no art within 5 cm of its box at x 1.75, y 0.40, z 6.75
+FAIL  COVER  col_E2: no art within 5 cm of its box at x 1.75, y 0.40, z 2.75
+FAIL  COVER  col_E3: no art within 5 cm of its box at x 1.75, y 0.40, z -1.26
+FAIL  COVER  col_E4: no art within 5 cm of its box at x 1.75, y 0.40, z -5.08
+FAIL  COVER  col_W0: no art within 5 cm of its box at x -2.00, y 0.40, z 11.07
+FAIL  COVER  col_W1: no art within 5 cm of its box at x -1.92, y 0.40, z 6.75
+FAIL  COVER  col_W2: no art within 5 cm of its box at x -1.92, y 0.40, z 2.75
+FAIL  COVER  col_W3: no art within 5 cm of its box at x -1.92, y 0.40, z -1.26
+FAIL  COVER  col_W4: no art within 5 cm of its box at x -1.92, y 0.40, z -5.08
+FAIL  COVER  floor: no art within 5 cm of its box at x -5.50, y -0.20, z -26.00
+FAIL  COVER  wall_E: no art within 5 cm of its box at x 2.00, y 0.01, z 11.19
+FAIL  COVER  wall_S: no art within 5 cm of its box at x -2.20, y 0.01, z 11.19
+FAIL  COVER  wall_W: no art within 5 cm of its box at x -2.20, y 0.01, z -4.50
+FAIL  STRAY  Apse_Black_Stone#0 at x -3.95, z -5.60: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Black_Stone#1 at x 3.70, z -5.50: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Black_Stone#2 at x -3.95, z -11.95: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Black_Stone#3 at x 3.70, z -11.95: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Column_Band#0 at x -3.93, z -5.55: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Column_Band#1 at x 3.75, z -5.51: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Column_Band#2 at x -3.93, z -11.95: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Apse_Column_Band#3 at x 3.75, z -11.95: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vestibule#2 at x -0.70, z -13.40: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Vestibule#3 at x 0.70, z -13.40: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Dawn_Glow#0 at x -0.60, z -13.39: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Wall_Cream#0 at x -2.00, z -7.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Wall_Cream#1 at x 2.00, z -7.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Gold_Trim#10 at x -1.97, z -7.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Gold_Trim#22 at x -1.97, z -6.51: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Gold_Trim#24 at x 1.97, z -6.51: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Gold_Trim#37 at x 1.97, z -7.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Window_Moon#0 at x -1.99, z -7.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext0_Window_Moon#1 at x 1.99, z -7.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext1_Wall_Cream#0 at x -2.00, z -7.55: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext1_Wall_Cream#1 at x 2.00, z -9.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Wall_Cream#0 at x -2.00, z -10.65: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Wall_Cream#1 at x 2.00, z -11.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Black_Stone#2 at x -1.75, z -9.25: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Black_Stone#3 at x 1.70, z -9.25: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Gold_Trim#74 at x -1.97, z -10.60: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Gold_Trim#89 at x 1.97, z -11.46: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Column_Band#0 at x -1.75, z -9.20: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Column_Band#1 at x 1.75, z -9.20: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Window_Moon#0 at x -1.99, z -10.65: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext2_Window_Moon#1 at x 1.99, z -11.40: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext3_Wall_Cream#0 at x -2.00, z -13.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext3_Wall_Cream#1 at x 2.00, z -13.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Wall_Cream#0 at x -2.00, z -15.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Wall_Cream#1 at x 2.00, z -15.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Black_Stone#2 at x -2.20, z -13.25: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Black_Stone#3 at x 1.70, z -13.25: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Gold_Trim#62 at x -1.97, z -15.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Gold_Trim#74 at x -1.97, z -14.51: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Gold_Trim#76 at x 1.97, z -14.51: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Gold_Trim#89 at x 1.97, z -15.37: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Column_Band#0 at x -2.15, z -13.20: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Column_Band#1 at x 1.75, z -13.20: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Window_Moon#0 at x -1.99, z -15.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext4_Window_Moon#1 at x 1.99, z -15.31: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Wall_Cream#0 at x -2.00, z -17.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Wall_Cream#1 at x 2.00, z -17.00: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Black_Stone#2 at x -2.20, z -17.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Black_Stone#3 at x 1.70, z -17.07: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Column_Band#0 at x -2.15, z -17.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+FAIL  STRAY  Ext5_Column_Band#1 at x 1.75, z -17.02: solid art over 0.2 m tall with no collider (name it decor_* if it is passable)
+PASS  CLEAR  marker Entrance (0.00, 10.60): clear within 0.28 m
+PASS  CLEAR  marker Exit (0.00, -11.70): clear within 0.28 m
+PASS  CLEAR  marker Spawn (0.00, 10.00): clear within 0.28 m
+PASS  CLEAR  link Thanatos_Exit.at (0.00, -11.70): clear within 0.28 m
+PASS  CLEAR  link Thanatos_Exit.arrive (0.00, -10.90): clear within 0.28 m
+PASS  CLEAR  link Thanatos_In.at (0.00, 10.60): clear within 0.28 m
+PASS  CLEAR  link Thanatos_In.arrive (0.00, 10.00): clear within 0.28 m
+PASS  CLEAR  link Thanatos_Exit.at (0.00, 0.00, -11.70): clear within 0.28 m
+PASS  CLEAR  link Thanatos_Exit.arrive (0.00, 0.00, -10.90): clear within 0.28 m
+PASS  CLEAR  link Thanatos_In.at (0.00, 0.00, 10.60): clear within 0.28 m
+PASS  CLEAR  link Thanatos_In.arrive (0.00, 0.00, 10.00): clear within 0.28 m
+FAIL: 11 of 97 checks passed, 86 failed
+=== check_layout rdwe_god_thanatos, Art split into its loose parts (exit 1)

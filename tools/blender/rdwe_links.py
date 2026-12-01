@@ -42,7 +42,7 @@ def model():
         if (world / f"{scene}.glb").exists():
             docs[scene] = json.loads(js.read_text())
     missing = sorted(p.stem for p in world.glob("rdwe_*.glb") if p.stem not in docs)
-    titles = {sid: G.SCENES[sid]().title for sid in G.SCENES}
+    titles = {sid: G.SCENES[sid]().title for sid in G.SCENES} | G.GOD_TITLES
     bad = []
     side_to = {}                                   # (scene, door) -> {room, door, kind} | {out, note}
     for (a, b, kind, _note) in G.PAIRS:
