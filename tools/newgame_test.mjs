@@ -33,7 +33,7 @@ try {
   // a fresh browser: the bank says nothing is saved
   await atDesk(); await page.keyboard.press("KeyF"); await page.keyboard.press("Digit5");
   let p = await pc();
-  check("the computer has seven pages, and with no save the bank says so", p.tabs === 7 && p.title === "BANK" && /Not saved yet/.test(p.body), JSON.stringify(p));
+  check("the computer has eight pages (the last is GAMES), and with no save the bank says so", p.tabs === 8 && p.title === "BANK" && /Not saved yet/.test(p.body), JSON.stringify(p));
   await page.keyboard.press("Escape");
 
   // a City worth forgetting: day 3, $77, food, two jobs, a sign passed; saved; and the Original finished

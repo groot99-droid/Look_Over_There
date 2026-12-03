@@ -22,7 +22,7 @@ import {Floor} from "./floorsim.js";
 import * as PS from "./playerstate.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SERVE = new Set(["index.html", "privacy.html", "terms.html", "world", "monsters", "characters", "shared", "models", "audio", "games"]);            // nothing else in the repo is public
+const SERVE = new Set(["index.html", "privacy.html", "terms.html", "world", "monsters", "characters", "shared", "mg", "models", "audio", "games"]);            // nothing else in the repo is public
 const TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json", ".glb": "model/gltf-binary", ".jpg": "image/jpeg", ".js": "text/javascript", ".ogg": "audio/ogg", ".m4a": "audio/mp4"};
 const RATE_BURST = 240, RATE_PER_S = 90, RATE_KICK = 600;                                   // messages: a burst of 240, 90 a second after (the game sends about 25 a second)
 const NUM_CHARS = 5, DEFAULT_MODE = "original", MAX_PLAYERS = REGISTRY.maxPlayers(DEFAULT_MODE), COLORS = ["#e0a040", "#4fc3f7", "#9ccc65", "#f06292", "#ba68c8", "#ffd54f", "#4db6ac", "#ff8a65", "#7986cb", "#90a4ae"];

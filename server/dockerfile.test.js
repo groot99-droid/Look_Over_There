@@ -21,3 +21,10 @@ test("every local module the server imports is copied into the image", () => {
 test("the page's audio scripts are copied too", () => {
   for (const f of ["audio/engine.js", "audio/audition.js", "audio/cues.json"]) assert.ok(copied.has(f) || copied.has("audio"), f);
 });
+// the page imports ./mg/host.js, and the host loads mg/<id>.js on demand: the image, the Pages site and the server's own static list must all carry mg/
+test("the mini-games folder is copied into the image and the Pages site, and the server serves it", () => {
+  assert.ok(copied.has("mg"), "Dockerfile: COPY mg mg");
+  assert.match(read(".github/workflows/pages.yml"), /cp -r mg _site\/mg/);
+  assert.match(read("server/server.js"), /const SERVE = new Set\(\[[^\]]*"mg"[^\]]*\]\)/);
+  assert.match(read("index.html"), /from "\.\/mg\/host\.js"/);
+});

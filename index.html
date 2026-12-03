@@ -629,6 +629,7 @@ async function loadScene(id, arrival) {
   if (id === MUSEUM_SCENE) museumProps(root);
   if (id === FACTORY_SCENE) factoryProps(root);
   if (id === LAB_SCENE) labProps(root);
+  mgScene(id, doc, root);                                                                        // mini-games: the scene's spots that are a game, each with its sign
   closeComputer();                                                                               // a scene change never leaves the computer up
   if (id !== OW_SCENE && OW.open) { OW.open = false; $("options").style.display = "none"; }                 // leaving the lot (the bus, a reload of the scene) must not leave the store-doors screen up
   cityLook(true);                                                                               // the City's sky and clock on arrival; every other scene gets the default look back
@@ -1144,7 +1145,7 @@ function useConsumable(slot) {
   else { const t = placeTrap(r.kind, P.p.x, P.p.z, TRAPS.t); t.mesh = trapMesh(r.kind, t); TRAPS.list.push(t); toast(`${KIT_NAMES[r.kind]} set down: ${r.kind === "mine" ? "armed in a moment" : "armed almost at once, and loud"}`); }
   return true;
 }
-const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !tryCity() && !trySceneLink()) useDoor(); };
+const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !tryMinigame() && !tryCity() && !trySceneLink()) useDoor(); };
 const crouchToggle = () => { crouchLatch = !crouchLatch; };
 addEventListener("keydown", e => {
   if (inGame) return;
@@ -1760,6 +1761,7 @@ function updatePrompt() {
   }
   if (!pz && !dead && !loading && !reviveTarget() && nearPower()) msg = "Press E to switch on the power";
   if (!msg && !dead && !loading && !reviveTarget() && nearStation()) msg = "Press E to open the Lost and Found";
+  if (!msg && !dead && !loading && !reviveTarget()) msg = mgPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = cityPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = sceneLinkPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) { const n = nearLoot(); if (n) msg = n.k === "locker" ? (LT.gun ? "You already carry a gun" : "Press E to open the locker") : n.k === "beacon" ? (BC.have >= MAX_BEACONS ? "You cannot carry more beacons" : "Press E to take the AFK Beacon") : (LT.rounds >= MAX_ROUNDS ? "You cannot carry more ammo" : "Press E to take the ammo pack (+3)"); }
@@ -3214,13 +3216,72 @@ function benchSleep() {
 // ---- the application quiz (slice 3; rules in shared/application.js): drag each item to a bin (or click an item, then a bin), then Next. Wrong in a graded round is a rejection. One application at a time.
 const APP = {st: (() => { const a = newApplications(), held = heldFlags(); for (const [job, q] of Object.entries(QUIZZES)) if (held.includes(q.flag)) a.accepted[job] = true; return a; })()};
 const QZ = {open: false, job: null, round: 0, answers: {}, sel: null, done: null};
+// ================================================================ MINI-GAMES: BEGIN (docs/MINIGAMES.md; this session's region of the page)
+// The games themselves are not here: the catalog, the placements and the pay are shared/minigames.js, the overlay and its input are mg/host.js, a game is
+// shared/mg_<id>.js (rules) + mg/<id>.js (view). This region is the glue: the scene's spots become placements with a lit sign, F at one opens its game, the page
+// stands still while the overlay is up (MG.open in update), the pay goes through payNeeds, and the bed saves MG.st with the rest of the City.
+// Outside this region the page calls in: mgScene (loadScene), tryMinigame (doAction), mgPrompt (updatePrompt), MG.open (update), MG.st (saveCity, restoreCity,
+// newGame), arcadePage and mgArcadeButtons (the computer's GAMES page), mgDevHook (after the first scene).
+import {placements as mgPlacements, settle as mgSettleRule, canPlay as mgCanPlay, newMg, arcadePage, ARCADE as MG_ARCADE, game as mgGame, clampLevel as mgLevel} from "./shared/minigames.js";
+import {createHost as createMgHost} from "./mg/host.js";
+const MG = {open: false, st: newMg(), list: [], host: null, arcade: false};          // st: plays and pay today, first clears, flags (shared/minigames.js newMg); list: this scene's placements
+const mgDay = () => dayAt(CITY.t);                                                   // the caps are per City day (the City's clock only runs on Hallam Row)
+MG.host = createMgHost({
+  money: () => NEEDS.money,
+  canPlay: id => mgCanPlay(MG.st, id, mgDay(), NEEDS.money),
+  settle(id, result, ctx) {                                                          // the one place a mini-game changes money: what shared/minigames.js says, no more
+    const r = mgSettleRule(MG.st, id, result, mgDay(), {spot: ctx.spot, flag: ctx.flag, stake: ctx.stake, money: NEEDS.money});
+    MG.st = r.mgState;
+    if (r.pay > 0) NEEDS = payNeeds(NEEDS, r.pay, r.note); else if (r.pay < 0) NEEDS = {...NEEDS, money: Math.max(0, NEEDS.money + r.pay)};
+    if (inCity()) needsHud();
+    return {...r, money: NEEDS.money};
+  },
+  onOpen() { MG.open = true; for (const k in keys) keys[k] = false; },
+  onClose() { MG.open = false; if (MG.arcade) { MG.arcade = false; if (S.id === APT_SCENE && !loading && !dead) { openComputer(); PC.page = "games"; drawComputer(); } } },          // an arcade game hands the screen back to the computer
+  abort: () => loading || dead,
+});
+// one sign per placement: the game's name, lit (it does not take the scene's light), always facing you
+function mgSign(title) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "#15120a"; g.fillRect(0, 0, 256, 64); g.strokeStyle = "#e0a040"; g.lineWidth = 4; g.strokeRect(3, 3, 250, 58);
+  g.fillStyle = "#ffd58a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 26px system-ui, sans-serif";
+  const text = title.toUpperCase(); while (g.measureText(text).width > 236 && parseInt(g.font.slice(4), 10) > 12) g.font = `700 ${parseInt(g.font.slice(4), 10) - 2}px system-ui, sans-serif`;
+  g.fillText(text, 128, 34);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, toneMapped: false, fog: false})); sp.scale.set(0.6, 0.15, 1); return sp;
+}
+function mgScene(id, doc, root) {
+  MG.host.close();                                                                   // a scene change never leaves a game up
+  MG.list = mgPlacements(id, doc);
+  if (!MG.list.length) return;
+  const grp = new THREE.Group(); grp.name = "MiniGameSigns";
+  for (const p of MG.list) { const sp = mgSign(mgGame(p.game).title); sp.position.set(p.at[0], p.at[1] + 2.05, p.at[2]); grp.add(sp); }
+  root.add(grp);
+}
+const mgNear = () => MG.open || dead || loading ? null : MG.list.find(p => Math.abs(p.at[1] - P.p.y) < 2 && Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) < p.reach) || null;
+const mgPrompt = () => { const p = mgNear(); return p ? p.prompt : ""; };
+function mgOpen(id, ctx = {}) { return !loading && !dead && MG.host.open(id, ctx); }
+function tryMinigame() { const p = mgNear(); return !!p && (mgOpen(p.game, {level: p.level, spot: p.spot, flag: p.flag}), true); }
+// the computer's GAMES page: a button per arcade game. The computer closes while the game is up and comes back on this page after it.
+function mgArcadeButtons(act) {
+  for (const g of MG_ARCADE) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.mg = g.id; b.textContent = `Play: ${g.title}`;
+    b.onclick = () => { const level = mgLevel(1 + (MG.st.day === mgDay() ? MG.st.plays[g.id] || 0 : 0)); closeComputer(); MG.arcade = true; if (!mgOpen(g.id, {level})) MG.arcade = false; };          // each play today is a level harder
+    act.appendChild(b);
+  }
+}
+// ?mg=<id>&level=N (and &seed=S for the same game every time): one game straight away, without walking to it. For building and testing a game.
+const MG_Q = new URLSearchParams(location.search);
+if (mgGame(MG_Q.get("mg")) && !MG_Q.get("room")) { const t = setInterval(() => { const b = $("l-solo"); if (!$("lobby")) clearInterval(t); else if (b && b.onclick) { clearInterval(t); b.click(); } }, 100); }          // straight past the lobby, solo
+function mgDevHook() { const id = MG_Q.get("mg"); if (mgGame(id)) mgOpen(id, {level: mgLevel(MG_Q.get("level") ?? 1), ...(MG_Q.get("seed") !== null && Number.isFinite(+MG_Q.get("seed")) ? {seed: +MG_Q.get("seed")} : {})}); }
+// ================================================================ MINI-GAMES: END
 // ---- saving (slice 7): "A bed saves and skips the night." The bed writes the City to the browser (rules: shared/save.js); at start the last save, if one is worth
 // trusting, is where the City resumes. Anything since the last save is lost on a reload. The jobs you hold still come from their flags, which are kept on acceptance.
-function saveCity() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(makeSave({t: CITY.t, needs: NEEDS, apps: APP.st, seen: CITY.seen}))); return true; } catch (e) { return false; } }
+function saveCity() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(makeSave({t: CITY.t, needs: NEEDS, apps: APP.st, seen: CITY.seen, mg: MG.st}))); return true; } catch (e) { return false; } }
 function restoreCity() {
   let s = null; try { s = readSave(localStorage.getItem(SAVE_KEY)); } catch (e) { s = null; }
   if (!s) return false;
-  CITY.t = s.t; NEEDS = s.needs; APP.st = {...s.apps, accepted: {...s.apps.accepted, ...APP.st.accepted}}; CITY.mark = null; CITY.seen = s.seen;
+  CITY.t = s.t; NEEDS = s.needs; APP.st = {...s.apps, accepted: {...s.apps.accepted, ...APP.st.accepted}}; CITY.mark = null; CITY.seen = s.seen; MG.st = s.mg;
   return true;
 }
 restoreCity();
@@ -3318,10 +3379,10 @@ function workShift() {
   else { const r = restCrossed(beforeR, NEEDS.rest); if (r === "out") passOutNow(); else if (r) setTimeout(() => restWarn(r), 4300); }
 }
 addEventListener("keydown", e => { if (SH.open) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code === "Escape") closeShift(); } }, true);
-const PC_ORDER = ["mail", "news", "jobs", "map", "bank", "report", "system"];
+const PC_ORDER = ["mail", "news", "jobs", "map", "bank", "report", "system", "games"];
 const savedT = () => { try { const s = readSave(localStorage.getItem(SAVE_KEY)); return s ? s.t : null; } catch (e) { return null; } };      // the saved City time, or null
 function drawComputer() {
-  const pages = computerPages(cityState(), APP.st, NEEDS, savedT(), CITY.seen), pg = pages[PC.page];
+  const pages = {...computerPages(cityState(), APP.st, NEEDS, savedT(), CITY.seen), games: arcadePage(MG.st, mgDay())}, pg = pages[PC.page];
   $("pc-tabs").innerHTML = PC_ORDER.map((k, i) => `<button type="button" data-p="${k}" class="${k === PC.page ? "on" : ""}">${i + 1} ${pages[k].title}</button>`).join("");
   $("pc-tabs").querySelectorAll("button").forEach(b => { b.onclick = () => { PC.page = b.dataset.p; PC.confirm = false; PC.note = ""; drawComputer(); }; });
   $("pc-title").textContent = pg.title; $("pc-body").textContent = [...pg.lines, ...(PC.page === "report" && PC.note ? ["", PC.note] : [])].join("\n");
@@ -3336,6 +3397,7 @@ function drawComputer() {
     b.onclick = () => { const x = fileReport(CITY.seen, r.id, NEEDS.money); CITY.seen = x.s; NEEDS = {...NEEDS, money: NEEDS.money + x.delta}; PC.note = x.msg; needsHud(); drawComputer(); };
     act.appendChild(b);
   }
+  if (PC.page === "games") mgArcadeButtons(act);                                              // mini-games: one button per arcade game
   if (PC.page === "system") {                                                               // New Game asks twice
     const btn = (label, a, fn) => { const b = document.createElement("button"); b.type = "button"; b.dataset.act = a; b.textContent = label; b.onclick = fn; act.appendChild(b); };
     if (!PC.confirm) btn("New Game", "newgame", () => { PC.confirm = true; drawComputer(); });
@@ -3345,7 +3407,7 @@ function drawComputer() {
 // New Game (slice 9): forget the City (the save and the five job flags) and start it again at 08:00 on day 1 with $20. The Original's flag and the Overworld are not the City's: kept.
 function newGame() {
   let cleared = true; try { for (const k of NEW_GAME_KEYS) localStorage.removeItem(k); } catch (e) { cleared = false; }
-  CITY.t = 0; CITY.mark = null; CITY.st = {active: false, x: 0, z: 0, wait: 6}; CITY.signPasses = 0; CITY.seen = newSightings(); NEEDS = newNeeds(); APP.st = newApplications();
+  CITY.t = 0; CITY.mark = null; CITY.st = {active: false, x: 0, z: 0, wait: 6}; CITY.signPasses = 0; CITY.seen = newSightings(); NEEDS = newNeeds(); APP.st = newApplications(); MG.st = newMg();
   closeComputer(); cityLook(); toast(cleared ? "A new start: day 1, 08:00. Nothing is saved yet." : "A new start: day 1, 08:00. (This browser blocks storage, so an old save may come back on a reload.)", 4200);
 }
 // the bed: from 20:00 it skips to 06:00 (nothing is saved yet: the game has no save); by day you are not tired
@@ -3363,7 +3425,7 @@ addEventListener("keydown", e => {                                              
   e.preventDefault(); e.stopImmediatePropagation();
   if (QZ.open) { if (e.code === "Escape") closeQuiz(); return; }                             // the quiz is on top of the computer: Esc closes it first
   if (e.code === "Escape" || e.code === "KeyF" || e.code === "KeyX") closeComputer();
-  else if (/^Digit[1-7]$/.test(e.code)) { PC.page = PC_ORDER[+e.code.slice(5) - 1]; PC.confirm = false; PC.note = ""; drawComputer(); }
+  else if (/^Digit[1-8]$/.test(e.code)) { PC.page = PC_ORDER[+e.code.slice(5) - 1]; PC.confirm = false; PC.note = ""; drawComputer(); }
 }, true);
 
 // ---------------------------------------------------------------- multiplayer: a room of up to 8; server/server.js relays everything and only picks each scene's host
@@ -3780,7 +3842,7 @@ function simMonsters(dt) {
   } else monsters.forEach((m, i) => m.follow(dt, net.snap && net.snap.l[i]));
 }
 function update(dt) {
-  if (loading || OW.open || STN.open || PC.open || SH.open) return;
+  if (loading || OW.open || STN.open || PC.open || SH.open || MG.open) return;
   updateDoors(dt);
   if (RIDE.on) { rideTick(dt); return; }
   hazardTick();
@@ -3893,7 +3955,8 @@ FIN.t0 = performance.now();
 await loadScene(net.on && net.start ? net.start : "B1");                 // a room starts where its mode says (the server's welcome): B1, or the first chamber of Going back in
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
-window.__game = {CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+mgDevHook();
+window.__game = {MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>

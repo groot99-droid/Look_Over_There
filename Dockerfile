@@ -20,6 +20,7 @@ COPY world world
 COPY monsters monsters
 COPY characters characters
 COPY shared shared
+COPY mg mg
 COPY models models
 COPY games games
 COPY audio/engine.js audio/audition.js audio/cues.json audio/
