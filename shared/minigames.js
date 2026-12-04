@@ -8,6 +8,7 @@
 //   - every game has a cap: what it can pay in one City day, first clears and winnings included. At the cap a skill game pays $0 and a table is shut.
 
 // kind: skill (timing) | puzzle (logic) | lock | hack | wager. `verb` completes the prompt "Press F to ...". pay: {min, max, first?, cap} or, for a wager, {maxWin, cap}.
+// extra: {arcade: true} (played on the computer) | {world: true, scene} (played in the 3D world, in that scene: see WORLD below).
 const G = (id, title, kind, verb, what, pay, where, extra = {}) => ({id, title, kind, verb, what, pay, where, ...extra});
 export const STAKE = {min: 1, max: 10, steps: [1, 2, 5, 10]};          // a wager's stake: the player picks one of `steps` they can afford
 export const GAMES = [
@@ -24,7 +25,7 @@ export const GAMES = [
   G("arcade_corridor", "Corridor", "skill", "play Corridor", "Run the corridors and pick up fuses without crossing your own trail.", {min: 2, max: 8, cap: 16}, "the apartment computer, GAMES", {arcade: true}),
   G("arcade_sweep", "Anomaly sweep", "puzzle", "play Anomaly sweep", "Clear the floor plan without opening a room that has an anomaly in it.", {min: 2, max: 10, cap: 20}, "the apartment computer, GAMES", {arcade: true}),
   G("arcade_filing", "Filing", "skill", "play Filing", "Sort each form into the right tray before the stack falls over.", {min: 2, max: 8, cap: 16}, "the apartment computer, GAMES", {arcade: true}),
-  G("pg_swing", "Swing", "skill", "ride the swing", "Push at the top of each swing: the higher, the more it pays.", {min: 2, max: 6, cap: 12}, "the playground"),
+  G("pg_swing", "Swing", "skill", "ride the swing", "Push at the top of each swing: the higher, the more it pays.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
   G("pg_slide", "Slide", "skill", "go down the slide", "Lean into each bend and beat the clock to the bottom.", {min: 2, max: 6, cap: 12}, "the playground"),
   G("pg_seesaw", "Seesaw", "skill", "ride the seesaw", "Keep it level against a weight that keeps shifting.", {min: 2, max: 6, cap: 12}, "the playground"),
   G("pg_merry_go_round", "Merry-go-round", "skill", "spin the merry-go-round", "Spin it up, then hold on as it tries to throw you.", {min: 2, max: 6, cap: 12}, "the playground"),
@@ -44,7 +45,10 @@ export const GAMES = [
 const BY_ID = new Map(GAMES.map(g => [g.id, g]));
 export const game = id => BY_ID.get(id) || null;
 export const isWager = g => !!g && g.kind === "wager";
-export const ARCADE = GAMES.filter(g => g.arcade);                               // played on the apartment computer: no place in the world
+export const ARCADE = GAMES.filter(g => g.arcade);
+// `world: true` marks a game that is played in the 3D world (docs/MINIGAMES.md, "In-world activities"): mg/world.js carries the player to the equipment and mg/w_<id>.js draws it,
+// with `scene` the scene the equipment stands in. The overlay (mg/<id>.js) stays for the gallery, for `?mgui=1` and for a scene that cannot take the activity.
+export const WORLD = GAMES.filter(g => g.world);                               // played on the apartment computer: no place in the world
 // The puzzle spots no game claims by name (the pools, the mazes, the tree house, ...) take one of these, chosen by the spot's own name: the same game there every visit.
 export const ROTATION = ["wires", "stones", "ring", "hopscotch", "mirror", "doorframe"];
 export const LEVELS = {min: 1, max: 5};

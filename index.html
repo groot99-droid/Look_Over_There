@@ -3224,22 +3224,31 @@ const QZ = {open: false, job: null, round: 0, answers: {}, sel: null, done: null
 // newGame), arcadePage and mgArcadeButtons (the computer's GAMES page), mgDevHook (after the first scene).
 import {placements as mgPlacements, settle as mgSettleRule, canPlay as mgCanPlay, newMg, arcadePage, ARCADE as MG_ARCADE, game as mgGame, clampLevel as mgLevel} from "./shared/minigames.js";
 import {createHost as createMgHost} from "./mg/host.js";
-const MG = {open: false, st: newMg(), list: [], host: null, arcade: false};          // st: plays and pay today, first clears, flags (shared/minigames.js newMg); list: this scene's placements
+import {createWorld as createMgWorld} from "./mg/world.js";
+const MG = {open: false, st: newMg(), list: [], host: null, arcade: false, w: null};          // st: plays and pay today, first clears, flags (shared/minigames.js newMg); list: this scene's placements
 const mgDay = () => dayAt(CITY.t);                                                   // the caps are per City day (the City's clock only runs on Hallam Row)
+function mgSettle(id, result, ctx) {                                                   // the one place a mini-game changes money: what shared/minigames.js says, no more (the overlay and the in-world activities both come here)
+  const r = mgSettleRule(MG.st, id, result, mgDay(), {spot: ctx.spot, flag: ctx.flag, stake: ctx.stake, money: NEEDS.money});
+  MG.st = r.mgState;
+  if (r.pay > 0) NEEDS = payNeeds(NEEDS, r.pay, r.note); else if (r.pay < 0) NEEDS = {...NEEDS, money: Math.max(0, NEEDS.money + r.pay)};
+  if (inCity()) needsHud();
+  return {...r, money: NEEDS.money};
+}
 MG.host = createMgHost({
   money: () => NEEDS.money,
   canPlay: id => mgCanPlay(MG.st, id, mgDay(), NEEDS.money),
-  settle(id, result, ctx) {                                                          // the one place a mini-game changes money: what shared/minigames.js says, no more
-    const r = mgSettleRule(MG.st, id, result, mgDay(), {spot: ctx.spot, flag: ctx.flag, stake: ctx.stake, money: NEEDS.money});
-    MG.st = r.mgState;
-    if (r.pay > 0) NEEDS = payNeeds(NEEDS, r.pay, r.note); else if (r.pay < 0) NEEDS = {...NEEDS, money: Math.max(0, NEEDS.money + r.pay)};
-    if (inCity()) needsHud();
-    return {...r, money: NEEDS.money};
-  },
+  settle: mgSettle,
   onOpen() { MG.open = true; for (const k in keys) keys[k] = false; },
   onClose() { MG.open = false; if (MG.arcade) { MG.arcade = false; if (S.id === APT_SCENE && !loading && !dead) { openComputer(); PC.page = "games"; drawComputer(); } } },          // an arcade game hands the screen back to the computer
   abort: () => loading || dead,
 });
+// in-world activities (mg/world.js, docs/MINIGAMES.md): the game is played IN the scene, from the equipment. The page stands still as for the overlay (update's first line), the held item is put away.
+let mgHeld = null;
+MG.w = createMgWorld({THREE, camera, player: P, root: () => S.root, money: () => NEEDS.money, toast, settle: mgSettle, canPlay: id => mgCanPlay(MG.st, id, mgDay(), NEEDS.money),
+  onEnter() { for (const k in keys) keys[k] = false; mgHeld = HELD.item; HELD.item = null; HELD.mouseFire = HELD.mouseAlt = false; AIM.on = false; devOn.v = false; },
+  onLeave() { HELD.item = mgHeld; mgHeld = null; for (const k in keys) keys[k] = false; },
+  abort: () => loading || dead});
+const mgwTick = dt => MG.w.tick(dt), mgwCamera = () => MG.w.applyCamera();                  // the page calls these two (update, step)
 // one sign per placement: the game's name, lit (it does not take the scene's light), always facing you
 function mgSign(title) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d");
@@ -3251,17 +3260,20 @@ function mgSign(title) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, toneMapped: false, fog: false})); sp.scale.set(0.6, 0.15, 1); return sp;
 }
 function mgScene(id, doc, root) {
-  MG.host.close();                                                                   // a scene change never leaves a game up
+  MG.host.close(); MG.w.leave(true, false);                                          // a scene change never leaves a game up
   MG.list = mgPlacements(id, doc);
   if (!MG.list.length) return;
   const grp = new THREE.Group(); grp.name = "MiniGameSigns";
   for (const p of MG.list) { const sp = mgSign(mgGame(p.game).title); sp.position.set(p.at[0], p.at[1] + 2.05, p.at[2]); grp.add(sp); }
   root.add(grp);
 }
-const mgNear = () => MG.open || dead || loading ? null : MG.list.find(p => Math.abs(p.at[1] - P.p.y) < 2 && Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) < p.reach) || null;
+const mgNear = () => MG.open || MG.w.active || MG.w.pending || dead || loading ? null : MG.list.find(p => Math.abs(p.at[1] - P.p.y) < 2 && Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) < p.reach) || null;
 const mgPrompt = () => { const p = mgNear(); return p ? p.prompt : ""; };
 function mgOpen(id, ctx = {}) { return !loading && !dead && MG.host.open(id, ctx); }
-function tryMinigame() { const p = mgNear(); return !!p && (mgOpen(p.game, {level: p.level, spot: p.spot, flag: p.flag}), true); }
+// F at a placement: a game that has an in-world view is played there (mgGo), any other in the overlay (mgOpen). ?mgui=1 forces the overlay.
+const mgUi = () => MG_Q.has("mgui");
+function mgGo(id, ctx = {}) { const g = mgGame(id); if (!g || !g.world || mgUi() || loading || dead) return mgOpen(id, ctx); MG.w.enter(id, ctx).then(ok => { if (!ok && !MG.open && !MG.w.active) mgOpen(id, ctx); }); return true; }
+function tryMinigame() { const p = mgNear(); return !!p && (mgGo(p.game, {level: p.level, spot: p.spot, flag: p.flag, at: p.at}), true); }
 // the computer's GAMES page: a button per arcade game. The computer closes while the game is up and comes back on this page after it.
 function mgArcadeButtons(act) {
   for (const g of MG_ARCADE) {
@@ -3273,7 +3285,16 @@ function mgArcadeButtons(act) {
 // ?mg=<id>&level=N (and &seed=S for the same game every time): one game straight away, without walking to it. For building and testing a game.
 const MG_Q = new URLSearchParams(location.search);
 if (mgGame(MG_Q.get("mg")) && !MG_Q.get("room")) { const t = setInterval(() => { const b = $("l-solo"); if (!$("lobby")) clearInterval(t); else if (b && b.onclick) { clearInterval(t); b.click(); } }, 100); }          // straight past the lobby, solo
-function mgDevHook() { const id = MG_Q.get("mg"); if (mgGame(id)) mgOpen(id, {level: mgLevel(MG_Q.get("level") ?? 1), ...(MG_Q.get("seed") !== null && Number.isFinite(+MG_Q.get("seed")) ? {seed: +MG_Q.get("seed")} : {})}); }
+async function mgDevHook() {                                                       // a game with an in-world view starts there (the scene its catalog row names, at its placement) unless ?mgui=1
+  const id = MG_Q.get("mg"), g = mgGame(id); if (!g) return;
+  const ctx = {level: mgLevel(MG_Q.get("level") ?? 1), ...(MG_Q.get("seed") !== null && Number.isFinite(+MG_Q.get("seed")) ? {seed: +MG_Q.get("seed")} : {})};
+  if (!g.world || mgUi()) return void mgOpen(id, ctx);
+  try {
+    if (g.scene && S.id !== g.scene) await loadScene(g.scene);
+    const p = MG.list.find(x => x.game === id); if (p) { teleport(p.at); P.yaw = Math.PI; }
+    mgGo(id, {...ctx, ...(p ? {at: p.at} : {})});
+  } catch (e) { console.error("?mg=" + id + ": could not go to its scene", e); mgOpen(id, ctx); }
+}
 // ================================================================ MINI-GAMES: END
 // ---- saving (slice 7): "A bed saves and skips the night." The bed writes the City to the browser (rules: shared/save.js); at start the last save, if one is worth
 // trusting, is where the City resumes. Anything since the last save is lost on a reload. The jobs you hold still come from their flags, which are kept on acceptance.
@@ -3842,6 +3863,7 @@ function simMonsters(dt) {
   } else monsters.forEach((m, i) => m.follow(dt, net.snap && net.snap.l[i]));
 }
 function update(dt) {
+  if (MG.w.active && mgwTick(dt)) return;                                                       // an in-world mini-game has the player (mg/world.js)
   if (loading || OW.open || STN.open || PC.open || SH.open || MG.open) return;
   updateDoors(dt);
   if (RIDE.on) { rideTick(dt); return; }
@@ -3930,6 +3952,7 @@ function step(dtOverride) {
   sim(dt, t);
   camera.position.set(P.p.x, P.p.y + P.eye - (dead ? Math.min(deadT, 0.6) * 1.0 : 0), P.p.z);
   camera.rotation.set(dead ? Math.max(P.pitch - deadT * 0.8, -1.2) : P.pitch, P.yaw, dead ? Math.min(deadT, 1) * 0.6 : 0, "YXZ");
+  mgwCamera();                                                                                 // an in-world mini-game puts the camera on its equipment
   // the device slides up into view and shows either the camera feed or the map
   devSlide += ((devOn.v ? 1 : 0) - devSlide) * Math.min(1, dt * 9);
   if (!devOn.v && devSlide < 0.02) device.visible = false;
@@ -3956,7 +3979,7 @@ await loadScene(net.on && net.start ? net.start : "B1");                 // a ro
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
 mgDevHook();
-window.__game = {MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {MG, tryMinigame, mgPrompt, mgOpen, mgGo, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
