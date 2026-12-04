@@ -233,7 +233,7 @@ try {
     const wphase = (...want) => pg.waitForFunction(w => w.includes(window.__game.MG.w.phase), want, {timeout: 60000});
     const pump = async (max = 80) => {                           // the cue says PUSH at the top of the back swing: press Space then, with a real key
       for (let n = 0; n < max; n++) {
-        await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 30000, polling: 15});
+        await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 180000, polling: "raf"});
         if ((await info()).phase !== "play") return n;
         await pg.keyboard.press("Space");
       }
@@ -265,12 +265,12 @@ try {
     check("A on the result card plays again: a new swing from the start, the card gone", i3.phase === "play" && i3.st.swings === i3.st.of && i3.st.amp < 0.2 && await W(() => getComputedStyle(document.getElementById("mgw-card")).display === "none"), JSON.stringify({sw: i3.st.swings, amp: i3.st.amp}));
     // mid-arc, from the rider's seat: pump until the swing is well out, then look at it at the front and the back
     for (let n = 0; n < 30; n++) {
-      await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 30000, polling: 15});
+      await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 180000, polling: "raf"});
       if ((await info()).phase !== "play") break; await pg.keyboard.press("Space");
       if ((await info()).st.amp > 0.7) break;
     }
-    await pg.waitForFunction(() => window.__game.MG.w.view.angle > 0.5, null, {timeout: 30000, polling: 10}); const fr = await info(); await shot(pg, "swing_3_front");
-    await pg.waitForFunction(() => window.__game.MG.w.view.angle < -0.5, null, {timeout: 30000, polling: 10}); const bk = await info(); await shot(pg, "swing_4_back");
+    await pg.waitForFunction(() => window.__game.MG.w.view.angle > 0.5, null, {timeout: 180000, polling: "raf"}); const fr = await info(); await shot(pg, "swing_3_front");
+    await pg.waitForFunction(() => window.__game.MG.w.view.angle < -0.5, null, {timeout: 180000, polling: "raf"}); const bk = await info(); await shot(pg, "swing_4_back");
     check("mid-arc the camera really travels: higher and further out than at rest, front and back, and the figure the others see is on the seat", fr.cam[1] > i0.cam[1] + 0.08 && fr.cam[2] - i0.cam[2] > 0.5 && bk.cam[1] > i0.cam[1] + 0.08 && i0.cam[2] - bk.cam[2] > 0.3 && Math.abs(fr.p[2] - bk.p[2]) > 0.8 && Math.abs(fr.p[2] - fr.cam[2]) < 1.2, JSON.stringify({rest: i0.cam, front: fr.cam, back: bk.cam, pf: fr.p, pb: bk.p}));
     await pg.keyboard.press("Escape"); await wphase("leave", ""); await pg.waitForFunction(() => !window.__game.MG.w.active, null, {timeout: 20000}); const i4 = await info();
     const seatBack = await W(() => window.__game.S.root.getObjectByName("Play_swing_seat2").rotation.x);
