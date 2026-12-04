@@ -295,9 +295,9 @@ try {
     check("?mgui=1 forces the 2D overlay for the swing: the #mg overlay is up with its canvas and the in-world activity is not", await pu.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && !!document.querySelector("#mg-stage canvas") && window.__game.S.id !== "playground"));
     await pu.close();
     const pl = await cx.newPage(); pl.on("pageerror", e => errs.push(e.message));
-    await pl.goto(`http://localhost:${srv.port}/?mg=pg_slide&level=1&seed=7`);
+    await pl.goto(`http://localhost:${srv.port}/?mg=wires&level=1&seed=7`);
     await pl.waitForFunction(() => window.__game && window.__game.MG.host.phase === "play", null, {timeout: 240000});
-    check("a game that is not converted (pg_slide) still opens in the overlay from the same dev hook", await pl.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && window.__game.MG.host.id === "pg_slide"));
+    check("a game that is not converted (wires) still opens in the overlay from the same dev hook", await pl.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && window.__game.MG.host.id === "wires"));
     await pl.close(); await cx.close();
     check("no page errors (the in-world pages)", errs.length === 0, errs.join(" | "));
     // reduced motion: you are on the seat at once (no walk to it), and the head follows less of the lean

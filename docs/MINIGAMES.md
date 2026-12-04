@@ -213,6 +213,30 @@ export function build(THREE, scene, site) -> {update(state, dt), pose(state, loo
 4. Add a section to the in-world block of `tools/minigames_test.mjs`: start it from `?mg=<id>&level=1&seed=S`, play it with real keys, see the settle. Run `node --test shared/*.test.js` and the browser tests.
 5. Do not change the rules, `mg/host.js`, `mg/world.js` or the page for one game. If the contract cannot carry it (a game with two riders, a game that needs the player to walk), say so in the PR.
 
+### Converted games (in-world views)
+
+All 15 are played in the world: `world: true` in the catalog. Each has `mg/w_<id>.js` (view) and `shared/mgw_<id>.js` (+ test, pure geometry); `tools/world_<group>_test.mjs` plays each to a win with real key presses. Everything below is local to the player: others see the figure move, not the equipment.
+
+| Game | What you do in the world | Controls |
+|---|---|---|
+| pg_swing | ride the swing from the seat | A / Space / Up pump |
+| pg_slide | sit in a view-built chute, lean into bends | Left / Right change line |
+| pg_seesaw | sit on the plank end (`Play_seesaw_plank` turns with the tilt) | Left/Down out, Right/Up in |
+| pg_merry_go_round | push, get on, grab the lit handhold as the deck spins | A push, X/Y get on, arrows grab |
+| pg_monkey_bars | hang and swing along a view-built ladder | A / Space / Up / Right reach |
+| pg_sandbox | kneel at the board, dig the real sand; the scene's digger follows | arrows move, A digs |
+| pg_spring_riders | ride the duck; two rivals bounce in view | arrows lean, Up forward |
+| pg_climbing_frame | climb a view-built wall | Left/Up/Right take a hold, Down back |
+| freethrow | stand at the line facing the real hoop | Up/Down arc, A meter, A throw |
+| rally | stand behind the baseline over the net; three lanes painted | Left/Right lane, A serve/swing |
+| lap | drive a kart from the start line on a view-built road | Up/A accelerate, Down/X brake |
+| stones | hover a stone over a plate at a table and drop it | Left/Right, A/Up place |
+| ring | walk round the toadstool ring and stomp the lit one | Left/Right, A step |
+| doorframe | walk round and through the frame | Left/Right round, Up/A through, X undo |
+| hopscotch | hop a chalked court | Up one foot, A both, Left/Right, X pick up |
+
+Known limits: the slide chute and monkey ladder are longer than the scene's art (the rules need the length); the lap's rules strip is scaled to fit the 353 m asphalt lap; the baked puzzle props of the hills cannot be hidden; touch has only A and B, so ring and hopscotch are not fully playable on touch; only tested under software GL.
+
 ## 7. Adding or building a game
 
 1. Read `shared/mg_lockpick.js`, `shared/mg_lockpick.test.js` and `mg/lockpick.js`. They are the model; their header comments repeat this contract.
