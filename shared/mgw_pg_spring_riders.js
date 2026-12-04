@@ -3,6 +3,8 @@
 // leans and hops for a state, and where a rider's eyes are on its toy. No physics.
 import {shown, buck, bounceTime, HOLDS} from "./mg_pg_spring_riders.js";
 export const FACE = [0, 1];               // the rider faces +z: the three toys are turned to face the way you came in, side by side, like a race line
+export const PITCH = -0.3;                // the head looks down a little, at the toy's head, your hands and knees (the world gives a free head from there: mg/world.js)
+export const RIVAL_SIDE = 1.3, RIVAL_AHEAD = 1.7;      // the two rivals' toys are drawn this far to either side of yours and this far ahead, so they are in view; the scene's are 2 m to each side, level
 export const EYE_UP = 1.35;               // the rider's eye over the toy's pivot (the base of the spring), m
 export const SEAT_UP = 0.72;              // the seat's height over the pivot: where the figure the others see has its feet, m
 export const TILT_BUCK = 0.3, TILT_LEAN = 0.36;      // radians: how far the toy tips toward the buck it shows, and toward the lean you made
@@ -44,7 +46,9 @@ export function eyeAt(pivot, tilt, hop = 0) {
 }
 export const feetAt = (pivot, hop = 0) => [pivot[0], pivot[1] + SEAT_UP + hop, pivot[2]];
 // the head tips with the toy: forward looks down, back looks up; left tips the head to the left shoulder, which is a positive roll
-export const pitchOf = (look, tilt) => look - tilt[0] * 0.5;
+export const pitchOf = (look, tilt) => (look === 0 ? PITCH : look) - tilt[0] * 0.5;          // look is 0 only while boarding: the world hands the head over at the pitch it ended on
+// where a rival's toy is drawn: toward yours and ahead of it, on its own side
+export const rivalPivot = (mine, base) => [mine[0] + Math.sign(base[0] - mine[0] || 1) * RIVAL_SIDE, base[1], mine[2] + RIVAL_AHEAD];
 export const rollOf = tilt => -tilt[1] * 0.55;
 
 export function cueOf(s) {

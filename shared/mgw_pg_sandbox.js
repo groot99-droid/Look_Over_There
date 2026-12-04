@@ -6,7 +6,7 @@ export const SAND = 5.6, HALF = SAND / 2; // the sand of the box is 5.6 m square
 export const FROM_SPOT = [1.4, 1.2];      // the box's centre from the spot (where the player stood), m: the spot is 1.4 m in from the west board and 1.2 m north of the middle
 export const DIGGER_FROM_CENTRE = [1.4, -1.2];   // the scene's digger seat from the centre of the box
 export const BACK = 3.9, UP = 2.9;        // the camera hangs 3.9 m west of the middle of the box and 2.9 m up, looking down across it
-export const PITCH = -0.64;               // and looks down this much (the near edge and the far edge both in frame at 75 degrees)
+export const PITCH = -0.6;                // and looks down this much (the near edge and the far edge both in frame at 75 degrees; the most the head's own pitch allows, mg/world.js)
 export const STAND = 3.45;                // the figure the others see stands this far west of the middle, off the board
 export const LIFT = 0.036;                // the grid lies this far over the sand, m
 export const SAY = {sand: "Sand.", found: "You find "};

@@ -63,7 +63,7 @@ export function build(THREE, scene, site) {
     }
     const edge = mat(0xf2a53a, {emissive: 0x6a3a00}), th = Math.max(0.045, cs * 0.06); cursor = new THREE.Group(); cursor.name = "Sandbox_trowel";
     for (const [w, d, x, z] of [[cs, th, 0, -cs / 2], [cs, th, 0, cs / 2], [th, cs, -cs / 2, 0], [th, cs, cs / 2, 0]]) { const o = new THREE.Mesh(geo(new THREE.BoxGeometry(w, 0.05, d)), edge); o.position.set(x, 0, z); cursor.add(o); }
-    const cone = new THREE.Mesh(geo(new THREE.ConeGeometry(Math.min(0.2, cs * 0.2), 0.5, 8)), edge); cone.rotation.x = Math.PI; cone.position.y = 0.55; cursor.add(cone); cursor.userData.cone = cone;
+    const cone = new THREE.Mesh(geo(new THREE.ConeGeometry(Math.min(0.14, cs * 0.14), 0.4, 8)), edge); cone.rotation.x = Math.PI; cone.position.y = 0.9; cursor.add(cone); cursor.userData.cone = cone;
     grid.add(cursor);
   }
   // sand thrown by a dig: a handful of grains that fall
@@ -98,7 +98,7 @@ export function build(THREE, scene, site) {
     prevDug = state.dug.length;
     for (const g of [...grains]) { g.life -= dt; g.v[1] -= 9 * dt; g.m.position.x += g.v[0] * dt; g.m.position.y += g.v[1] * dt; g.m.position.z += g.v[2] * dt; if (g.life <= 0 || g.m.position.y < 0.03) { grid.remove(g.m); grains.splice(grains.indexOf(g), 1); } }
     curXZ = cellAt(centre, size, state.cur);
-    cursor.visible = !state.over; cursor.position.set(curXZ[0], LIFT + 0.03, curXZ[1]); cursor.userData.cone.position.y = 0.55 + (reduced ? 0 : Math.sin(clock * 5) * 0.06);
+    cursor.visible = !state.over; cursor.position.set(curXZ[0], LIFT + 0.03, curXZ[1]); cursor.userData.cone.position.y = 0.9 + (reduced ? 0 : Math.sin(clock * 5) * 0.06);
     // the digger turns to face the trowel's square, and its arm dips when a dig is made
     aim += (aimOf(seatP, curXZ) - aim) * (reduced ? 1 : 1 - Math.exp(-dt * 6)); dips = Math.max(0, dips - dt * 2.5);
     const dip = Math.sin(Math.PI * Math.min(1, 1 - dips)) * (dips > 0 ? 1 : 0) * 0.5;
@@ -116,14 +116,15 @@ export function build(THREE, scene, site) {
   return {
     update, destroy, facing, help: "Arrows or WASD: the trowel · A: dig", intro: "Dig (A). A number is the steps, across and down, to the nearest thing still buried. The numbers change when something comes out.",
     get fallback() { return !!own; }, get centre() { return centre.slice(); }, get cell() { return cs; }, get size() { return built; }, get cursor() { return cursor; }, get grid() { return grid; }, get seat() { return SEAT; }, get arm() { return ARM; },
+    get shown() { return {labels: labels.filter(l => l.visible).length, gems: gems.filter(g => g.visible).length, pits: tiles.filter(t => t.material === pitMat || t.material === foundMat).length}; },
     get aim() { return aim; }, get dips() { return dips; }, get over() { return over; },
-    pose: (state, look) => ({eye: eyeAt(centre, curXZ), yaw: look.yaw, pitch: PITCH, roll: 0, feet: feetAt(centre)}),
+    pose: (state, look) => ({eye: eyeAt(centre, curXZ), yaw: look.yaw, pitch: look.pitch === 0 ? PITCH : look.pitch, roll: 0, feet: feetAt(centre)}),
     input: (action, down, state) => {
       const inp = inputFor(MAP, action, down);
       if (inp && inp.t === "dig" && state && state.dug.includes(state.cur)) flash = {text: "ALREADY DUG", until: clock + 0.9};          // the rules refuse it and say nothing: the view does
       return inp;
     },
     feedback: (prev, next) => digLine(prev, next),
-    hud: s => { const h = hudOf(s); return flash && clock < flash.until && !h.cue ? {...h, cue: flash.text, cueDim: true} : h; }, endLine,
+    hud: s => { const h = hudOf(s); return flash && clock < flash.until ? {...h, cue: flash.text, cueDim: true} : h; }, endLine,
   };
 }

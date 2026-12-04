@@ -36,7 +36,7 @@ test("the eyes ride the tip: right of the toy is -x, forward is +z, and the heig
 });
 test("the head tips with the toy: left rolls the head left (positive), forward looks down", () => {
   assert.ok(rollOf(tiltOf({...start(rngFrom(1), 1), lean: "left"})) > 0 && rollOf([0, TILT_LEAN]) < 0);
-  assert.ok(pitchOf(0, [TILT_LEAN, 0]) < 0 && pitchOf(0, [-TILT_LEAN, 0]) > 0 && pitchOf(0.2, [0, 0]) === 0.2, "free look is kept");
+  assert.ok(pitchOf(0.1, [TILT_LEAN, 0]) < 0.1 && pitchOf(0.1, [-TILT_LEAN, 0]) > 0.1 && pitchOf(0.2, [0, 0]) === 0.2, "free look is kept");
 });
 test("reduced motion keeps a third of the tip and of the hop", () => {
   const s = act(start(rngFrom(5), 1), {t: "lean", d: "left"});
@@ -73,4 +73,11 @@ test("played through the rules, the view's numbers follow the state: a ridden ra
   for (let i = 0; i < 4000 && !s.over; i++) { s = tick(s, 0.05); if (!s.lean && s.phase > 0.3) s = act(s, {t: "lean", d: wanted(s)}); const t = tiltOf(s); assert.ok(Math.abs(t[0]) <= TILT_LEAN + 1e-9 && Math.abs(t[1]) <= TILT_LEAN + 1e-9); }
   assert.equal(s.over, "first"); assert.ok(result(s).won);
   assert.match(endLine(result(s), s), /First/); assert.match(endLine({won: false}, {over: "thrown"}), /Thrown/);
+});
+test("the rivals are drawn ahead and to the inside, each on its own side, so they are in view", async () => {
+  const {rivalPivot, RIVAL_SIDE, RIVAL_AHEAD, PITCH} = await import("./mgw_pg_spring_riders.js");
+  const l = rivalPivot(PIV, [10, 0.1, 20]), r = rivalPivot(PIV, [14, 0.1, 20]);
+  assert.ok(near(l[0], PIV[0] - RIVAL_SIDE) && near(r[0], PIV[0] + RIVAL_SIDE) && near(l[2], 20 + RIVAL_AHEAD) && l[1] === 0.1);
+  assert.ok(Math.atan(RIVAL_SIDE / RIVAL_AHEAD) < (44 * Math.PI) / 180, "inside half the view at 900 x 700");
+  assert.ok(near(pitchOf(0, [0, 0]), PITCH) && near(pitchOf(0.2, [0, 0]), 0.2), "boarding ends at PITCH, and from there the head is free");
 });

@@ -81,13 +81,13 @@ export function build(THREE, scene, site) {
     update, destroy, facing, help: "Left, up, right: a hold above you · Down: back", intro: "Left, up, right: take a hold above you. A tilted hold is loose. Down goes back. Beat the other climber to the deck.",
     get wall() { return wall; }, get dRow() { return dRow; }, get dCol() { return dCol; }, get cells() { return cells; }, get hands() { return hands; }, get otherClimber() { return rival; }, get falling() { return falling.length; },
     get wheel() { return wheel; }, get steer() { return steer; },
-    pose: (state, look) => ({eye: wall ? eyeAt(wall, dRow, dCol, droop, sway) : [0, 0, 0], yaw: look.yaw, pitch: PITCH, roll: -sway * 0.8, feet: wall ? feetAt(wall, dRow, dCol) : [0, 0, 0]}),
+    pose: (state, look) => ({eye: wall ? eyeAt(wall, dRow, dCol, droop, sway) : [0, 0, 0], yaw: look.yaw, pitch: look.pitch === 0 ? PITCH : look.pitch, roll: -sway * 0.8, feet: wall ? feetAt(wall, dRow, dCol) : [0, 0, 0]}),
     input: (action, down, state) => {
       const inp = inputFor(MAP, action, down);
       if (inp && inp.t === "up" && state && canMove(state) && holdAt(state, state.row + 1, state.col + inp.d) === "none") flash = {text: "NO HOLD", until: clock + 0.9};          // the rules refuse it and say nothing: the view does
       return inp;
     },
     feedback: (prev, next) => SAY[next.last] || "",
-    hud: s => { const h = hudOf(s); return flash && clock < flash.until && !h.cue ? {...h, cue: flash.text, cueDim: true} : h; }, endLine,
+    hud: s => { const h = hudOf(s); return flash && clock < flash.until ? {...h, cue: flash.text, cueDim: true} : h; }, endLine,
   };
 }

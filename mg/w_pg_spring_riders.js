@@ -3,7 +3,7 @@
 // (docs/renders/playground/README.md: a horse, a duck and a bee on coil springs, origins on the base of the spring). The three are turned to face the way you came in, side by side
 // like a race line; yours is the one nearest to where you stood, the other two are the rivals, bouncing at the rate the rules give them. The camera is on your toy and tips with it.
 // The geometry is shared/mgw_pg_spring_riders.js. Where the scene has none (a scene that is not the playground) it builds three toys of its own in front of the player.
-import {FACE, yawOf, tiltOf, hopOf, rivalPhase, rivalTilt, tailHop, eyeAt, feetAt, pitchOf, rollOf, hud as hudOf, endLine, bounceSeconds} from "../shared/mgw_pg_spring_riders.js";
+import {FACE, yawOf, tiltOf, hopOf, rivalPhase, rivalTilt, tailHop, eyeAt, feetAt, pitchOf, rollOf, rivalPivot, hud as hudOf, endLine, bounceSeconds} from "../shared/mgw_pg_spring_riders.js";
 import {inputFor} from "../shared/mg_world.js";
 
 const MAP = {left: {t: "lean", d: "left"}, right: {t: "lean", d: "right"}, up: {t: "lean", d: "up"}, down: {t: "lean", d: "down"}};          // the arrows and WASD, the D-pad and the stick: a lean
@@ -34,6 +34,7 @@ export function build(THREE, scene, site) {
   let mineAt = 0, best = Infinity;
   toys.forEach((t, i) => { const d = Math.hypot(t.pivot[0] - site.at[0], t.pivot[2] - site.at[2]); if (d < best) { best = d; mineAt = i; } });
   const mine = toys[mineAt], rivals = toys.filter((_, i) => i !== mineAt);
+  for (const r of rivals) r.pivot = rivalPivot(mine.pivot, r.pivot);          // drawn in view: a little ahead and inside (restored with the rest)
   // the rider, as far as the rider can see: hands on the handle, knees and shoes beside the body. Local to the toy, so they tip with it; the others do not see them.
   const skin = mat(0x8a5a3c), jeans = mat(0x1a2236), shoe = mat(0x7a7a72), rider = new THREE.Group(); rider.name = "SpringRider_rider"; mine.obj.add(rider);
   for (const sz of [-1, 1]) {
@@ -78,7 +79,7 @@ export function build(THREE, scene, site) {
   const say = s => { const h = hudOf(s); if (s.over || s.phase > 0.6) return h; return s.last === "wrong" ? {...h, left: h.left + "   WRONG WAY"} : s.last === "late" ? {...h, left: h.left + "   TOO LATE"} : h; };
   return {
     update, destroy, facing, help: "Arrows or WASD: lean (up is forward)", intro: "Lean the way your toy tips before the bounce lands. Be first to the line; the other two are bouncing beside you.",
-    get tilt() { return cur.slice(); }, get hop() { return hop; }, get fallback() { return !!own; }, get over() { return over; }, get pivot() { return mine.pivot.slice(); }, get mine() { return mine.obj; },
+    get tilt() { return cur.slice(); }, get hop() { return hop; }, get fallback() { return !!own; }, get over() { return over; }, get pivot() { return mine.pivot.slice(); }, get rivalPivots() { return rivals.map(r => r.pivot.slice()); }, get mine() { return mine.obj; },
     get rivalObjs() { return rivals.map(r => r.obj); },
     pose: (state, look) => ({eye: eyeAt(mine.pivot, cur, hop), yaw: look.yaw, pitch: pitchOf(look.pitch, cur), roll: rollOf(cur), feet: feetAt(mine.pivot, hop)}),
     input: (action, down) => inputFor(MAP, action, down),
