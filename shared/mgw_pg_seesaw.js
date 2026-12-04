@@ -8,7 +8,7 @@ export const HALF = 2;                    // half the plank, m (length_m 4)
 export const TOP = 0.05;                  // the plank's top over its pivot, m
 export const EYE_UP = 0.68;               // a seated rider's eye over the plank's top, m
 export const TILT = 0.6, TILT_REDUCED = 0.2;      // how much of the plank's tilt the head follows
-export const AHEAD = 0.28;                // the handle in front of you, m
+export const AHEAD = 0.42;                // the handle in front of you, m
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // how far from the pivot someone sits, for `v` 0..1 (the overlay's own: 0.24 to 0.92 of the half)

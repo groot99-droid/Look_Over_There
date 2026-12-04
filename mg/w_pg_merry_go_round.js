@@ -87,7 +87,7 @@ export function build(THREE, scene, site) {
   return {
     update, destroy, reset, facing, help: "A: push as a bar reaches you · X: get on · arrows: the handhold that lights up",
     intro: "Push (A) as one of the three red bars reaches you. When it is fast enough, get on (X), then grab each handhold as it lights up.",
-    get deck() { return deck; }, get pivot() { return pivot.slice(); }, get dir() { return u.slice(); }, get turn() { return ph; }, get blend() { return bl; }, get fallback() { return !!own; },
+    get deck() { return deck; }, get pivot() { return pivot.slice(); }, get dir() { return u.slice(); }, get turn() { return ph; }, get blend() { return bl; }, get lit() { return litOf(last); }, get fallback() { return !!own; },
     pose: (state, look) => {
       const an = anchor(), f = over === "thrown" ? flung(fling) : {out: 0, down: 0, tip: 0}, dx = an.x - pivot[0], dz = an.z - pivot[2], d = Math.hypot(dx, dz) || 1;
       return {eye: [an.x + dx / d * f.out, an.y - f.down, an.z + dz / d * f.out], yaw: an.yaw + (look.yaw - facing), pitch: an.pitch + look.pitch + f.tip, roll: 0, feet: [an.x, Math.max(0, an.y - 1.5), an.z]};
