@@ -134,5 +134,44 @@ try {
     check("the wall, the lanes, the ball and the racket are taken out of the scene on leaving", await E.pg.evaluate(() => !window.__game.S.root.getObjectByName("Rally_world")));
     check("no page errors (rally, Esc)", E.errs.length === 0, E.errs.join(" | ")); await E.cx.close();
   }
+
+  // ======================================================== timed lap
+  if (want("lap")) {
+    const S = await session("lap"), {pg, info, wphase, shot} = S;
+    let i0 = await info();
+    check("?mg=lap starts in the world: the racetrack scene, the overlay shut, the activity HUD up", i0.active && i0.id === "lap" && i0.scene === "racetrack" && !i0.overlay && i0.hudShown === "block", JSON.stringify({s: i0.scene, o: i0.overlay, h: i0.hudShown}));
+    await wphase("play"); i0 = await info(); await shot("lap_1_start");
+    const g0 = await pg.evaluate(() => { const v = window.__game.MG.w.view, L = v.layout; return {start: v.start, fb: v.fallback, k: L.k, n: L.xs.length, total: window.__game.MG.w.state.total, xs: [Math.min(...L.xs), Math.max(...L.xs)], zs: [Math.min(...L.zs), Math.max(...L.zs)], yaw0: L.yaws[0]}; });
+    check("it finds the real start line (Paint_Black at x 6, z -33) and lays the rules' strip out from it, facing +x, inside the asphalt", !g0.fb && Math.abs(g0.start[0] - 6) < 0.1 && Math.abs(g0.start[1] + 33) < 0.1 && Math.abs(g0.yaw0 + Math.PI / 2) < 1e-6 && g0.n === g0.total + 1 && g0.xs[0] > -62 && g0.xs[1] < 62 && g0.zs[0] > -35 && g0.zs[1] < 32, JSON.stringify(g0));
+    check("the camera is the kart's: 0.95 m up, on the line, facing +x", Math.abs(i0.cam[1] - 0.95) < 0.02 && Math.abs(i0.cam[0] - 6) < 0.1 && Math.abs(i0.cam[2] + 33) < 0.1 && Math.abs(i0.camYaw + Math.PI / 2) < 0.05, JSON.stringify({cam: i0.cam, yaw: i0.camYaw}));
+    check("the HUD names the target, the clock, the speed and the first bend, and the keys", /Beat \d+\.\d s/.test(i0.goal) && /0\.0 \/ \d+\.\d s/.test(i0.left) && /NEXT \d+ km\/h in \d+ m/.test(i0.right) && /Hold Up/.test(i0.keys) && /Esc or B: leave/.test(i0.keys), JSON.stringify({g: i0.goal, l: i0.left, r: i0.right, k: i0.keys}));
+    const money0 = i0.money;
+    // drive it: the careful driver of the rules (their own `bot`) decides the pedal each frame; the key presses are real
+    await pg.evaluate(async () => { window.__lapBot = (await import("/shared/mg_lap.js")).bot; });
+    let held = null, shotsTaken = {};
+    const press = async d => { if (held === d) return; if (held === 1) await pg.keyboard.up("ArrowUp"); if (held === -1) await pg.keyboard.up("ArrowDown"); held = d; if (d === 1) await pg.keyboard.down("ArrowUp"); if (d === -1) await pg.keyboard.down("ArrowDown"); };
+    for (let guard = 0; guard < 20000; guard++) {
+      await pg.waitForFunction(() => { const w = window.__game.MG.w; return w.phase !== "play" || w.state.pedal !== window.__lapBot(w.state); }, null, {timeout: T, polling: "raf"});
+      const cur = await info(); if (cur.phase !== "play") break;
+      const d = await pg.evaluate(() => window.__lapBot(window.__game.MG.w.state)); await press(d);
+      const s = cur.st; if (!shotsTaken.run && s.pos > s.track[0].len + 25) { shotsTaken.run = 1; await shot("lap_2_run"); }
+      if (!shotsTaken.brake && d === -1 && s.v > 25) { shotsTaken.brake = 1; await shot("lap_3_brake"); }
+    }
+    if (held === 1) await pg.keyboard.up("ArrowUp"); if (held === -1) await pg.keyboard.up("ArrowDown");
+    await wphase("result"); const iR = await info();
+    check("played with real key presses to a win: the card is up and pays $3 to $10", iR.card === "flex" && iR.last.result.won === true && iR.last.pay >= 3 && iR.last.pay <= 10 && iR.pay === "+$" + iR.last.pay, JSON.stringify({last: iR.last, pay: iR.pay, st: {t: iR.st.t, target: iR.st.target, offs: iR.st.offs}}));
+    check("the pay landed once, through the page's pay", iR.money === money0 + iR.last.pay && iR.plays >= 1, JSON.stringify({money0, money: iR.money, plays: iR.plays}));
+    check("the kart reached the finish gate, and the run was under the target", iR.st.pos === iR.st.total && iR.st.t <= iR.st.target, JSON.stringify({pos: iR.st.pos, total: iR.st.total, t: iR.st.t}));
+    await shot("lap_4_result");
+    await pg.keyboard.press("Space"); await wphase("play"); const iA = await info();
+    check("A on the result card plays again: a new lap from the line, with the road laid again", iA.phase === "play" && iA.st.pos === 0 && iA.st.t < 2 && iA.st.offs === 0 && await pg.evaluate(() => window.__game.S.root.getObjectByName("Lap_world").children.filter(c => c.name === "Lap_road").length === 1));
+    check("no page errors (lap)", S.errs.length === 0, S.errs.join(" | "));
+    await S.cx.close();
+    const E = await session("lap", {seed: 9}); await E.wphase("play"); const e0 = await E.info();
+    await E.pg.keyboard.down("ArrowUp"); await new Promise(r => setTimeout(r, 600)); const eMid = await E.info(); await E.pg.keyboard.up("ArrowUp"); const eL = await leave(E);
+    check("Esc mid-lap leaves: the car had moved, the player is the page's again at the spot, and nothing was paid", eMid.st.pos > 0 && !eL.active && eL.money === e0.money && Math.abs(eL.p[0] - 3) < 0.05 && Math.abs(eL.p[2] + 33) < 0.05 && !eL.plays, JSON.stringify({pos: eMid.st.pos, m: [e0.money, eL.money], p: eL.p, plays: eL.plays}));
+    check("the road, the boards and the kart are taken out of the scene on leaving", await E.pg.evaluate(() => !window.__game.S.root.getObjectByName("Lap_world")));
+    check("no page errors (lap, Esc)", E.errs.length === 0, E.errs.join(" | ")); await E.cx.close();
+  }
 } finally { await browser.close(); srv.close && srv.close(); }
 console.log(failed ? `${failed} FAILED` : "all passed"); process.exit(failed ? 1 : 0);
