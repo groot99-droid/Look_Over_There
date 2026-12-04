@@ -47,7 +47,7 @@ export function build(THREE, scene, site) {
   }
   // the rider's hands, at the rider's place
   const hands = new THREE.Group(); hands.name = "MerryGoRound_hands"; scene.add(hands); added.push(hands);
-  const skin = mat(0x8a5a3c), hl = new THREE.Mesh(geo(new THREE.BoxGeometry(0.1, 0.09, 0.12)), skin), hr = new THREE.Mesh(geo(new THREE.BoxGeometry(0.1, 0.09, 0.12)), skin);
+  const skin = mat(0x8a5a3c), hl = new THREE.Mesh(geo(new THREE.BoxGeometry(0.07, 0.06, 0.09)), skin), hr = new THREE.Mesh(geo(new THREE.BoxGeometry(0.07, 0.06, 0.09)), skin);
   hands.add(hl, hr);
 
   let a = 0, v = 0, bl = 0, over = "", fling = 0, pushT = 0, wasPushed = false, ph = 0, last = null;

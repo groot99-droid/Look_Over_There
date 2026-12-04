@@ -38,7 +38,7 @@ export function build(THREE, scene, site) {
   // the rider's hands: the left on the rung you hang from, the right reaching for the next; forearms hang from them to where the shoulders are
   const hand = new THREE.Group(); hand.name = "MonkeyBars_hands"; root.add(hand);
   const mk = (g, m) => { const o = new THREE.Mesh(geo(g), m); hand.add(o); return o; };
-  const left = mk(new THREE.BoxGeometry(0.1, 0.09, 0.12), skin), right = mk(new THREE.BoxGeometry(0.1, 0.09, 0.12), skin);
+  const left = mk(new THREE.BoxGeometry(0.07, 0.06, 0.09), skin), right = mk(new THREE.BoxGeometry(0.07, 0.06, 0.09), skin);
   const lArm = mk(new THREE.BoxGeometry(0.07, 0.5, 0.07), sleeve), rArm = mk(new THREE.BoxGeometry(0.07, 0.5, 0.07), sleeve);
   const facing = yawOf(FACE);
   let vis = 0, fall = 0, state0 = null, dropped = false;                // vis: the rung you hang from, as a fraction while the hands move on; fall: seconds into a drop

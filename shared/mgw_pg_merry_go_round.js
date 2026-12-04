@@ -7,7 +7,7 @@ export const RADIUS = 1.6;                // the deck, m (the scene's Play_merry
 export const PUSH_R = 2.2;                // you push from this far out
 export const RIDE_R = 1.2;                // and ride this far from the middle
 export const EYE_PUSH = 1.5, EYE_RIDE = 1.15;     // eye heights: over the ground when you push, over the deck pivot when you ride, m
-export const PITCH_PUSH = -0.28, PITCH_RIDE = -0.5;
+export const PITCH_PUSH = -0.28, PITCH_RIDE = -0.4;
 export const BAR_Y = 0.78;                // the bars' height over the deck's pivot, m
 export const KNOB_Y = 0.68;               // the handholds'
 export const DEFAULT_U = [-1, 0];         // where you push from when the placement is no help

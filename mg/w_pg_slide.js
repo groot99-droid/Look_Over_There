@@ -19,8 +19,8 @@ export function build(THREE, scene, site) {
   const add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return keep(o, g); };
   const legs = [];
   for (const sx of [-0.16, 0.16]) {                                         // the rider's legs in front of the camera, along the chute (local -z is forward)
-    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.85), jeans); thigh.position.set(sx, 0.18, -0.55); body.add(thigh); legs.push(thigh);
-    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.26), shoe); sh.position.set(sx, 0.2, -1.1); body.add(sh); legs.push(sh);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.8), jeans); thigh.position.set(sx, 0.12, -0.55); body.add(thigh); legs.push(thigh);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.24), shoe); sh.position.set(sx, 0.14, -1.05); body.add(sh); legs.push(sh);
   }
   const start = [site.at[0] - 5.8, site.at[2] - 1.4];                     // over the scene's own slide platform (5.4 m west and 1.4 m north of its placement)
   const facing = yawOf(FACE);

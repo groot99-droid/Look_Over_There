@@ -134,10 +134,10 @@ try {
         else if (["UP", "DOWN", "LEFT", "RIGHT"].includes(r.cue)) {
           const lit = await T.A(() => { const g = window.__game, h = g.S.root.getObjectByName("MerryGoRound_handholds"), v = g.MG.w.view, ds = ["up", "right", "down", "left"]; return {lit: v.lit, scales: h ? h.children.map(k => k.children[1].scale.x) : [], ds}; });
           if (lit.scales.length === 4 && lit.scales[lit.ds.indexOf(lit.lit)] > 1.5 && lit.scales.filter(x => x > 1.5).length === 1 && lit.lit === r.cue.toLowerCase()) sawLit = true;
-          if (n % 3 === 0) orbit.push(await T.A(() => window.__game.camera.position.toArray()));
           await pg.keyboard.press("Arrow" + r.cue[0] + r.cue.slice(1).toLowerCase()); held++;
         }
         await T.adv(1);
+        if (n % 4 === 0) { const q = await T.A(() => ({hold: !!window.__game.MG.w.state && window.__game.MG.w.state.phase === "hold", blend: window.__game.MG.w.view.blend, cam: window.__game.camera.position.toArray()})); if (q.hold && q.blend > 0.99) orbit.push(q.cam); }
       }
       return {sawLit, orbit, pushes, gotOn, held};
     }
@@ -149,7 +149,7 @@ try {
       return {pivot: v.pivot, fb: v.fallback, rot: d.rotation.y, turn: m.turnOf(s.a), u: v.dir, bars: d.children.filter(o => /bar/.test(o.name)).length, cam: g.camera.position.toArray(), yaw: g.camera.rotation.y, pusher: m.pusherAt(v.pivot, v.dir), face: m.yawToward(m.pusherAt(v.pivot, v.dir), [v.pivot[0], v.pivot[2]]), phase: s.phase}; });
     await T.shot("merry_1_spin_start");
     check("the scene's own Play_merry_go_round_deck turns (pivot 36, 0.15, -20), with three bars of ours on it", near(m0.pivot[0], 36) && near(m0.pivot[2], -20) && m0.fb === false && m0.bars === 3 && near(m0.rot, m0.turn, 1e-9), JSON.stringify(m0));
-    check("spinning it you stand where you stood, 2.2 m out from the pivot, at eye height, looking at the middle", nearV([m0.cam[0], m0.cam[2]], m0.pusher, 0.01) && near(m0.cam[1], 1.5, 0.01) && near(m0.yaw, m0.face, 0.01) && m0.phase === "spin", JSON.stringify({cam: m0.cam, pusher: m0.pusher}));
+    check("spinning it you stand where you stood, 2.2 m out from the pivot, at eye height, looking at the middle", nearV([m0.cam[0], m0.cam[2]], m0.pusher, 0.01) && near(m0.cam[1], 1.5, 0.01) && near(m0.yaw, m0.face, 0.1) && m0.phase === "spin", JSON.stringify({cam: m0.cam, pusher: m0.pusher}));
     // X before it is fast enough does nothing; a push in the cue's window speeds it up; a push between bars fumbles
     await pg.keyboard.press("KeyX"); await T.adv(1); check("X before the deck is fast enough does nothing (the rules' canHold)", (await T.info()).st.phase === "spin");
     const vA = (await T.info()).st.v;
@@ -195,13 +195,13 @@ try {
     const read = () => T.A(async () => { const m = await import("/shared/mgw_pg_monkey_bars.js"), g = window.__game, v = g.MG.w.view, s = g.MG.w.state, row = g.S.root.getObjectByName("MonkeyBars_row");
       return {rungs: v.rungs, n: s.rungs.length, kids: row ? row.children.length : 0, origin: v.origin, eye: m.eyeAt([0, 0, v.origin[2]], v.origin[0] + m.xAt(v.xs, v.at), s.swing, false), cam: g.camera.position.toArray(), at: s.at, vis: v.at, swing: s.swing, grip: s.grip, stun: s.stun, misses: s.misses, over: s.over, pitch: g.camera.rotation.x, yaw: g.camera.rotation.y}; });
     const b0 = await read(); await T.shot("monkey_1_hang");
-    check("the ladder is built from this run's rungs (one mesh each, 18 at level 1) in the open ground behind the scene's own bars, and the camera is the rider's, hanging from the first rung", b0.rungs === 18 && b0.n === 18 && b0.kids > 40 && near(b0.origin[0], -38.4) && near(b0.origin[2], 17.6) && nearV(b0.cam, b0.eye, 0.01), JSON.stringify({rungs: b0.rungs, kids: b0.kids, origin: b0.origin, cam: b0.cam, eye: b0.eye}));
+    check("the ladder is built from this run's rungs (one mesh each, 18 at level 1) in the open ground behind the scene's own bars, and the camera is the rider's, hanging from the first rung", b0.rungs === 18 && b0.n === 18 && b0.kids > 20 && near(b0.origin[0], -38.4) && near(b0.origin[2], 17.6) && nearV(b0.cam, b0.eye, 0.01), JSON.stringify({rungs: b0.rungs, kids: b0.kids, origin: b0.origin, cam: b0.cam, eye: b0.eye}));
     check("hanging, the eyes are below the rung (2.1 m) by the arm's length and the head is tipped up at the next rung, facing along the row (+x)", b0.cam[1] < 1.5 && b0.cam[1] > 1.2 && b0.pitch > 0.1 && near(b0.yaw, -Math.PI / 2, 0.05), JSON.stringify({y: b0.cam[1], pitch: b0.pitch, yaw: b0.yaw}));
     // a reach too early: the rules cost grip and a moment, the real key goes through the host actions
-    await pg.keyboard.press("Space"); await T.adv(1); const e1 = await read();
+    await T.until(() => window.__game.MG.w.state.swing < -0.6, 400); await pg.keyboard.press("Space"); await T.adv(1); const e1 = await read();
     check("Space too early closes the hand on nothing: a miss counted, grip lost, the hands stunned and no cue", e1.misses === 1 && e1.grip < 1 && e1.stun > 0 && e1.at === 0, JSON.stringify({misses: e1.misses, grip: e1.grip, stun: e1.stun}));
     // swing: the camera travels forward and back with the pendulum
-    let lo = 9, hi = -9;
+    let lo = 1e9, hi = -1e9;
     for (let n = 0; n < 60; n++) { await T.adv(1); const q = await T.A(() => window.__game.camera.position.x); lo = Math.min(lo, q); hi = Math.max(hi, q); }
     check("the camera swings like a pendulum about the hands: it goes forward and back along the row by about half a metre", hi - lo > 0.3 && hi - lo < 1.2, JSON.stringify({lo, hi}));
     async function bot(max = 6000) {

@@ -28,8 +28,8 @@ export function build(THREE, scene, site) {
   box(0.04, 0.4, 0.04, steel2, AHEAD, TOP + 0.2, 0, me);                                        // the bar in front of you, on a post
   const grip = box(0.04, 0.04, 0.4, steel2, AHEAD, TOP + 0.41, 0, me); grip.name = "grip";
   for (const sz of [-1, 1]) {
-    box(0.07, 0.07, 0.07, skin, AHEAD, TOP + 0.43, sz * 0.17, me);                              // a hand on the bar
-    const arm = box(0.05, 0.05, 0.4, skin, AHEAD * 0.5, TOP + 0.5, sz * 0.2, me); arm.rotation.z = -0.4; arm.rotation.y = sz * -0.18;
+    box(0.05, 0.05, 0.05, skin, AHEAD, TOP + 0.43, sz * 0.17, me);                              // a hand on the bar
+    const arm = box(0.035, 0.035, 0.4, skin, AHEAD * 0.5, TOP + 0.5, sz * 0.2, me); arm.rotation.z = -0.4; arm.rotation.y = sz * -0.18;
     box(0.5, 0.13, 0.13, jeans, 0.12, TOP + 0.07, sz * 0.2, me);                                // a thigh along the plank
     const shin = box(0.12, 0.45, 0.12, jeans, 0.4, TOP - 0.12, sz * 0.24, me); shin.rotation.z = 0.15;
     box(0.26, 0.08, 0.11, shoe, 0.5, TOP - 0.36, sz * 0.24, me);
