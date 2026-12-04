@@ -7,7 +7,7 @@ export const TABLE = {w: 3.7, d: 1.1, h: 0.78};              // the slab: width,
 export const PLATE_GAP = 1.15, PLATE_R = 0.6, PLATE_T = 0.03;
 export const DISC_T = 0.1, GAP = 0.012;
 export const TOP = TABLE.h + PLATE_T;                         // where a stone sits on a plate
-export const HOVER = TOP + 0.8;                               // how high the stone in your hand is held
+export const HOVER = TOP + 0.6;                               // how high the stone in your hand is held
 export const EYE = {h: 1.65, back: 3.0, pitch: -0.34};         // you stand this far from the table's middle, eyes this high, looking down at it
 export const CENTRE_V = 0.55;                                 // the plates are this far forward of the table's edge (the table's middle)
 export const STONE_LOOK = [0.34, 0.50, 0.62, 0.74, 0.84];     // a stone's grey-brown by size, lightest the biggest (a lightness)
@@ -28,7 +28,7 @@ export const wobbleOffset = (t, amp = 0.045) => t < 0 ? 0 : Math.sin(t * 46) * a
 
 // the pile comes down: where stone `size` has got to `t` seconds after the topple, from where it stood ({u, y}). Deterministic: no random.
 export function toppleAt(from, size, t) {
-  const vu = ((size * 37) % 7 - 3) * 0.5 + (from.u === 0 ? 0.3 : 0), vz = 0.7 + ((size * 5) % 4) * 0.35 * (size % 2 ? 1 : -0.6), vy = 0.9 + (size % 3) * 0.3;
+  const vu = ((size * 37) % 7 - 3) * 0.5 + (from.u === 0 ? 0.3 : 0), vz = -(0.8 + ((size * 5) % 4) * 0.3), vy = 0.9 + (size % 3) * 0.3;
   const u = from.u + vu * t, z = vz * t;
   const onTable = Math.abs(u) < TABLE.w / 2 && Math.abs(z) < TABLE.d / 2 - 0.05;
   const floor = onTable ? TOP + DISC_T / 2 : DISC_T / 2;

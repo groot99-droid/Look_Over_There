@@ -17,7 +17,7 @@ export function build(THREE, scene, site) {
   const W = (u, v, y = 0) => toWorld(o, FWD, u, v, y);
   const stemMat = K.mat(0xd9ccb0);
   let n = 0, shrooms = [], ang = 0, stomp = null, flash = null, pending = false, st = null, t = 0, curTarget = 0;
-  const beamGeo = new THREE.CylinderGeometry(0.1, 0.3, 2.4, 14, 1, true);
+  const beamGeo = new THREE.CylinderGeometry(0.08, 0.24, 1.7, 14, 1, true);
   function make(count) {
     for (const s of shrooms) { s.group.parent && s.group.parent.remove(s.group); s.cap.material.dispose(); s.beam.material.dispose(); }
     shrooms = []; n = count;
@@ -28,7 +28,7 @@ export function build(THREE, scene, site) {
       cap.scale.set(CAP.r, CAP.h * 0.62, CAP.r); cap.position.y = CAP.h * 0.55;
       for (let k = 0; k < 5; k++) { const a = k * 1.9 + i, dot = K.add(new THREE.SphereGeometry(0.06, 8, 6), K.basic(0xf2e8d0), g); dot.scale.y = 0.4; dot.position.set(Math.cos(a) * CAP.r * 0.55, CAP.h * 0.55 + CAP.h * 0.62 * Math.sqrt(1 - 0.3) - 0.02, Math.sin(a) * CAP.r * 0.55); }
       const bm = new THREE.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide});
-      const beam = new THREE.Mesh(beamGeo, bm); beam.position.y = 1.25; g.add(beam);
+      const beam = new THREE.Mesh(beamGeo, bm); beam.position.y = 0.95; g.add(beam);
       shrooms.push({group: g, cap, beam, mat: cm, glow: 0});
     }
   }
