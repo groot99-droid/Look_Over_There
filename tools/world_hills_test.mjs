@@ -197,6 +197,7 @@ if (want("hopscotch")) {
 // ---------------------------------------------------------------- the overlay is still there, and reduced motion starts
 if (want("extras")) {
   const pu = await open("ring", 7, "&mgui=1"); await pu.waitForFunction(() => window.__game && window.__game.MG.host.isOpen, null, {timeout: 240000});
+  await pu.waitForFunction(() => !!document.querySelector("#mg-stage canvas"), null, {timeout: 60000}).catch(() => {});
   check("?mgui=1 still forces the 2D overlay for the ring: the #mg overlay is up with its canvas and the in-world activity is not", await pu.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && !!document.querySelector("#mg-stage canvas")));
   await pu.context().close();
   for (const id of ["stones", "ring", "doorframe", "hopscotch"]) {
