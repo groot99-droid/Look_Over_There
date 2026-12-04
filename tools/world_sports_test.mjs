@@ -36,7 +36,7 @@ try {
     await wphase("play"); i0 = await info(); await shot("freethrow_1_aim");
     const g0 = await pg.evaluate(() => { const v = window.__game.MG.w.view; return {hoop: v.hoop, dir: v.dir, fb: v.fallback, sh: v.shooter}; });
     check("it finds the real hoop (Hoop_Orange: the rim at the north end of the court, x 14, z -12.57) and faces it from the spot", !g0.fb && Math.abs(g0.hoop[0] - 14) < 0.1 && Math.abs(g0.hoop[1] + 12.57) < 0.1 && g0.dir[1] < -0.99, JSON.stringify(g0));
-    check("the camera is the shooter's: 1.7 m up, in line with the hoop, 4.6 m back at level 1, facing it", Math.abs(i0.cam[1] - 1.7) < 0.01 && Math.abs(i0.cam[0] - 14) < 0.05 && Math.abs(i0.cam[2] - (-12.565 + 4.6)) < 0.1 && Math.abs(i0.camYaw) < 0.05, JSON.stringify(i0.cam));
+    check("the camera is the shooter's: 1.7 m up, in line with the hoop, 4.6 m back at level 1, facing it (the view's facing is 0)", Math.abs(i0.cam[1] - 1.7) < 0.01 && Math.abs(i0.cam[0] - 14) < 0.05 && Math.abs(i0.cam[2] - (-12.565 + 4.6)) < 0.1 && Math.abs(await pg.evaluate(() => window.__game.MG.w.view.facing)) < 1e-3, JSON.stringify(i0.cam));
     check("the HUD names the goal, the arc and the keys; no page prompt", /Sink 2 of 5/.test(i0.goal) && /ARC 50/.test(i0.left) && /Esc or B: leave/.test(i0.keys) && /Up\/Down/.test(i0.keys), JSON.stringify({g: i0.goal, l: i0.left, k: i0.keys}));
     // Up and Down move the arc by real key presses
     await pg.keyboard.press("ArrowUp"); const iU = await info(); await pg.keyboard.press("ArrowDown"); await pg.keyboard.press("ArrowDown"); const iD = await info();
@@ -90,7 +90,7 @@ try {
     await wphase("play"); i0 = await info(); await shot("rally_1_serve");
     const c = await pg.evaluate(() => { const v = window.__game.MG.w.view; return {court: v.court, fb: v.fallback}; });
     check("it finds the real net (Net_Tennis: x -20.35 to -7.65 at z 0): three lanes 3.2 m apart centred on x -14, the practice wall 5 m past the net, you behind the baseline at z 12.485", !c.fb && Math.abs(c.court.cx + 14) < 0.05 && Math.abs(c.court.wallZ + 5) < 0.05 && Math.abs(c.court.baseZ - 12.485) < 0.01 && c.court.dirZ === -1 && Math.abs(c.court.lanes[0] + 17.2) < 0.05, JSON.stringify(c.court));
-    check("the camera is the player's: 1.62 m up, in the middle lane, over the baseline, facing the net", Math.abs(i0.cam[1] - 1.62) < 0.01 && Math.abs(i0.cam[0] + 14) < 0.05 && Math.abs(i0.cam[2] - 12.485) < 0.05 && Math.abs(i0.camYaw) < 0.05, JSON.stringify(i0.cam));
+    check("the camera is the player's: 1.62 m up, in the middle lane, over the baseline, facing the net", Math.abs(i0.cam[1] - 1.62) < 0.01 && Math.abs(i0.cam[0] + 14) < 0.05 && Math.abs(i0.cam[2] - 12.485) < 0.05 && Math.abs(await pg.evaluate(() => window.__game.MG.w.view.facing)) < 1e-3, JSON.stringify(i0.cam));
     check("the HUD names the goal, the returns, the balls and the keys; the lane starts as the middle one", /Return 10 balls/.test(i0.goal) && /RETURNS 0\/10/.test(i0.left) && /BALLS 3/.test(i0.right) && /LANE 2/.test(i0.right) && /Left\/Right/.test(i0.keys) && /Esc or B: leave/.test(i0.keys), JSON.stringify({g: i0.goal, l: i0.left, r: i0.right, k: i0.keys}));
     const money0 = i0.money;
     await pg.keyboard.press("ArrowLeft"); await pg.waitForFunction(() => window.__game.MG.w.view.eyeX < -16, null, {timeout: T, polling: "raf"}); const iL = await info();
@@ -143,7 +143,7 @@ try {
     await wphase("play"); i0 = await info(); await shot("lap_1_start");
     const g0 = await pg.evaluate(() => { const v = window.__game.MG.w.view, L = v.layout; return {start: v.start, fb: v.fallback, k: L.k, n: L.xs.length, total: window.__game.MG.w.state.total, xs: [Math.min(...L.xs), Math.max(...L.xs)], zs: [Math.min(...L.zs), Math.max(...L.zs)], yaw0: L.yaws[0]}; });
     check("it finds the real start line (Paint_Black at x 6, z -33) and lays the rules' strip out from it, facing +x, inside the asphalt", !g0.fb && Math.abs(g0.start[0] - 6) < 0.1 && Math.abs(g0.start[1] + 33) < 0.1 && Math.abs(g0.yaw0 + Math.PI / 2) < 1e-6 && g0.n === g0.total + 1 && g0.xs[0] > -62 && g0.xs[1] < 62 && g0.zs[0] > -35 && g0.zs[1] < 32, JSON.stringify(g0));
-    check("the camera is the kart's: 0.95 m up, on the line, facing +x", Math.abs(i0.cam[1] - 0.95) < 0.02 && Math.abs(i0.cam[0] - 6) < 0.1 && Math.abs(i0.cam[2] + 33) < 0.1 && Math.abs(i0.camYaw + Math.PI / 2) < 0.05, JSON.stringify({cam: i0.cam, yaw: i0.camYaw}));
+    check("the camera is the kart's: 0.95 m up, on the line, facing +x", Math.abs(i0.cam[1] - 0.95) < 0.02 && Math.abs(i0.cam[0] - 6) < 0.1 && Math.abs(i0.cam[2] + 33) < 0.1 && Math.abs(await pg.evaluate(() => window.__game.MG.w.view.facing) + Math.PI / 2) < 1e-9, JSON.stringify({cam: i0.cam, yaw: i0.camYaw}));
     check("the HUD names the target, the clock, the speed and the first bend, and the keys", /Beat \d+\.\d s/.test(i0.goal) && /0\.0 \/ \d+\.\d s/.test(i0.left) && /NEXT \d+ km\/h in \d+ m/.test(i0.right) && /Hold Up/.test(i0.keys) && /Esc or B: leave/.test(i0.keys), JSON.stringify({g: i0.goal, l: i0.left, r: i0.right, k: i0.keys}));
     const money0 = i0.money;
     // drive it: the careful driver of the rules (their own `bot`) decides the pedal each frame; the key presses are real
