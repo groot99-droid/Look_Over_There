@@ -36,10 +36,10 @@ export const GAMES = [
   G("freethrow", "Free throws", "skill", "shoot hoops", "Set the angle, stop the power meter, sink as many as you can.", {min: 2, max: 8, cap: 16}, "the basketball court (sports)"),
   G("rally", "Rally", "skill", "play a rally", "Serve, then meet each return in time and keep the rally going.", {min: 2, max: 8, cap: 16}, "the tennis court (sports)"),
   G("lap", "Timed lap", "skill", "run a timed lap", "Brake before the bend, accelerate out of it, beat the lap time.", {min: 2, max: 10, cap: 20}, "the racetrack's start line"),
-  G("stones", "Stacking stones", "puzzle", "stack the stones", "Stack the stones by size without toppling the pile.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("ring", "Mushroom ring", "puzzle", "step into the mushroom ring", "Watch the mushrooms light, then step on them in the same order.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("doorframe", "Lone door frame", "puzzle", "study the door frame", "Walk round it and through it in the order the frame shows.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("hopscotch", "Hopscotch", "puzzle", "play hopscotch", "Hop the grid: one foot or two, and never the square with the stone on it.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
+  G("stones", "Stacking stones", "puzzle", "stack the stones", "Stack the stones by size without toppling the pile.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("ring", "Mushroom ring", "puzzle", "step into the mushroom ring", "Watch the mushrooms light, then step on them in the same order.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("doorframe", "Lone door frame", "puzzle", "study the door frame", "Walk round it and through it in the order the frame shows.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("hopscotch", "Hopscotch", "puzzle", "play hopscotch", "Hop the grid: one foot or two, and never the square with the stone on it.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
   G("mirror", "The right mirror", "puzzle", "look into the mirrors", "One reflection is right. Find what is wrong in each of the others.", {min: 3, max: 10, first: 15, cap: 25}, "the mirror bathroom"),
 ];
 const BY_ID = new Map(GAMES.map(g => [g.id, g]));
