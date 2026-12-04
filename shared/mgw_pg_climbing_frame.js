@@ -5,7 +5,7 @@ import {holdAt, canMove, HANG} from "./mg_pg_climbing_frame.js";
 export const FACE = [-1, 0];              // the rider faces -x, at a wall west of where it stood (the spot looks east, at the scene's own frame)
 export const ROW_H = 0.45, COL_W = 0.55;  // the wall's holds: a row is 0.45 m, a column 0.55 m
 export const BASE = 0.7;                  // the ground row's holds are this high, m
-export const GAP = 1.15;                  // the eyes are this far off the wall, m
+export const GAP = 1.6;                   // the eyes are this far off the wall, m
 export const EYE_UP = 0.62;               // and this far over the hands
 export const PITCH = 0.12;                // the head looks a little up the wall
 export const WALL_AT = 4.0;               // the wall's face is this far west of where the player stood (the placement)
@@ -44,7 +44,7 @@ export function cueOf(s) {
   return {cue: "", cueDim: false};
 }
 export function hud(s) {
-  return {...cueOf(s), goal: "Left, up, right: take a hold above you. A tilted hold is loose. Down goes back. Beat the other climber to the deck.",
+  return {...cueOf(s), goal: "Take a hold above you; a tilted one is loose. Down goes back. Beat the other climber.",
     left: `ROW ${s.row} / ${s.rows}`, right: `OTHER CLIMBER ${Math.floor(s.rival)} / ${s.rows}   SLIPS ${s.slips}`};
 }
 export const endLine = r => r && r.won ? "The deck. The other climber stops and climbs back down." : "The other climber is on the deck, looking at nothing.";

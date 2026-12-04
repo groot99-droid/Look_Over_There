@@ -1,14 +1,14 @@
 // In-world playground games, group B (docs/MINIGAMES.md, "In-world activities"): the sandbox, the spring riders and the climbing frame, each played in the playground with real key
 // presses through the dev hook (?mg=<id>&level=1&seed=S) to a win and a pay; Esc leaves and pays nothing; the equipment the scene owns is put back; a scene with no such
 // equipment gets its own. With MG_SHOTS=<folder> each game is written there as PNGs (deviceScaleFactor 1) mid-action, to look at.
-// Needs Playwright + Chromium and internet for three.js from unpkg. Usage: node tools/world_pgB_test.mjs
+// Needs Playwright + Chromium and internet for three.js from unpkg. Usage: node tools/world_pgB_test.mjs   (ONLY=<id> runs one game)
 import {createRequire} from "node:module";
 import {createServer} from "../server/server.js";
 const {chromium} = createRequire(import.meta.url)("playwright");
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log((ok ? "PASS " : "FAIL ") + name + (extra ? "  " + extra : "")); if (!ok) failed++; };
 const browser = await chromium.launch({args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
-const srv = await createServer({countdownMs: 60000, log: () => {}}), shots = process.env.MG_SHOTS, errs = [];
+const only = process.env.ONLY || "", srv = await createServer({countdownMs: 60000, log: () => {}}), shots = process.env.MG_SHOTS, errs = [];
 const URL = q => `http://localhost:${srv.port}/?${q}`;
 const KEY = {up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight"};
 try {
@@ -40,7 +40,7 @@ try {
   };
 
   // ======================================================== the sandbox
-  {
+  if (!only || only === "pg_sandbox") {
     const id = "pg_sandbox", t = await open(`mg=${id}&level=1&seed=7`), {pg, W, shot, info, wphase} = t;
     let i0 = await info(); await common(id, t, i0, {keys: /trowel/, goal: /steps, across and down/});
     await wphase("play"); i0 = await info(); await shot("sandbox_1_start");
@@ -88,11 +88,11 @@ try {
   }
 
   // ======================================================== the spring riders
-  {
+  if (!only || only === "pg_spring_riders") {
     const id = "pg_spring_riders", t = await open(`mg=${id}&level=1&seed=7`), {pg, W, shot, info, wphase} = t;
     let i0 = await info(); await common(id, t, i0, {keys: /lean/, goal: /Lean left or right/});
     await wphase("play"); i0 = await info();
-    const V = () => W(() => { const v = window.__game.MG.w.view, r = window.__game.S.root, q = n => r.getObjectByName("Play_spring_riders_rider" + n); return {pivot: v && v.pivot, tilt: v && v.tilt, hop: v && v.hop, over: v && v.over, fb: v && v.fallback, mine: v && v.mine.name, rivals: v && v.rivalObjs.map(o => o.name), y: [1, 2, 3].map(n => q(n).position.y), quat: [1, 2, 3].map(n => q(n).quaternion.toArray())}; });
+    const V = () => W(() => { const v = window.__game.MG.w.view, r = window.__game.S.root, q = n => r.getObjectByName("Play_spring_riders_rider" + n); return {pivot: v && v.pivot, tilt: v && v.tilt, hop: v && v.hop, over: v && v.over, fb: v && v.fallback, mine: v && v.mine.name, rivals: v && v.rivalObjs.map(o => o.name), y: [1, 2, 3].map(n => q(n) ? q(n).position.y : null), quat: [1, 2, 3].map(n => q(n) ? q(n).quaternion.toArray() : null)}; });
     const v0 = await V();
     check("yours is the duck, the one nearest the placement (the middle toy, 12, 20); the other two are the rivals; all three are turned to face +z, side by side", v0.mine === "Play_spring_riders_rider2" && v0.rivals.join() === "Play_spring_riders_rider1,Play_spring_riders_rider3" && Math.abs(v0.pivot[0] - 12) < 0.01 && Math.abs(v0.pivot[2] - 20) < 0.01 && v0.fb === false, JSON.stringify(v0));
     check("the camera is the rider's on the toy: 1.35 m over the spring's base, facing +z", Math.abs(i0.cam[0] - 12) < 0.05 && Math.abs(i0.cam[1] - 1.45) < 0.25 && Math.abs(i0.cam[2] - 20) < 0.1 && Math.abs(Math.abs(i0.yaw) - Math.PI) < 0.05, JSON.stringify({cam: i0.cam, yaw: i0.yaw}));
@@ -145,14 +145,14 @@ try {
   }
 
   // ======================================================== the climbing frame
-  {
+  if (!only || only === "pg_climbing_frame") {
     const id = "pg_climbing_frame", t = await open(`mg=${id}&level=1&seed=1`), {pg, W, shot, info, wphase} = t;
-    let i0 = await info(); await common(id, t, i0, {keys: /Left, up, right/, goal: /take a hold above you/});
+    let i0 = await info(); await common(id, t, i0, {keys: /Left, up, right/, goal: /hold above you/});
     await wphase("play"); i0 = await info();
     const V = () => W(() => { const v = window.__game.MG.w.view, w = v.wall, r = window.__game.S.root; return {wall: w, dRow: v.dRow, dCol: v.dCol, hands: v.hands.position.toArray(), other: v.otherClimber.position.y, falling: v.falling, steer: v.steer, wheelZ: r.getObjectByName("Play_climbing_frame_wheel").rotation.z, holds: v.cells.flat().filter(c => c.m).length, loose: v.cells.flat().filter(c => c.ch === "l").length}; });
     const v0 = await V();
     check("the wall is the view's own, west of the placement: a hold for every firm, loose and slick cell of the rules' grid, tall enough for the level's 16 rows", v0.wall && Math.abs(v0.wall.x - 28.4) < 0.01 && v0.wall.rows === 16 && v0.wall.cols === 5 && v0.holds === (await info()).st.grid.join("").replace(/n/g, "").length, JSON.stringify({wall: v0.wall, holds: v0.holds}));
-    check("the camera is yours on the wall: 1.15 m off it, over your hands on the start hold, facing -x", Math.abs(i0.cam[0] - 29.55) < 0.05 && Math.abs(i0.cam[2] - 20) < 0.1 && i0.cam[1] > 1.2 && i0.cam[1] < 1.6 && Math.abs(i0.yaw - Math.PI / 2) < 0.05, JSON.stringify({cam: i0.cam, yaw: i0.yaw}));
+    check("the camera is yours on the wall: 1.6 m off it, over your hands on the start hold, facing -x", Math.abs(i0.cam[0] - 30.0) < 0.05 && Math.abs(i0.cam[2] - 20) < 0.1 && i0.cam[1] > 1.2 && i0.cam[1] < 1.6 && Math.abs(i0.yaw - Math.PI / 2) < 0.05, JSON.stringify({cam: i0.cam, yaw: i0.yaw}));
     await shot("climb_1_start");
     // seed 1 has a loose hold up-left of the start: take it. The rules refuse nothing: it comes off in your hand and you hang.
     check("the start is as seed 1 deals it: a loose hold up and to the left", i0.st.grid[1][i0.st.col - 1] === "l", i0.st.grid[1]);
@@ -189,7 +189,7 @@ try {
     check("A on the card plays again: a fresh wall from the ground (a new grid, the other climber back at the bottom)", i4.st.row === 0 && i4.st.slips === 0 && v4.loose === i4.st.grid.join("").split("l").length - 1 && v4.dRow < 1, JSON.stringify({row: i4.st.row, dRow: v4.dRow}));
     await pg.keyboard.press("Escape"); await t.gone(); const i5 = await info();
     const rest = await W(() => ({wheel: window.__game.S.root.getObjectByName("Play_climbing_frame_wheel").quaternion.toArray(), wall: !!window.__game.S.root.getObjectByName("Climbing_wall")}));
-    check("Esc mid-game leaves: back where the player stood, the wheel is put back, the wall is taken down, nothing more is paid", !i5.active && Math.abs(i5.p[0] - 28.8) < 0.05 && Math.abs(i5.p[2] - 20) < 0.05 && rest.wheel.every((q, k) => Math.abs(q - [0, 0, 0, 1][k]) < 1e-6) && !rest.wall && await W(() => window.__game.MG.st.plays.pg_climbing_frame) === 1 && await W(() => window.__game.MG.st.earned.pg_climbing_frame) === c.last.pay, JSON.stringify({p: i5.p, rest}));
+    check("Esc mid-game leaves: back where the player stood, the wheel is put back, the wall is taken down, nothing more is paid", !i5.active && Math.abs(i5.p[0] - 32.4) < 0.05 && Math.abs(i5.p[2] - 20) < 0.05 && rest.wheel.every((q, k) => Math.abs(q - [0, 0, 0, 1][k]) < 1e-6) && !rest.wall && await W(() => window.__game.MG.st.plays.pg_climbing_frame) === 1 && await W(() => window.__game.MG.st.earned.pg_climbing_frame) === c.last.pay, JSON.stringify({p: i5.p, rest}));
     await W(() => { for (let k = 0; k < 3; k++) window.__game.sim(0.05, k); });
     check("back on foot the placement answers F again, and F climbs again", await W(() => window.__game.mgPrompt()) === "Press F to climb the frame" && await W(() => window.__game.tryMinigame()) === true);
     await pg.waitForFunction(() => window.__game.MG.w.active, null, {timeout: 30000}); await pg.keyboard.press("Escape"); await t.gone();
@@ -206,7 +206,7 @@ try {
 
   // reduced motion: you are in place at once (no walk), no particles or sway, and no page errors
   const cr = await browser.newContext({viewport: {width: 900, height: 700}, deviceScaleFactor: 1, reducedMotion: "reduce"}), errR = [];
-  for (const id of ["pg_sandbox", "pg_spring_riders", "pg_climbing_frame"]) {
+  for (const id of ["pg_sandbox", "pg_spring_riders", "pg_climbing_frame"].filter(i => !only || i === only)) {
     const pr = await cr.newPage(); pr.on("pageerror", e => errR.push(e.message));
     await pr.goto(URL(`mg=${id}&level=1&seed=7`)); await pr.waitForFunction(() => window.__game && window.__game.MG.w && window.__game.MG.w.active, null, {timeout: 240000});
     await pr.waitForFunction(() => window.__game.MG.w.phase === "play", null, {timeout: 5000});

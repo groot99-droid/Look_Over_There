@@ -17,8 +17,8 @@ export function build(THREE, scene, site) {
   const geo = g => { geos.push(g); return g; };
   const wheel = site.find(WHEEL_NAME); if (wheel) saved.push({o: wheel, q: wheel.quaternion.clone()});
   const root = new THREE.Group(); root.name = "Climbing_wall"; scene.add(root); added.push(root);
-  const green = mat(0x5fbf6a), looseM = mat(0x69c474), slickM = mat(0x9fe6ee, {emissive: 0x2a5a60}), panel = mat(0xe9dff0), post = mat(0x4aa860), band = mat(0xc9b6d8), timber = mat(0xb98b55), red = mat(0xd04a4a), skin = mat(0x8a5a3c), steel = mat(0x8a8d93);
-  const holdGeo = geo(new THREE.BoxGeometry(0.14, 0.08, 0.36)), kinds = {f: green, l: looseM, s: slickM};
+  const green = mat(0x39a24a), looseM = mat(0x43ab52), slickM = mat(0x6fd0dc, {emissive: 0x103a40}), panel = mat(0x6f63b5), post = mat(0x2f8a46), band = mat(0x5547a0), timber = mat(0x8a5a2e), red = mat(0xd04a4a), skin = mat(0x8a5a3c), steel = mat(0x8a8d93);
+  const holdGeo = geo(new THREE.BoxGeometry(0.12, 0.07, 0.28)), kinds = {f: green, l: looseM, s: slickM};
   let wall = null, cells = [], falling = [], rival = null, hands = null, built = false;
   const facing = yawOf(FACE), reduced = !!site.reduced;
   let dRow = 0, dCol = 0, droop = 0, clock = 0, sway = 0, lastS = null, steer = 0, flash = null;

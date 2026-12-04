@@ -58,7 +58,7 @@ export function cueOf(s) {
 }
 export function hud(s) {
   const any = s.bucks.some(b => b.against), four = s.bucks.some(b => b.dir === "up" || b.dir === "down");
-  const goal = (four ? "Lean the way the toy tips before the bounce lands. Up is forward." : "Lean left or right, the way the toy tips, before the bounce lands.") + (any ? " AGAINST: lean the other way." : "");
+  const goal = (four ? "Lean the way the toy tips, before it lands. Up is forward." : "Lean left or right, the way the toy tips, before the bounce lands.") + (any ? " AGAINST: lean the other way." : "");
   const out = s.rivals.map(r => r.count).join(" / ");
   return {...cueOf(s), goal, left: `BOUNCES ${s.count} / ${s.goal}`, right: `HOLDS ${s.holds} / ${HOLDS}   RIVALS ${out}`};
 }
