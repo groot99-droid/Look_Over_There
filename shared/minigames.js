@@ -1,4 +1,4 @@
-// Mini-games throughout the world (docs/MINIGAMES.md): the catalog of all 26, where each one stands, and what a result pays. Pure: no DOM, no Math.random.
+// Mini-games throughout the world (docs/MINIGAMES.md): the catalog of all 29, where each one stands, and what a result pays. Pure: no DOM, no Math.random.
 // Every game is a timing or logic overlay (rules in shared/mg_<id>.js, view in mg/<id>.js, both loaded by mg/host.js). None reads a physics object
 // (docs/PHYSICS.md: nothing that pays may), and the money is the City's in-game money only (docs/WORLD.md: no real-money gambling).
 //
@@ -11,8 +11,11 @@
 const G = (id, title, kind, verb, what, pay, where, extra = {}) => ({id, title, kind, verb, what, pay, where, ...extra});
 export const STAKE = {min: 1, max: 10, steps: [1, 2, 5, 10]};          // a wager's stake: the player picks one of `steps` they can afford
 export const GAMES = [
-  G("lockpick", "Lock pick", "lock", "pick the lock", "Lift each pin to its set point and set it while the tension is in the band. Picks can snap.", {min: 3, max: 10, first: 15, cap: 30}, "vents on the Going back in floors; the key room"),
-  G("hack", "Hack terminal", "hack", "hack the terminal", "Find the route through the terminal before the trace finds you.", {min: 3, max: 12, first: 15, cap: 30}, "card readers and the control room in Secret Operations; the computers of Right Door, Wrong Exit's finale"),
+  G("lockpick", "Lock pick", "lock", "pick the lock", "Lift each pin to its set point and set it while the tension is in the band. Picks can snap.", {min: 3, max: 10, first: 15, cap: 30}, "the key room"),
+  G("padlock", "Padlock", "lock", "pick the padlock", "A small brass lock: fewer pins and a quicker needle than a door. Lift each pin to its set point and set it in the band.", {min: 2, max: 8, first: 12, cap: 24}, "the locked shed in the meadow"),
+  G("vent_grille", "Vent grille", "lock", "pick the grille's latch", "The latch behind a vent grille: a flimsy tool, only two picks and a pick may snap at the first slip.", {min: 4, max: 11, first: 16, cap: 30}, "the vents of Going back in"),
+  G("cell_door", "Cell door", "lock", "pick the cell door", "A heavy cell lock: more pins and a slow needle in a narrow band, with four picks and time to be careful.", {min: 4, max: 12, first: 18, cap: 30}, "the cell beside the control room in Secret Operations"),
+  G("hack", "Hack terminal", "hack", "hack the terminal", "Three boards in a row: outrun the trace, fetch the keys for the firewalls, slip past the security bots.", {min: 3, max: 12, first: 15, cap: 30}, "card readers and the control room in Secret Operations; the computers of Right Door, Wrong Exit's finale"),
   G("wires", "Wire splice", "puzzle", "splice the wires", "Join each wire to its own colour without crossing a live one.", {min: 2, max: 8, first: 12, cap: 24}, "breaker boxes; the puzzle spots of Going back in"),
   G("safe", "Safe cracking", "lock", "crack the safe", "Turn the dial and feel for each number of the combination.", {min: 4, max: 12, first: 18, cap: 30}, "the stash on the hotel roof and in each safe house"),
   G("cards", "Dealer's table", "wager", "sit at the dealer's table", "Twenty-one against the dealer: closer to 21 wins, over 21 loses.", {maxWin: 1.5, cap: 30}, "the three dealers in the hotel lobby"),
@@ -60,7 +63,7 @@ const GBI_LEVEL = {L4: 1, L3: 2, L2: 3, L1: 4, B1: 5};                          
 function gameOf(scene, s) {
   const gbi = /^gbi_/.test(scene);
   switch (s.kind) {
-    case "vent": return "lockpick";
+    case "vent": return "vent_grille";                                                  // the vents of Going back in: a latch behind a grille (the lock base: shared/lockbase.js)
     case "computer": return "hack";
     case "reader": return "hack";
     case "breaker": return "wires";
@@ -87,11 +90,23 @@ function levelOf(scene, s) {
   return 1 + hash(scene + "/" + s.name + "/level") % 3;
 }
 const ok3 = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+// Places the world files have no spot for yet, by explicit coordinate (never a change to collision data or to shared/farway.scenes.js; shared/minigames.test.js checks each one stands
+// on open ground). The meadow's shed is locked until its addon (docs/WORLD.md, "Dreamcore forest and house"); its padlock hangs at the front corner, 2.8 m from the door's own
+// spot (MEADOW.shed.door in shared/forest.js: [-11, -30], reach 2.4) so the door still says it is locked there. reach 2.2 keeps the two prompts apart.
+const EXTRA = {meadow: [{game: "padlock", name: "Shed_padlock", at: [-11, 0, -27.2], reach: 2.2, level: 2}]};
+const CELL_DOOR_IN = 0.7;                                                        // the cell door's lock stands this far in front of its hinge (x), the cell's side
 // Where the games stand in a scene: [{game, at: [x, y, z], reach, prompt, level, spot, flag?}]. `doc` is world/<sceneId>.json as fetched (only its `spots` are read).
 // `spot` names the place ("<scene>/<spot name>"): the first clear and anything a win opens are remembered by it. A spot that is malformed is left out, never guessed.
 export function placements(sceneId, doc) {
   const out = [], spots = doc && Array.isArray(doc.spots) ? doc.spots : [];
   if (typeof sceneId !== "string") return out;
+  // Locks that are not a `spots` record (docs/MINIGAMES.md, "The lock base"). They come first, so near them they win over a spot that is close by.
+  // The cell door is data: the scene file's own door that says `puzzle: "cell"` (world/control_room.json, DoorLeaf_cell, locked, opens from inside). It stands just inside the cell, at the hinge.
+  for (const d of doc && Array.isArray(doc.doors) ? doc.doors : []) {
+    if (!d || d.puzzle !== "cell" || typeof d.name !== "string" || !ok3(d.hinge)) continue;
+    out.push({game: "cell_door", at: [d.hinge[0] + CELL_DOOR_IN, d.hinge[1], d.hinge[2]], reach: 1.5, prompt: `Press F to ${BY_ID.get("cell_door").verb}`, level: 3, spot: `${sceneId}/${d.name}`});
+  }
+  for (const x of EXTRA[sceneId] || []) out.push({game: x.game, at: [...x.at], reach: x.reach, prompt: `Press F to ${BY_ID.get(x.game).verb}`, level: x.level, spot: `${sceneId}/${x.name}`});
   for (const s of spots) {
     if (!s || typeof s.kind !== "string" || typeof s.name !== "string" || !ok3(s.position)) continue;
     const id = gameOf(sceneId, s), g = id && BY_ID.get(id); if (!g) continue;

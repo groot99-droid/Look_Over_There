@@ -2,7 +2,7 @@
 
 Twenty-six small games stand through the world: locks to pick, terminals to hack, a dealer's table, the playground's equipment, three games on the apartment computer. Each is an overlay over the page: you walk up to its sign, press F, play, and are paid in the City's money. This file is the contract every one of them is built against.
 
-Status: the framework and all 26 games are built. The four `rdwe_finale` hack placements are not shown yet (that room runs inside its own game), and nothing in the world reads the saved clears and flags yet.
+Status: the framework and all 29 games are built (the lock-picking ones are one base and four descriptions: section 7a). The four `rdwe_finale` hack placements are not shown yet (that room runs inside its own game), and nothing in the world reads the saved clears and flags yet.
 
 Three rules come from the other documents and are not open:
 
@@ -14,12 +14,13 @@ Three rules come from the other documents and are not open:
 
 | File | What it is |
 |---|---|
-| `shared/minigames.js` (+ test) | The catalog of the 26, `placements(sceneId, doc)`, `settle(...)` with the daily caps, the saved state. Pure. |
+| `shared/minigames.js` (+ test) | The catalog of the 29, `placements(sceneId, doc)`, `settle(...)` with the daily caps, the saved state. Pure. |
 | `shared/mg_<id>.js` (+ `shared/mg_<id>.test.js`) | One game's rules. Pure: no DOM, no `Math.random`, no clock. |
 | `mg/<id>.js` | One game's view: draws the rules' state inside the element it is given, turns actions into rule inputs. |
 | `mg/host.js` | The `#mg` overlay: keyboard, Xbox controller and on-screen buttons become the same actions; the stake picker; the result card and the pay; play again and leave; the "not built yet" card. |
 | `index.html`, the region between `MINI-GAMES: BEGIN` and `MINI-GAMES: END` | The glue: signs, the F prompt, the pause, the pay through `payNeeds`, the save, the computer's GAMES page, the `?mg=` hook. |
-| `tools/minigames_test.mjs` | The browser test: plays `lockpick` to a win with key presses, opens every game of the catalog, drives the in-world flow, the touch buttons and a controller. |
+| `shared/lockbase.js` (+ test), `mg/lockbase.js` | The lock base: the rules and the view of every lock-picking game (the Lock pick, padlock, vent grille, cell door). Section 7a. |
+| `tools/minigames_test.mjs` | The browser test: plays `lockpick` to a win with key presses, plays each lock variant, opens every game of the catalog, drives the in-world flow, the touch buttons and a controller. |
 
 `mg/` is served wherever `shared/` is: `server/server.js` (`SERVE`), the `Dockerfile` and `.github/workflows/pages.yml`. `server/dockerfile.test.js` checks all three.
 
@@ -114,8 +115,11 @@ A wager's stake is not taken when the hand starts. The whole hand settles once, 
 
 | id | Title | Kind | Where (places in the world files) | Pays | Cap a day | Status |
 |---|---|---|---|---|---|---|
-| `lockpick` | Lock pick | lock | the vents of Going back in (4), the key room (1) | $3 to $10; first clear $15 | $30 | **built** |
-| `hack` | Hack terminal | hack | Secret Operations' card readers (7) and control room (3); the four computers of `rdwe_finale` | $3 to $12; first clear $15 | $30 | **built** |
+| `lockpick` | Lock pick | lock | the key room (1) | $3 to $10; first clear $15 | $30 | **built** |
+| `padlock` | Padlock | lock | the locked shed in the meadow (1, by explicit coordinate) | $2 to $8; first clear $12 | $24 | **built** |
+| `vent_grille` | Vent grille | lock | the vents of Going back in (4) | $4 to $11; first clear $16 | $30 | **built** |
+| `cell_door` | Cell door | lock | the cell door beside the control room in Secret Operations (1, the scene file's own door) | $4 to $12; first clear $18 | $30 | **built** |
+| `hack` | Hack terminal | hack | Secret Operations' card readers (7) and control room (3); the four computers of `rdwe_finale`; three boards in a row: the trace, then firewalls and their keys, then security bots | $3 to $12; first clear $15 | $30 | **built** |
 | `wires` | Wire splice | puzzle | breaker boxes (9); Going back in's puzzle spots (15); rotation (4) | $2 to $8; first clear $12 | $24 | **built** |
 | `safe` | Safe cracking | lock | the stash on the hotel roof (1) and in each safe house (5) | $4 to $12; first clear $18 | $30 | **built** |
 | `cards` | Dealer's table | wager | the three dealers in the hotel lobby (3) | stake $1 to $10; net from -stake to +1.5 x stake | $30 | **built** |
@@ -175,6 +179,34 @@ When a game is built, change its Status here. `tools/minigames_test.mjs` prints 
 4. A wager: `start(rng, level, stake)`, result `{won, score, net}`. Play one hand per game: the result card's "Play again" is the next hand, with a new stake.
 5. Run `node --test shared/*.test.js` and `node tools/minigames_test.mjs`. The second must list your id under "built".
 6. Do not edit `mg/host.js`, `shared/minigames.js` or the page's region for one game. If the contract cannot carry your game, say so in the PR.
+
+## 7a. The lock base: `shared/lockbase.js` and `mg/lockbase.js`
+
+The owner's Lock pick is the base of every lock-picking game. Its rules (pins with hidden set points, the tension needle and band, the bend and the snap, picks, the clock, the score) are `shared/lockbase.js`; its view (the pins, the pick, the gauge, the controls, the touch tap on a pin) is `mg/lockbase.js`. `lockpick` is the plain **door lock** of that base: `shared/mg_lockpick.js` is three lines, its tests (`shared/mg_lockpick.test.js`) are unchanged, and a game played from a seed is the game that was played before the move (a test replays 630,000 inputs against the old file). Safe cracking is a different game (`mg_safe`) and is not part of the base, whatever its `kind`.
+
+A **lock type** is a plain description. Every field is optional and defaults to the door lock; a nonsense value is clamped or replaced, never a crash (`lockType`):
+
+| field | what it does | door lock | padlock | vent grille | cell door |
+|---|---|---|---|---|---|
+| `pins` | pins at levels 1 to 5 | 3 4 5 6 7 | 2 3 3 4 4 | 4 4 5 6 6 | 4 5 5 6 7 |
+| `tol` | a factor on how close a pin must be lifted to bind | 1 | 1 | 0.9 | 1.1 |
+| `band` | a factor on the width of the tension band (never over 0.6 of the gauge) | 1 | 1.1 | 0.9 | 0.85 |
+| `period` | a factor on the needle's sweep time (below 1 is faster) | 1 | 0.85 | 0.9 | 1.25 |
+| `picks` | picks to start with | 3 | 3 | 2 | 4 |
+| `timeBase`, `timePerPin` | the clock is `timeBase + pins x timePerPin` seconds | 30, 12 | 24, 10 | 22, 9 | 45, 14 |
+| `snap` | the chance a pick snaps the first time it bends (0 = a bent pick snaps on the second bend, as always) | 0 | 0 | 0.2 | 0 |
+| `skin` | the frame the view draws round the pins | `door` (none) | `padlock` (brass body, shackle rises) | `vent` (louvres, screws) | `cell` (riveted door, bolts draw back) |
+
+The base's own level table (3 to 7 pins, tolerance 0.09 down to 0.05, band 0.44 down to 0.22, needle 3.2 s down to 1.8 s) is the door lock's; the factors scale it, so every lock still gets harder with each level. A pick that snaps early draws from a seeded stream kept in the state (`rs`, only in a lock with `snap`), so `act` is still pure. The score is half the picks kept (out of the lock's own) and half the time kept; the pay is the catalog's.
+
+**Adding a lock** takes a catalog row, a description and a skin:
+
+1. `shared/mg_<id>.js`: `import {rulesOf} from "./lockbase.js"; export const LOCK = {id: "<id>", skin: "<skin>", pins: [...], picks: 2}; export const {config, start, act, tick, result, feel, inBand} = rulesOf(LOCK);`
+2. `mg/<id>.js`: `import * as rules from "../shared/mg_<id>.js"; import {mountLock} from "./lockbase.js"; export const mount = (el, api) => mountLock(el, api, rules, rules.LOCK.skin);`
+3. A skin that is new is one entry in `SKINS` in `mg/lockbase.js`: `{top, chamber, edge, rest, back(g, L, s)}`; `back` draws behind the chambers from the layout `L` and the rules' state `s`, and keeps no state of its own. Nothing about the feel (the amber bind, the green band, the needle, the controls) is a skin's to change.
+4. The catalog row (kind `lock`), its place in `gameOf` or `placements`, the row above, and the lock in `LOCKS` in `shared/lockbase.test.js`, which proves every level of every lock can be opened inside its clock.
+
+**Where the locks stand.** The Lock pick: the key room. The vent grille: the four `vent` spots of Going back in (the same spots, so a lock opened there stays cleared in a save). The cell door: the scene file's own door that says `puzzle: "cell"` (`world/control_room.json`, `DoorLeaf_cell`), standing just inside the cell at its hinge, listed ahead of the cell's hack spots so it wins where it stands. The padlock: `world/meadow.json` has no spots (the meadow is made by `shared/forest.js`), so it has an explicit coordinate, `EXTRA` in `shared/minigames.js` (`[-11, 0, -27.2]`, the shed's front corner, 2.8 m from the door's own spot so the door still says it is locked); a test checks it is open ground. Collision data and `shared/farway.scenes.js` are untouched. Winning any of them is remembered by spot and changes nothing else yet (question 6).
 
 ## 8. Solo and rooms
 

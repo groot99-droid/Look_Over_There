@@ -28,7 +28,7 @@ try {
     for (let guard = 0; guard < 40; guard++) {
       let s = await state(); if (!s || s.over) break;
       for (let k = 0; k < 80 && Math.abs(s.lift - s.pins[s.cur].at) > s.tol * 0.5; k++) { await page.keyboard.press(s.lift < s.pins[s.cur].at ? "ArrowUp" : "ArrowDown"); s = await state(); }
-      await page.waitForFunction(() => { const s = window.__game.MG.host.view.state(), m = (s.band.hi - s.band.lo) * 0.25; return s.tension > s.band.lo + m && s.tension < s.band.hi - m; }, null, {timeout: 20000, polling: "raf"});
+      await page.waitForFunction(() => { const v = window.__game.MG.host.view; let s, m, ok = false; for (let i = 0; i < 120 && !ok; i++) { v.tick(0.04); s = v.state(); m = (s.band.hi - s.band.lo) * 0.25; ok = s.tension > s.band.lo + m && s.tension < s.band.hi - m; } return ok; }, null, {timeout: 20000, polling: 30});          // the page's frames can be slow under software rendering: the wait moves the needle on itself (up to 4.8 s of game time per poll), which is all it is for
       await page.keyboard.press("Space");
       if ((await host()).phase !== "play") break;
     }
@@ -148,5 +148,75 @@ try {
   await pressPad(1, true); await pressPad(1, false);
   check("the controller's B leaves", await p2.evaluate(() => !window.__game.MG.host.isOpen && !window.__game.MG.open));
   check("no page errors (touch, controller, reduced motion)", errors2.length === 0, errors2.join(" | "));
+  // ---- 5. the lock base: the padlock, the vent grille and the cell door are the Lock pick's rules and controls with their own lock and skin (docs/MINIGAMES.md, "The lock base")
+  const LOCKS = [["padlock", 2], ["vent_grille", 2], ["cell_door", 3]], paint = () => page.evaluate(() => { const c = document.querySelector("#mg-stage canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return Math.round(n / (d.length / 4) * 1000) / 1000; });
+  await page.evaluate(() => window.__game.loadScene("key_room", {pos: [0, 0, -3.4], face: [0, 1]})); await settled("key_room"); await frames(3);
+  await page.evaluate(() => window.__game.mgOpen("lockpick", {level: 2, seed: 3})); await phase("play"); const doorPaint = await paint(); await page.keyboard.press("Escape");
+  const seen = new Set([doorPaint]);
+  for (const [id, level] of LOCKS) {
+    const g = game(id), spot = "lockvariants/" + id;
+    await page.evaluate(([id, level, spot]) => window.__game.mgOpen(id, {level, seed: 3, spot}), [id, level, spot]); await phase("play"); h = await host();
+    const s = await state(), cfg = await page.evaluate(async ([id, level]) => (await import("/shared/mg_" + id + ".js")).config(level), [id, level]), pt = await paint(); seen.add(pt);
+    check(`${id}: opens with its own title and its own lock: ${cfg.pins} pins, ${s.picks} picks, ${cfg.time} s, drawn in its skin`, h.title === g.title && h.id === id && s.lock === id && s.pins.length === cfg.pins && s.picks === s.maxPicks && s.time === cfg.time && pt !== doorPaint, JSON.stringify({title: h.title, pins: s.pins.length, picks: s.picks, paint: pt, door: doorPaint}));
+    await page.keyboard.press("ArrowRight"); const r1 = await state(); await page.keyboard.press("ArrowUp"); const u1 = await state(); await page.keyboard.press("ArrowLeft");
+    check(`${id}: the Lock pick's controls: right moves the pick, up lifts the pin`, r1.cur === 1 && u1.lift > 0, JSON.stringify({cur: r1.cur, lift: u1.lift}));
+    await page.keyboard.press("Escape");
+    // won with real key presses: the pay is the game's own, the first clear at a spot pays its first-clear pay once
+    const m = await money();
+    await page.evaluate(([id, level, spot]) => window.__game.mgOpen(id, {level, seed: 5, spot}), [id, level, spot]); await phase("play");
+    await pickLock(); await phase("result"); h = await host();
+    check(`${id}: played to a win with real key presses; the first clear pays $${g.pay.first}, and the lock is remembered by its spot`, h.last.result.won === true && h.last.first === true && h.last.pay === g.pay.first && await money() === m + g.pay.first && await page.evaluate(s => window.__game.MG.st.cleared[s] === true, spot), JSON.stringify(h.last));
+    await page.keyboard.press("Enter"); await phase("play"); await pickLock(); await phase("result"); h = await host();
+    check(`${id}: a repeat pays $${g.pay.min} to $${g.pay.max} by score`, h.last.result.won && !h.last.first && h.last.pay >= g.pay.min && h.last.pay <= g.pay.max, JSON.stringify(h.last));
+    await page.keyboard.press("Enter"); await phase("play");
+    let n = 0; while ((await host()).phase === "play" && n++ < 40) await page.keyboard.press("Space");          // set with nothing binding: it bends, then it snaps, until the picks run out
+    h = await host(); const sl = await state();
+    check(`${id}: pressing set on a pin that is not binding loses once the picks are gone, and a loss pays nothing`, h.phase === "result" && h.last.result.won === false && sl.over === "picks" && sl.picks === 0 && h.last.pay === 0, JSON.stringify({phase: h.phase, over: sl.over, pay: h.last && h.last.pay}));
+    await page.keyboard.press("Escape");
+  }
+  check("every lock has its own look: the door lock and the three skins paint four different amounts of the canvas", seen.size === 4, [...seen].join(", "));
+
+  // in the world: the vent grille where the vents are, the padlock on the shed, the cell door in the cell
+  const vents = await page.evaluate(async () => { const out = [], m = await import("/shared/minigames.js"); for (const sc of ["gbi_B1_3", "gbi_L1_3", "gbi_L2_2", "gbi_L4_1"]) { const doc = await (await fetch("/world/" + sc + ".json")).json(); out.push(...m.placements(sc, doc).filter(p => /Spot_vent/.test(p.spot)).map(p => p.game)); } return out; });
+  check("the four vents of Going back in are vent grilles", JSON.stringify(vents) === JSON.stringify(Array(4).fill("vent_grille")), JSON.stringify(vents));
+  await page.evaluate(() => { window.__game.MG.st.earned = {}; });          // a fresh day for the pay checks below
+  await page.evaluate(() => window.__game.loadScene("meadow", {pos: [-11, 0, -25.4], face: [0, -1]})); await settled("meadow"); await frames(3);
+  const md = await page.evaluate(() => ({list: window.__game.MG.list.map(p => p.game), prompt: window.__game.mgPrompt(), signs: window.__game.S.root.getObjectByName("MiniGameSigns")?.children.length}));
+  check("the meadow's shed has its padlock, with a sign, and near it the prompt says so", JSON.stringify(md.list) === '["padlock"]' && md.prompt === "Press F to pick the padlock" && md.signs === 1, JSON.stringify(md));
+  await page.evaluate(() => { const g = window.__game; g.P.p.set(-11, g.P.p.y, -30); }); await frames(2);
+  check("at the shed's door itself the padlock is out of reach and the shed says it is locked", await page.evaluate(() => window.__game.mgPrompt() === "" && /shed is locked/.test(document.getElementById("prompt").textContent)), await page.evaluate(() => document.getElementById("prompt").textContent));
+  await page.evaluate(() => { const g = window.__game; g.P.p.set(-11, g.P.p.y, -27.2); }); await frames(2);
+  await page.keyboard.press("KeyF"); await phase("play"); h = await host(); const sp = await state();
+  check("F at the padlock opens the padlock at the placement's level", h.id === "padlock" && sp.level === 2 && sp.lock === "padlock", JSON.stringify({id: h.id, level: sp.level}));
+  const mp = await money(); await pickLock(); await phase("result"); h = await host();
+  check("the first clear of the shed's padlock pays $12 and is remembered by its spot", h.last.pay === 12 && h.last.first && await money() === mp + 12 && await page.evaluate(() => window.__game.MG.st.cleared["meadow/Shed_padlock"] === true), JSON.stringify(h.last));
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.__game.loadScene("control_room", {pos: [8.4, 0, 0.5], face: [-1, 0]})); await settled("control_room"); await frames(3);
+  const cr = await page.evaluate(() => ({list: window.__game.MG.list.map(p => p.game + "@" + p.spot), prompt: window.__game.mgPrompt()}));
+  check("the control room lists the cell door first, then its hack spots", cr.list[0] === "cell_door@control_room/DoorLeaf_cell" && cr.list.length === 5 && cr.list.filter(x => x.startsWith("hack@")).length === 3, JSON.stringify(cr));
+  await page.evaluate(() => { const g = window.__game; g.P.p.set(6.9, g.P.p.y, 0.5); g.P.v.set(0, 0, 0); }); await frames(2);
+  check("standing at the cell door, the prompt is the cell door's", await page.evaluate(() => window.__game.mgPrompt()) === "Press F to pick the cell door");
+  await page.keyboard.press("KeyF"); await phase("play"); h = await host(); const sc3 = await state();
+  check("F there opens the cell door at level 3", h.id === "cell_door" && sc3.level === 3 && sc3.pins.length === 5, JSON.stringify(h.id));
+  await page.keyboard.press("Escape");
+  check("no page errors (the lock base)", errors.length === 0, errors.join(" | "));
+
+  // the dev hook for a lock variant, at desktop size with the keyboard and at a phone's size with touch, and a controller at both: the same game
+  for (const [vp, touch] of [[{width: 1280, height: 800}, false], [{width: 390, height: 844}, true]]) {
+    const errs = [], cx = await browser.newContext({viewport: vp, hasTouch: touch});
+    await cx.addInitScript(() => { const pad = {connected: true, index: 0, id: "test pad", mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false, value: 0}))}; window.__pad = pad; navigator.getGamepads = () => [pad]; });
+    const pg = await cx.newPage(); pg.on("pageerror", e => errs.push(e.message));
+    await pg.goto(`http://localhost:${srv.port}/?mg=vent_grille&level=2&seed=4`);
+    await pg.waitForFunction(() => window.__game && window.__game.MG.host.phase === "play", null, {timeout: 240000});
+    const st = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__game.MG.host.view.state())));
+    const fit = await pg.evaluate(() => { const s = document.getElementById("mg-stage").getBoundingClientRect(), c = document.querySelector("#mg-stage canvas").getBoundingClientRect(); return {w: Math.round(s.width), c: Math.round(c.width), ok: document.documentElement.scrollWidth <= innerWidth}; });
+    check(`?mg=vent_grille opens the vent grille at ${vp.width}x${vp.height} and the canvas fits the stage`, (await st()).lock === "vent_grille" && fit.c <= fit.w + 1 && fit.ok, JSON.stringify(fit));
+    if (touch) { await pg.tap('#mg-touch [data-a="right"]'); await pg.tap('#mg-touch [data-a="up"]'); const a = await st(); check("touch: up lifts the pin, right moves the pick", a.lift > 0 && a.cur === 1, JSON.stringify({lift: a.lift, cur: a.cur})); }
+    else { await pg.keyboard.press("ArrowRight"); await pg.keyboard.press("ArrowUp"); const a = await st(); check("keyboard: up lifts the pin, right moves the pick", a.lift > 0 && a.cur === 1, JSON.stringify({lift: a.lift, cur: a.cur})); }
+    await pg.evaluate(() => { window.__pad.buttons[12] = {pressed: true, value: 1}; }); await new Promise(r => setTimeout(r, 300)); const gp = await st(); await pg.evaluate(() => { window.__pad.buttons[12] = {pressed: false, value: 0}; });
+    check("a controller's D-pad up lifts while it is held", gp.hold === 1 || gp.lift > 0.05, JSON.stringify({hold: gp.hold, lift: gp.lift}));
+    check(`no page errors (the vent grille at ${vp.width}x${vp.height})`, errs.length === 0, errs.join(" | "));
+    await cx.close();
+  }
 } finally { await browser.close(); await srv.close(); }
 process.exit(failed ? 1 : 0);
