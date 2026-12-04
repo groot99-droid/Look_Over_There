@@ -4,9 +4,11 @@ Twenty-six small games stand through the world: locks to pick, terminals to hack
 
 Status: the framework and all 29 games are built (the lock-picking ones are one base and four descriptions: section 7a). The four `rdwe_finale` hack placements are not shown yet (that room runs inside its own game), and nothing in the world reads the saved clears and flags yet.
 
+Some of them are played **in the 3D world** rather than in the overlay (section 6a): you step onto the equipment and the camera and the moving parts animate in the scene. The swing is the first and the reference.
+
 Three rules come from the other documents and are not open:
 
-- **No physics.** `docs/PHYSICS.md`: nothing that pays may read a physics object. Every game is timing or logic on a screen of its own. The playground's swing as a game does not look at the swing in the world.
+- **No physics.** `docs/PHYSICS.md`: nothing that pays may read a physics object. Every game is timing or logic on a screen of its own. The playground's swing as a game does not read the swing in the world: when it is played in the world (section 6a) the rules move the seat, never the seat the rules.
 - **In-game money only, nothing graphic.** `docs/WORLD.md`, off limits. The wager games stake $1 to $10 of the City's money, and a table stops paying after its cap for the day.
 - **The rules decide, the view draws.** A view never changes the state itself and never reports a win the rules did not work out.
 
@@ -20,6 +22,8 @@ Three rules come from the other documents and are not open:
 | `mg/host.js` | The `#mg` overlay: keyboard, Xbox controller and on-screen buttons become the same actions; the stake picker; the result card and the pay; play again and leave; the "not built yet" card. |
 | `index.html`, the region between `MINI-GAMES: BEGIN` and `MINI-GAMES: END` | The glue: signs, the F prompt, the pause, the pay through `payNeeds`, the save, the computer's GAMES page, the `?mg=` hook. |
 | `shared/lockbase.js` (+ test), `mg/lockbase.js` | The lock base: the rules and the view of every lock-picking game (the Lock pick, padlock, vent grille, cell door). Section 7a. |
+| `mg/world.js`, `shared/mg_world.js` (+ test) | The in-world runner (section 6a): the phases, the rider's camera, the HUD, the result card, the pay; and its pure helpers. |
+| `mg/w_<id>.js`, `shared/mgw_<id>.js` (+ test) | One converted game's in-world view, and its geometry kept pure (section 6a). |
 | `tools/minigames_test.mjs` | The browser test: plays `lockpick` to a win with key presses, plays each lock variant, opens every game of the catalog, drives the in-world flow, the touch buttons and a controller. |
 
 `mg/` is served wherever `shared/` is: `server/server.js` (`SERVE`), the `Dockerfile` and `.github/workflows/pages.yml`. `server/dockerfile.test.js` checks all three.
@@ -168,8 +172,46 @@ When a game is built, change its Status here. `tools/minigames_test.mjs` prints 
 - **Pause.** `MG.open` is in `update`'s early return with the other overlays: solo, the world stands still. The overlay closes on a scene change and when the player goes down.
 - **Pay.** A win goes through `payNeeds` (the bank's "Last shift" line shows the game's name); a lost stake comes off the money.
 - **The computer.** Key 8, GAMES: the three arcade games with today's earnings, a button each. The computer closes while a game is up and comes back on that page.
-- **`?mg=<id>&level=N&seed=S`** opens one game straight away, past the lobby, solo, in whatever scene the game starts in. `level` defaults to 1. With `seed` the game is the same every time. No spot, so no first-clear pay. This is how a game is built and tested.
+- **`?mg=<id>&level=N&seed=S`** (a converted game starts in the world: section 6a; `&mgui=1` forces the overlay) opens one game straight away, past the lobby, solo, in whatever scene the game starts in. `level` defaults to 1. With `seed` the game is the same every time. No spot, so no first-clear pay. This is how a game is built and tested.
 - `window.__game.MG` (`{open, st, list, host}`), `mgOpen(id, ctx)`, `tryMinigame()` and `mgPrompt()` are there for the tests.
+
+## 6a. In-world activities: `mg/world.js` and `mg/w_<id>.js`
+
+The owner's request: "certain games like seesaw, swing, etc are 3d actions within the world". A converted game is not an overlay: pressing F at its placement **takes the player over**. They are walked onto the equipment (the camera goes from where they stand to the seat, 0.6 to 1.8 s), the camera becomes the rider's, the scene's `Play_<equipment>_<part>` objects (`docs/BLENDER_AREAS.md`, the `playground` row) move from the rules' state, and the same rules module decides the outcome and the same `settle()` pays it (same cap, same first-clear rule, same bank line). Nothing about the rules or the pay changes: `shared/mg_<id>.js` is untouched, and a seeded game is the same game in either view.
+
+**The contract.**
+
+```js
+// mg/world.js: one per page, made in the page's mini-game region
+createWorld({THREE, camera, player, root, canPlay, settle, money, toast, onEnter, onLeave, abort})
+  -> {enter(id, ctx), leave(instant, restore), press(action, down), tick(dt), applyCamera(), active, phase, id, view, state, last, pending, el}
+enter(id, ctx)   // ctx {level, spot, flag, seed, at: [x, y, z], reduced} -> Promise<boolean>: true = started (or refused with a toast), false = no in-world view: open the overlay
+tick(dt)         // first line of the page's update(): true while an activity runs (update then returns, as for the overlay)
+applyCamera()    // after the page set the camera from the player, in step(): the rider's camera wins
+
+// mg/w_<id>.js: one per converted game
+export function build(THREE, scene, site) -> {update(state, dt), pose(state, look), input(action, down, state), feedback(prev, next), hud(state), facing, help, intro, endLine?, reset?, destroy()}
+// site = {id, at, root, find(name), level, reduced}; pose -> {eye, yaw, pitch, roll, feet}; hud -> {goal, left, right, cue?, cueDim?}
+```
+
+- **Phases** (`shared/mg_world.js`): `board`, `play`, `result`, `leave`. The rules' clock runs only in `play`; the equipment keeps moving in `result` (the view's own run-down, which pays nothing) and `leave`.
+- **The player.** While it runs the page stands still (`update` returns early, as with `MG.open`), the held item is put away and restored, the keys are cleared, and the activity owns the keyboard (the host's key map: arrows or WASD, Space, Enter or F = `a`, Esc or Backspace or the B button = leave), the controller (the host's map; the right stick looks) and, on a touch screen, an A and a B button. The mouse or the right stick turns the head within about 70 degrees of the way the equipment faces; the pointer lock is released on entering, so click the world to get mouse look. Free look is not part of the rules.
+- **The HUD** is minimal: the goal line, the score items, the money, a cue word in the middle ("PUSH"), one feedback line, the keys, and on the result the card with the pay and "Play again (A)" / "Leave (Esc)". The page's own HUD (reticle, held item, HP) is hidden while it runs.
+- **Leaving.** Esc or B mid-game leaves with no pay (a skill game costs nothing; the wagers are not converted). A scene change, going down, or `abort()` ends it at once and settles nothing.
+- **Others.** The page's net layer sends `P.p`, `P.yaw` and `P.moving` each tick, and the activity puts the player on the seat every frame, so in a room the others see the rider's figure walk to the swing and travel its arc. It cannot do more than that without a server change: the server relays a fixed set of fields, so the *equipment* (the seat object) moves only on the rider's own screen, and the figure has no seated pose. In a room the world does not wait for the rider (section 8).
+- **Where the parts are.** `site.find("Play_swing_seat1")` and so on. A view uses the nearest to `site.at`. Where the scene has none (any scene that is not the playground) the view builds a plain equipment of its own in front of the player, so the activity works wherever it is asked for. A view puts back what it moved in `destroy()`.
+- **The catalog** marks a converted game `world: true` and names its `scene` (`shared/minigames.js`, `WORLD`). F at a placement (`mgGo` in the page) rides a `world` game and opens the overlay for the rest; the overlay stays for the computer's arcade, for `mgOpen` (the test API), for the gallery and for `?mgui=1`.
+- **The dev hook** `?mg=<id>&level=N&seed=S` loads the game's scene, stands the player at its placement and starts the in-world version when one exists; `&mgui=1` forces the overlay. `window.__game.mgGo(id, ctx)` is the test API for F.
+
+**The swing** (`shared/mgw_pg_swing.js`, `mg/w_pg_swing.js`): the rider sits on `Play_swing_seat<n>` (the one nearest the placement: seat 2) facing +z, eyes 0.62 m over the seat. The seat object turns about x by `-pos(state) x 1.1 rad` (the rules' own `amp x -cos(phase)`; 1.1 rad is 63 degrees at full height), the camera follows the seat's arc and leans 0.5 of the lean (0.15 with reduced motion), the hands are on the chains and the knees are over the seat. A (or Space, or up) pushes; the cue word says PUSH in the clean window at the top of the back swing. When the swings run out the rules are over, the pay is settled, and the swing runs down by itself while the card is up.
+
+**Converting the next game** (the seesaw, the merry-go-round, the sandbox, the spring riders, the climbing frame have `Play_` parts; the slide and monkey bars have none, so their views build their own):
+
+1. Put the geometry that is not three.js (where the seat is for a state, the head's pose) in `shared/mgw_<id>.js`, with a `node:test` file: it is pure, takes the rules' state and returns numbers.
+2. Write `mg/w_<id>.js` with `build(THREE, scene, site)`: find the parts with `site.find`, fall back to a plain mesh, move them in `update` from the state only, return a camera in `pose`, map actions in `input` (`inputFor` in `shared/mg_world.js` takes a plain table), and put everything back in `destroy`. Read `mg/w_pg_swing.js`.
+3. Add `{world: true, scene: "<scene>"}` to the catalog row (the last argument of `G(...)`).
+4. Add a section to the in-world block of `tools/minigames_test.mjs`: start it from `?mg=<id>&level=1&seed=S`, play it with real keys, see the settle. Run `node --test shared/*.test.js` and the browser tests.
+5. Do not change the rules, `mg/host.js`, `mg/world.js` or the page for one game. If the contract cannot carry it (a game with two riders, a game that needs the player to walk), say so in the PR.
 
 ## 7. Adding or building a game
 
@@ -230,3 +272,6 @@ Everything here is the player's own: the overlay, the money (the City's needs ar
 8. **Saving.** The mini-game state is saved by the bed, with everything else. A reload before sleeping forgets today's plays and caps along with today's money. *Default: kept.*
 9. **Rotation.** The pools and mazes get one of six puzzles by a hash, so `sub_pool_03` has the mirror puzzle and `maze_04` the door frame. *Default: as said. A table of scene to game would replace the hash.*
 10. **Signs.** Every placement has a small floating sign with the game's name. *Default: kept until the places have their own props.*
+11. **In-world scope.** The swing is converted as the reference; the other fourteen of the owner's fifteen (the rest of the playground, freethrow, rally, lap, stones, ring, doorframe, hopscotch) are the overlay until they get a `w_<id>.js`. *Default: as said.*
+12. **The others see the equipment?** They see the rider's figure ride the arc, not the seat move, and the figure stands instead of sitting. Showing the seat to the others needs the server to relay one more field. *Default: local, as said in 6a.*
+13. **The swing's arc.** 63 degrees at full height, the head following half of the lean. *Default: as said; `ANGLE_MAX` and `TILT` in `shared/mgw_pg_swing.js` are the knobs.*

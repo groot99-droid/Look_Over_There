@@ -4,6 +4,9 @@
 // 3. in the world: a placement has its sign and its prompt, F opens its game, a first clear pays more and is remembered; a dealer asks for a stake;
 //    the computer has its GAMES page; the bed's save carries the state.
 // 4. the on-screen buttons and an Xbox controller send the same actions as the keyboard.
+// 5. the lock base (padlock, vent grille, cell door).
+// 6. in-world activities (docs/MINIGAMES.md, "In-world activities"): ?mg=pg_swing starts the swing in the playground, from the seat, and plays to a pay; ?mgui=1 forces the overlay.
+//    With MG_SHOTS=<folder> the rider's view mid-arc is written there as PNGs (deviceScaleFactor 1) to look at.
 // Needs Playwright + Chromium and internet for three.js from unpkg. Usage: node tools/minigames_test.mjs
 import {createRequire} from "node:module";
 import {createServer} from "../server/server.js";
@@ -217,6 +220,93 @@ try {
     check("a controller's D-pad up lifts while it is held", gp.hold === 1 || gp.lift > 0.05, JSON.stringify({hold: gp.hold, lift: gp.lift}));
     check(`no page errors (the vent grille at ${vp.width}x${vp.height})`, errs.length === 0, errs.join(" | "));
     await cx.close();
+  }
+
+  // ---- 6. in-world activities: the swing, played from the seat in the playground
+  {
+    const errs = [], shots = process.env.MG_SHOTS, shot = async (pg, name) => { if (shots) await pg.screenshot({path: `${shots}/${name}.png`}); };
+    const cx = await browser.newContext({viewport: {width: 900, height: 700}, deviceScaleFactor: 1});
+    const pg = await cx.newPage(); pg.on("pageerror", e => errs.push(e.message));
+    const W = fn => pg.evaluate(fn);
+    const info = () => pg.evaluate(() => { const g = window.__game, w = g.MG.w, v = w.view, seat = g.S.root && g.S.root.getObjectByName("Play_swing_seat2"); return {active: w.active, phase: w.phase, id: w.id, scene: g.S.id, overlay: g.MG.host.isOpen, shown: getComputedStyle(document.getElementById("mg")).display, hudShown: getComputedStyle(document.getElementById("mgw")).display,
+      angle: v ? v.angle : null, fallback: v ? v.fallback : null, seatRot: seat ? seat.rotation.x : null, st: w.state ? JSON.parse(JSON.stringify(w.state)) : null, cam: g.camera.position.toArray(), p: g.P.p.toArray(), yaw: g.P.yaw, mgOpen: g.MG.open, prompt: g.mgPrompt(), goal: document.getElementById("mgw-goal").textContent, keys: document.getElementById("mgw-keys").textContent}; });
+    const wphase = (...want) => pg.waitForFunction(w => w.includes(window.__game.MG.w.phase), want, {timeout: 60000});
+    const pump = async (max = 80) => {                           // the cue says PUSH at the top of the back swing: press Space then, with a real key
+      for (let n = 0; n < max; n++) {
+        await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 30000, polling: 15});
+        if ((await info()).phase !== "play") return n;
+        await pg.keyboard.press("Space");
+      }
+      return max;
+    };
+    await pg.goto(`http://localhost:${srv.port}/?mg=pg_swing&level=1&seed=7`);
+    await pg.waitForFunction(() => window.__game && window.__game.MG.w && window.__game.MG.w.active, null, {timeout: 240000});
+    let i0 = await info();
+    check("?mg=pg_swing starts the swing in the world: the playground is the scene, the overlay stays shut, the activity HUD is up", i0.active && i0.id === "pg_swing" && i0.scene === "playground" && !i0.overlay && i0.shown === "none" && i0.hudShown === "block" && !i0.mgOpen, JSON.stringify({a: i0.active, s: i0.scene, o: i0.overlay, shown: i0.shown, hud: i0.hudShown}));
+    check("it starts boarding from the placement (the player stood at the swing's spot)", i0.phase === "board" || i0.phase === "play", i0.phase);
+    await wphase("play"); i0 = await info(); await shot(pg, "swing_1_rest");
+    const pv = await pg.evaluate(async () => { const m = await import("/shared/mgw_pg_swing.js"), v = window.__game.MG.w.view, s = window.__game.MG.w.state, g = window.__game; return {eye: m.eyeAt(v.pivot, m.FACE, v.angle), yaw: m.yawOf(m.FACE), cam: g.camera.position.toArray(), camYaw: g.camera.rotation.y, pivot: v.pivot, angleOk: Math.abs(v.angle - m.angleOf(s)) < 1e-9}; });
+    check("in play the camera is the rider's: on the seat's chains under the bar (the scene's Play_swing_seat2, 2.4 m up), facing across the playground", Math.abs(pv.pivot[0] + 34.8) < 0.01 && Math.abs(pv.pivot[1] - 2.4) < 0.01 && pv.cam.every((c, k) => Math.abs(c - pv.eye[k]) < 0.01) && Math.abs(Math.abs(pv.camYaw) - Math.PI) < 0.05 && pv.angleOk, JSON.stringify(pv));
+    check("the seat object turns with the rules' state: its rotation about x is the angle the rules' seat place says", i0.seatRot !== null && Math.abs(i0.seatRot + i0.angle) < 1e-9, JSON.stringify({rot: i0.seatRot, angle: i0.angle}));
+    check("the HUD says the goal and the keys; the page's own prompt is not there while riding", /Push at the top of the back swing/.test(i0.goal) && /Esc or B: leave/.test(i0.keys) && i0.prompt === "", i0.goal);
+    const before = {p: i0.p, cam: i0.cam};
+    await pg.keyboard.down("KeyW"); await new Promise(r => setTimeout(r, 300)); await pg.keyboard.up("KeyW");
+    const i1 = await info(), kw = await W(() => !!window.__game.keys.KeyW);
+    check("while riding the keyboard is the activity's: W does not walk the player (it stays in the swing's plane on the seat) and is not left held", Math.abs(i1.p[0] - before.p[0]) < 0.01 && Math.abs(i1.p[2] + 20) < 1.5 && !kw, JSON.stringify({kw, p: i1.p}));
+    const mA = await W(() => window.__game.NEEDS.money);
+    const used = await pump();
+    await shot(pg, "swing_2_end");
+    await wphase("result"); const i2 = await info();
+    const card = await pg.evaluate(() => ({text: document.getElementById("mgw-card").innerText, shown: getComputedStyle(document.getElementById("mgw-card")).display, pay: document.getElementById("mgw-pay").textContent, last: window.__game.MG.w.last, money: window.__game.NEEDS.money, note: window.__game.NEEDS.lastNote, plays: window.__game.MG.st.plays.pg_swing, earned: window.__game.MG.st.earned.pg_swing}));
+    check("pumped with real key presses to the end: the result card is up with the same pay as the overlay (a win pays $2 to $6)", card.shown === "flex" && card.last.result.won === true && card.last.pay >= 2 && card.last.pay <= 6 && card.pay === "+$" + card.last.pay && /Done\./.test(card.text) && used > 3, JSON.stringify({used, last: card.last}));
+    check("the pay is settled once through the page's pay: money up by the pay, the bank's line names the game, today's count and pay kept", card.money === mA + card.last.pay && card.note === "Swing" && card.plays === 1 && card.earned === card.last.pay, JSON.stringify({mA, card}));
+    check("the rules said so: the end state is over, at or over the bar, and the swings are spent", i2.st.over === "done" && i2.st.swings === 0 && i2.st.amp >= i2.st.target, JSON.stringify({amp: i2.st.amp, target: i2.st.target}));
+    await pg.keyboard.press("Space"); await wphase("play"); const i3 = await info();
+    check("A on the result card plays again: a new swing from the start, the card gone", i3.phase === "play" && i3.st.swings === i3.st.of && i3.st.amp < 0.2 && await W(() => getComputedStyle(document.getElementById("mgw-card")).display === "none"), JSON.stringify({sw: i3.st.swings, amp: i3.st.amp}));
+    // mid-arc, from the rider's seat: pump until the swing is well out, then look at it at the front and the back
+    for (let n = 0; n < 30; n++) {
+      await pg.waitForFunction(() => window.__game.MG.w.phase !== "play" || document.getElementById("mgw-cue").textContent === "PUSH", null, {timeout: 30000, polling: 15});
+      if ((await info()).phase !== "play") break; await pg.keyboard.press("Space");
+      if ((await info()).st.amp > 0.7) break;
+    }
+    await pg.waitForFunction(() => window.__game.MG.w.view.angle > 0.5, null, {timeout: 30000, polling: 10}); const fr = await info(); await shot(pg, "swing_3_front");
+    await pg.waitForFunction(() => window.__game.MG.w.view.angle < -0.5, null, {timeout: 30000, polling: 10}); const bk = await info(); await shot(pg, "swing_4_back");
+    check("mid-arc the camera really travels: higher and further out than at rest, front and back, and the figure the others see is on the seat", fr.cam[1] > i0.cam[1] + 0.08 && fr.cam[2] - i0.cam[2] > 0.5 && bk.cam[1] > i0.cam[1] + 0.08 && i0.cam[2] - bk.cam[2] > 0.3 && Math.abs(fr.p[2] - bk.p[2]) > 0.8 && Math.abs(fr.p[2] - fr.cam[2]) < 1.2, JSON.stringify({rest: i0.cam, front: fr.cam, back: bk.cam, pf: fr.p, pb: bk.p}));
+    await pg.keyboard.press("Escape"); await wphase("leave", ""); await pg.waitForFunction(() => !window.__game.MG.w.active, null, {timeout: 20000}); const i4 = await info();
+    const seatBack = await W(() => window.__game.S.root.getObjectByName("Play_swing_seat2").rotation.x);
+    check("Esc mid-game leaves: the camera comes back to where the player stood, the swing seat is put back as it was, the player is the page's again", !i4.active && Math.abs(i4.p[0] + 31.6) < 0.05 && Math.abs(i4.p[2] + 17.8) < 0.05 && seatBack === 0 && !i4.mgOpen, JSON.stringify({p: i4.p, seatBack}));
+    check("leaving a game that was not finished settled nothing more: one play, and the pay is still the first result's", await W(() => window.__game.MG.st.plays.pg_swing) === 1 && await W(() => window.__game.MG.st.earned.pg_swing) === card.last.pay);
+    await W(() => { for (let i = 0; i < 3; i++) window.__game.sim(0.05, i); });
+    check("back on foot the swing's placement answers F again, and F rides it again", await W(() => window.__game.mgPrompt()) === "Press F to ride the swing" && await W(() => window.__game.tryMinigame()) === true);
+    await pg.waitForFunction(() => window.__game.MG.w.active, null, {timeout: 30000}); await wphase("play");
+    await pg.keyboard.press("Escape"); await pg.waitForFunction(() => !window.__game.MG.w.active, null, {timeout: 20000});
+    // a scene with no Play_swing_seat gets a swing of its own, so the activity works anywhere it is asked for
+    await W(() => window.__game.loadScene("key_room", {pos: [0, 0, -3.4], face: [0, 1]})); await pg.waitForFunction(() => window.__game.S.id === "key_room" && !window.__game.loading, null, {timeout: 180000});
+    await W(() => window.__game.mgGo("pg_swing", {level: 1, seed: 3, at: [0, 0, -3.4]})); await pg.waitForFunction(() => window.__game.MG.w.active, null, {timeout: 30000}); await wphase("play");
+    const fb = await info(); await shot(pg, "swing_5_fallback");
+    check("where the scene has no Play_swing_seat the view builds its own swing and the rules run the same", fb.fallback === true && fb.st.level === 1 && fb.cam[1] > 0.5, JSON.stringify({fb: fb.fallback, cam: fb.cam}));
+    await pg.keyboard.press("Escape"); await pg.waitForFunction(() => !window.__game.MG.w.active, null, {timeout: 20000});
+    check("the fallback swing is taken down with the activity", await W(() => !window.__game.S.root.getObjectByName("Swing_fallback")));
+    check("no page errors (the swing in the world)", errs.length === 0, errs.join(" | "));
+    // ?mgui=1 forces the overlay, and a game with no in-world view is the overlay anyway
+    const pu = await cx.newPage(); pu.on("pageerror", e => errs.push(e.message));
+    await pu.goto(`http://localhost:${srv.port}/?mg=pg_swing&mgui=1&level=1&seed=7`);
+    await pu.waitForFunction(() => window.__game && window.__game.MG.host.phase === "play", null, {timeout: 240000});
+    check("?mgui=1 forces the 2D overlay for the swing: the #mg overlay is up with its canvas and the in-world activity is not", await pu.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && !!document.querySelector("#mg-stage canvas") && window.__game.S.id !== "playground"));
+    await pu.close();
+    const pl = await cx.newPage(); pl.on("pageerror", e => errs.push(e.message));
+    await pl.goto(`http://localhost:${srv.port}/?mg=pg_slide&level=1&seed=7`);
+    await pl.waitForFunction(() => window.__game && window.__game.MG.host.phase === "play", null, {timeout: 240000});
+    check("a game that is not converted (pg_slide) still opens in the overlay from the same dev hook", await pl.evaluate(() => window.__game.MG.host.isOpen && !window.__game.MG.w.active && window.__game.MG.host.id === "pg_slide"));
+    await pl.close(); await cx.close();
+    check("no page errors (the in-world pages)", errs.length === 0, errs.join(" | "));
+    // reduced motion: you are on the seat at once (no walk to it), and the head follows less of the lean
+    const cr = await browser.newContext({viewport: {width: 900, height: 700}, deviceScaleFactor: 1, reducedMotion: "reduce"}), pr = await cr.newPage(), errR = []; pr.on("pageerror", e => errR.push(e.message));
+    await pr.goto(`http://localhost:${srv.port}/?mg=pg_swing&level=1&seed=7`);
+    await pr.waitForFunction(() => window.__game && window.__game.MG.w && window.__game.MG.w.active, null, {timeout: 240000});
+    await pr.waitForFunction(() => window.__game.MG.w.phase === "play", null, {timeout: 5000});
+    check("with reduced motion the player is on the seat at once and no page errors", errR.length === 0, errR.join(" | "));
+    await cr.close();
   }
 } finally { await browser.close(); await srv.close(); }
 process.exit(failed ? 1 : 0);

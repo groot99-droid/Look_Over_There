@@ -201,3 +201,17 @@ test("docs/MINIGAMES.md lists every game with its title, kind and cap", () => {
     assert.match(r[7], /^(\*\*built\*\*|not built)$/, g.id);
   }
 });
+
+test("a game marked world: true names its scene and has its in-world view and geometry on disk", async () => {
+  const {WORLD} = await import("./minigames.js"), {existsSync} = await import("node:fs"), here = new URL("./", import.meta.url);
+  assert.ok(WORLD.length >= 1 && WORLD.every(g => g.world === true));
+  for (const g of WORLD) {
+    assert.equal(typeof g.scene, "string", g.id + " names the scene it stands in");
+    assert.notEqual(g.kind, "wager", "a wager is not an in-world activity");
+    assert.ok(existsSync(new URL(`../mg/w_${g.id}.js`, here)), g.id + " has mg/w_" + g.id + ".js");
+    assert.ok(existsSync(new URL(`../mg/${g.id}.js`, here)), g.id + " keeps its overlay view");
+    assert.ok(existsSync(new URL(`mg_${g.id}.js`, here)));
+  }
+  assert.ok(WORLD.some(g => g.id === "pg_swing"), "the swing is the reference");
+  assert.deepEqual(GAMES.filter(g => !g.world).every(g => g.scene === undefined), true, "scene is only for in-world games");
+});
