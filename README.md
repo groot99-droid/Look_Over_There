@@ -26,6 +26,26 @@ If a monster sees you it chases; if it catches you, you die and come back on the
 Monsters (config in `world/monsters.json`): Sinew of the Abyss on B1, The Pale Traveler on L1, a clawed creature on L2, the first creature in the showroom (L4).
 Models are in `monsters/`; the two Meshy exports that came with their own animations are used as-is (textures shrunk), and the rig-only ones got idle/walk/run/attack clips from `tools/make_monster_anims.py`.
 
+## esc-ZINE99's games
+
+The owner, 2026-12-06: the game is called esc-ZINE99, and the eleven games of the esc-ZINE99 repository (`groot99-droid/esc-ZINE99`) are parts of it. Each has a door in a place that fits it (`shared/zine99.js`); F there opens the game's own loading screen, menu and playable 2D and 1D modes over the world, and leaving it brings you back out in front of the door. Dr. Tox comes in four episodes, four doors on the street of jobs. In a party room each player plays their own copy, and the party list shows which game you are in. No 3D scene of these games is built yet.
+
+| Game | Door |
+|---|---|
+| The Stuffed Ones | the mall's entrance |
+| Behind the Peephole | hotel floor 2, the corridor |
+| Missing Campsites | the dreamcore forest |
+| The Redacted Testament of Lira Calyx | the Overworld's endless hills |
+| WrymWretch | the Overworld market |
+| Project: Man Eater | the laboratory, 214 Hallam Row |
+| A Journey Into the Heartstream | the hotel's first sub-pool |
+| People of the Bark | the tree house |
+| The Endless Temple | the museum's galleries |
+| The Lord of the Sea | B1, the pool level |
+| Dr. Tox: Rise, Fall, Finale, Altrulan | the street of jobs, east side |
+
+`games/zine99/` is a copy of esc-ZINE99's `web/` with its generated data and assets, made by `python3 tools/sync_zine99.py <esc-ZINE99 checkout>` (it runs that repository's own web build first, and needs Pillow). It is never edited here: change esc-ZINE99 and sync again. `games/zine99/SOURCE.json` names the source commit and every file's sha256; `python3 tools/sync_zine99.py --check` and `shared/zine99.test.js` hold the copy to it. `node tools/zine99_test.mjs` opens every door.
+
 ## Beyond the building: Farway
 
 The building above is the Original, one place in a larger world, Farway (`docs/WORLD.md`, the world bible; `docs/MANIFEST.md`, the manifest that links the scenes; `docs/ROUND.md`, what a round must do). Built so far, solo unless noted (`docs/SESSIONS.md` has the status of every piece of work):
