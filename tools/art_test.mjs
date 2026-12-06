@@ -34,7 +34,9 @@ try {
   // what the scene holds: the page's own lamps, its code-made solids (Lambert), its signs (a canvas texture on an unlit plane), and the model's materials
   const look = () => page.evaluate(() => {
     const g = window.__game, S = g.S, o = {lights: 0, solids: 0, signs: 0, baked: 0, ao: 0, emit: {}, set: S.lightSet, n: S.baked}, mats = new Set();
+    const door = new Set(); S.root.children.filter(c => /^Zine_/.test(c.name)).forEach(c => c.traverse(x => door.add(x)));          // an esc-ZINE99 door is not the room's (tools/zine99_test.mjs holds it)
     S.root.traverse(x => {
+      if (door.has(x)) return;
       if (x.isLight) o.lights++; if (!x.isMesh && !x.isInstancedMesh) return; const m = x.material; if (Array.isArray(m)) return;
       if (m.isMeshLambertMaterial) o.solids++; if (m.isMeshBasicMaterial && m.map && m.map.isCanvasTexture) o.signs++;
       if (m.userData && m.userData.baked) { o.baked++; mats.add(m); o.bakedOk = m.isMeshBasicMaterial && !!m.lightMap && m.lightMap.channel === 1 && !!x.geometry.attributes.uv1; o.bakedK = m.lightMapIntensity; }

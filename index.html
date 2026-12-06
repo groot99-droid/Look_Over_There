@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Look Over There</title>
+<title>esc-ZINE99</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}
   canvas{display:block;width:100%;height:100%}
@@ -205,7 +205,7 @@
 <div id="scream"><i>▲</i><span></span></div>
 <div id="revive"><span></span><b><span></span></b></div>
 <div id="lobby"><form id="l-form" autocomplete="off">
-  <h1>LOOK OVER THERE</h1>
+  <h1>esc-ZINE99</h1>
   <div id="l-chars"></div>
   <div id="l-snd"><span>MUSIC</span><input id="l-vm" type="range" min="0" max="1" step="0.05"><span>EFFECTS</span><input id="l-vs" type="range" min="0" max="1" step="0.05"></div>
   <input id="l-name" placeholder="Your name" maxlength="16">
@@ -244,6 +244,7 @@ import {near as nearW, buildNav as buildNavW, cellOf, cellXZ, nearestWalk, astar
 import {MonsterSim, MON_STATES, SHOT_RANGE, SHOT_COOL, HIT_R, SHOT_NOISE_S, BANISH_PATH, BANISH_FROM_PLAYER, BANISH_WAIT, BANISH_IMMUNE, GLITCH_S, NOISE_WALK, NOISE_CARRY_CROUCH, NOISE_WALL, CHASE_LOSE_S, SEARCH_S, spawnPlan, rayMonster as rayMonsterW, banishSpot as banishSpotW, resolveShot as resolveShotW, swarmApart, stunNear} from "./shared/monsters.js";
 import {levelMix, stepInterval, stepGain} from "./shared/mix.js";
 import {POWER_SOURCES, newPower, throwPower} from "./shared/power.js";
+import {ZINE_DOORS, ZINE_REACH, zineDoorName, zinePanel, zinePlace, zineRoom, zineByRoom, routeSlug} from "./shared/zine99.js";
 import {REGISTRY} from "./shared/registry.js";
 import {APARTMENT_UNITS} from "./shared/farway.scenes.js";
 import {requirementsMet} from "./shared/manifest.js";
@@ -603,6 +604,7 @@ async function loadScene(id, arrival) {
   applySky(id, root); addBackdrop(cfg, root);
   boxes.length = 0; doors.length = 0;
   for (const c of doc.colliders) boxes.push({n: c.min, x: c.max});
+  placeZineDoors(passage ? null : id, root);                      // esc-ZINE99's doors in this scene, with their colliders
   for (const d of doc.doors || []) {
     const th = d.closed_yaw_deg * Math.PI / 180, dir = [Math.cos(th), -Math.sin(th)];            // the leaf runs along its local +X from the hinge
     const hx = d.hinge[0], hy = d.hinge[1], hz = d.hinge[2], w = d.width, tx = Math.abs(dir[0]) < .5 ? .07 : 0, tz = Math.abs(dir[1]) < .5 ? .07 : 0;
@@ -795,6 +797,8 @@ async function enterGame(l) {
     });
     gf.style.opacity = 1; await new Promise(r => setTimeout(r, 650));
     fr.remove();
+  } else if (l.game === ZINE_AREA_ID) {
+    ending = await playZine(l, mount, gf);
   }
   leaveGameNet();
   mount.style.display = "none"; renderer.domElement.style.display = "block";
@@ -807,6 +811,63 @@ async function enterGame(l) {
   return ending;
 }
 const levelOfY = () => S.id;
+
+// ---------------------------------------------------------------- esc-ZINE99's games (shared/zine99.js; the owner, 2026-12-06): a door per game in the world
+// Each door is drawn here, set into a wall (or standing free) at its row's spot; F opens the game: games/zine99/ (copied from esc-ZINE99 by tools/sync_zine99.py)
+// at the game's route, in its own frame over the world. Its loading screen, menu and modes are its own. Leaving it (Back to the world, or the game's own way out to the
+// collection's hub or to another game) brings you back out in front of the door. In a party room each player plays their own copy, and the room sees which game you are in.
+const ZINE_AREA_ID = "zine99";
+function placeZineDoors(id, root) {
+  S.zineDoors = [];
+  for (const z of ZINE_DOORS.filter(z => z.scene === id)) {
+    const [px, py, pz] = zinePanel(z), along = z.face[0] !== 0 ? "z" : "x", g = new THREE.Group(), W = 1.1, Hd = 2.2, T = 0.08, dark = 0x1c1a20;
+    const box = (cx, cy, cz, w, h, t, color) => { const [sx, sz] = along === "z" ? [t, w] : [w, t]; g.add(boxMesh([cx - sx / 2, cy, cz - sz / 2], [cx + sx / 2, cy + h, cz + sz / 2], color)); };
+    const off = (k, a = 0) => along === "z" ? [px - z.face[0] * a, pz + k] : [px + k, pz - z.face[1] * a];
+    box(...[off(0, T)[0], py, off(0, T)[1]], W, Hd, T, 0xe8e2d4);                                                     // the leaf, the zine's paper colour
+    for (const k of [-W / 2 - 0.06, W / 2 + 0.06]) { const [x, zz] = off(k, T); box(x, py, zz, 0.12, Hd + 0.12, T * 2, dark); }          // the frame
+    { const [x, zz] = off(0, T); box(x, py + Hd, zz, W + 0.24, 0.12, T * 2, dark); }
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), new THREE.MeshBasicMaterial({map: signTexture(z.title.toUpperCase())}));
+    const [sx, szz] = off(0, T * 2 + 0.02); sign.position.set(sx, py + Hd + 0.45, szz); sign.rotation.y = Math.atan2(-z.face[0], -z.face[1]); g.add(sign);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({color: 0xc8a040})); { const [x, zz] = off(W / 2 - 0.12, T * 2); knob.position.set(x, py + 1.0, zz); } g.add(knob);
+    g.name = "Zine_" + z.slug; root.add(g);
+    const [lx, lz] = off(0, T), [hx, hz] = along === "z" ? [T, W / 2] : [W / 2, T];
+    boxes.push({n: [lx - hx, py, lz - hz], x: [lx + hx, py + Hd, lz + hz]});                                          // a door you cannot walk through
+    S.zineDoors.push(z);
+  }
+}
+const zineNear = () => (S.zineDoors || []).find(z => Math.hypot(P.p.x - z.at[0], P.p.z - z.at[2]) < ZINE_REACH && Math.abs(P.p.y - z.at[1]) < 1.2) || null;
+const zinePrompt = () => { const z = zineNear(); return z ? `Press F to open ${z.title}` + (net.on ? " (each of you plays your own)" : "") : ""; };
+function tryZine() {
+  const z = zineNear(); if (!z || inGame || loading) return false;
+  enterGame({game: ZINE_AREA_ID, room: zineRoom(z.slug), scene: z.scene, arrive: z.at, face: z.face});
+  return true;
+}
+// one game in its frame until the player leaves it; returns how they left ("back", or "left" by the game's own way out)
+async function playZine(l, mount, gf) {
+  const z = zineByRoom(l.room); if (!z) return "none";
+  const coop = net.on;                                                     // the room sees which game you are in: its place, with no position to speak of
+  GN.place = coop ? zinePlace(z.slug) : null; GN.t = 0; GN.last = null;
+  const beat = coop ? setInterval(() => { GN.t = 0; gameNetTick({x: 0, y: 0, z: 0}, 0); }, 1000) : 0;
+  const fr = document.createElement("iframe"); fr.id = "zineframe";
+  fr.src = `games/zine99/index.html#${encodeURIComponent(z.slug)}`; fr.allow = "autoplay; gamepad; fullscreen";
+  fr.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;background:#000";
+  const back = document.createElement("button"); back.id = "zineback"; back.type = "button"; back.textContent = "Back to the world";
+  back.style.cssText = "position:absolute;right:14px;bottom:14px;z-index:5;padding:8px 14px;font:600 13px system-ui,sans-serif;background:rgba(20,18,24,.82);color:#eee;border:1px solid #888;border-radius:6px;cursor:pointer";
+  mount.appendChild(fr); mount.appendChild(back);
+  ZN.open = z.slug;
+  const how = await new Promise(res => {
+    const done = why => { ZN.open = null; clearInterval(beat); clearInterval(watch); removeEventListener("keydown", onKey, true); res(why); };
+    back.onclick = () => done("back");
+    const onKey = e => { if (e.code === "Escape" && document.activeElement !== fr) done("back"); }; addEventListener("keydown", onKey, true);
+    // the game's own ways out (its menu's back to the collection's hub, or a route into another game) end the visit: this door is this game's
+    const watch = setInterval(() => { try { const h = fr.contentWindow && fr.contentWindow.location.hash; if (fr.dataset.ready && routeSlug(h) !== z.slug) done("left"); } catch (e) {} }, 200);
+    fr.addEventListener("load", () => { fr.dataset.ready = "1"; fr.contentWindow.focus(); setTimeout(() => { gf.style.opacity = 0; }, 100); });
+  });
+  gf.style.opacity = 1; await new Promise(r => setTimeout(r, 650));
+  fr.remove(); back.remove();
+  return how;
+}
+const ZN = {open: null};
 
 // ---------------------------------------------------------------- player
 const R = 0.28, H = 1.7, EYE = 1.55, STEP = 0.46;
@@ -1145,7 +1206,7 @@ function useConsumable(slot) {
   else { const t = placeTrap(r.kind, P.p.x, P.p.z, TRAPS.t); t.mesh = trapMesh(r.kind, t); TRAPS.list.push(t); toast(`${KIT_NAMES[r.kind]} set down: ${r.kind === "mine" ? "armed in a moment" : "armed almost at once, and loud"}`); }
   return true;
 }
-const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !tryMinigame() && !tryCity() && !trySceneLink()) useDoor(); };
+const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !tryMinigame() && !tryZine() && !tryCity() && !trySceneLink()) useDoor(); };
 const crouchToggle = () => { crouchLatch = !crouchLatch; };
 addEventListener("keydown", e => {
   if (inGame) return;
@@ -1762,6 +1823,7 @@ function updatePrompt() {
   if (!pz && !dead && !loading && !reviveTarget() && nearPower()) msg = "Press E to switch on the power";
   if (!msg && !dead && !loading && !reviveTarget() && nearStation()) msg = "Press E to open the Lost and Found";
   if (!msg && !dead && !loading && !reviveTarget()) msg = mgPrompt();
+  if (!msg && !dead && !loading && !reviveTarget()) msg = zinePrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = cityPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = sceneLinkPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) { const n = nearLoot(); if (n) msg = n.k === "locker" ? (LT.gun ? "You already carry a gun" : "Press E to open the locker") : n.k === "beacon" ? (BC.have >= MAX_BEACONS ? "You cannot carry more beacons" : "Press E to take the AFK Beacon") : (LT.rounds >= MAX_ROUNDS ? "You cannot carry more ammo" : "Press E to take the ammo pack (+3)"); }
@@ -3597,6 +3659,7 @@ function onNet(m) {
 // checks the same before it answers. Your own City rules still hold: at night the bus does not run, so there is no way out of (or back into) the City by a friend either.
 const PT = {open: false};
 const PLACE_NAMES = {parking_lot: "the parking lot", street: "Hallam Row", apartment: "an apartment on Hallam Row"};
+for (const z of ZINE_DOORS) PLACE_NAMES[zinePlace(z.slug)] = z.title;          // esc-ZINE99's games, by their titles
 const placeName = id => !id ? "on the way somewhere" : PLACE_NAMES[id] || (REGISTRY.gamePlaces[id] ? `${REGISTRY.area(REGISTRY.gamePlaces[id].area).name}: ${REGISTRY.gamePlaces[id].room}` : null) || (REGISTRY.chamber(id) ? `Going back in: wave ${REGISTRY.chamber(id).wave.no}` : REGISTRY.floors[id] !== undefined ? `Look Over There, floor ${id}` : id);
 const nightBound = scene => inCity() !== CITY_ALL.has(scene) && inCity() && dangerous(hourAt(CITY.t));          // leaving the City at night, by your own clock
 // may you go to this player now? {ok, why}
@@ -3636,7 +3699,7 @@ async function arriveAtFriend(m) {
   if (FIN.results) { $("results").style.display = "none"; FIN.results = null; FIN.out = false; }          // from the results screen, as the walk out does
   if (S.id === CITY_SCENE && CITY.tr.active && m.scene !== CITY_SCENE) endTrash("left");                // leaving the street ends a trash route, as the bus does
   if (gp) {          // the way in a room can follow: a gate (the Intern's, on L4) or a door with a way back (the meadow house, into Right Door, Wrong Exit). The way back out is that link's.
-    const g = REGISTRY.links.find(x => x.status === "built" && x.to.area === gp.area && !x.soloOnly && x.returnTo); if (!g) return;
+    const gs = REGISTRY.links.filter(x => x.status === "built" && x.to.area === gp.area && !x.soloOnly && x.returnTo), g = gs.find(x => x.to.room === gp.room) || gs[0]; if (!g) return;          // esc-ZINE99: the door of their game
     const back = g.connector === "gate" ? g.to : g.returnTo;
     toast(`You are with ${name}: ${placeName(m.scene)}.`); await enterGame({game: gp.area, room: gp.room, sub: m.sub, scene: g.returnTo.scene, arrive: back.arrive, face: back.face}); return;
   }
@@ -3979,7 +4042,7 @@ await loadScene(net.on && net.start ? net.start : "B1");                 // a ro
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
 mgDevHook();
-window.__game = {MG, tryMinigame, mgPrompt, mgOpen, mgGo, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, mgGo, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
