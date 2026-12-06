@@ -44,7 +44,7 @@ try {
   await press("Digit5"); s = await st(); check("key 5 holds the second (the bolt driver)", s.held === "driver", JSON.stringify(s));
 
   // the locker: a third arsenal weapon is refused until you leave one
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   check("the locker lists eleven pieces of gear", (await page.evaluate(() => document.querySelectorAll("#station button[data-gear]").length)) === 11);
   await page.click('#station button[data-gear="baton"]'); s = await st();
   check("taking the baton as a third weapon is refused", !s.owned.includes("baton") && s.stash.includes("baton"), JSON.stringify(s));
@@ -88,7 +88,7 @@ try {
   // death loses nothing: the baton is in the locker and comes back free
   await page.evaluate(() => { window.__game.BAT.st = {caps: 2, charge: 0, cool: 0, dead: 0}; window.__game.die(); }); await frames(100);
   s = await st(); check("after a death the baton is in the locker and its charge is as it was", !s.owned.includes("baton") && s.stash.includes("baton") && s.caps === 2, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   await page.click('#station button[data-gear="baton"]'); await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="crossbow"]'); await press("Escape"); s = await st();
   check("the locker gives the baton back free, and refuses the third weapon again", s.owned.includes("baton") && s.owned.includes("driver") && !s.owned.includes("crossbow"), JSON.stringify(s));
 

@@ -69,7 +69,7 @@ try {
   s = await st(); check("an ammo pack gives 8 nails", gotPack && s.nails === n0 + 8, JSON.stringify({gotPack, s}));
 
   // the locker: a row for it, leave and take
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   check("the locker panel lists eleven pieces of gear", (await page.evaluate(() => document.querySelectorAll("#station button[data-gear]").length)) === 11);
   await page.click('#station button[data-gear="driver"]'); s = await st();
   check("clicking the driver leaves it in the locker", !s.owned.includes("driver") && s.stash.includes("driver") && s.held !== "driver", JSON.stringify(s));
@@ -80,7 +80,7 @@ try {
   // death: the nails are gone, the gun comes back from the locker for free
   await page.evaluate(() => { const g = window.__game; g.DRV.st.nails = 20; g.die(); }); await frames(100);
   s = await st(); check("after a death you carry no driver and no nails", !s.owned.includes("driver") && s.nails === 0 && s.stash.includes("driver"), JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   await page.click('#station button[data-gear="driver"]'); await page.keyboard.press("Escape"); s = await st();
   check("the locker returns the driver for free, and no nails", s.owned.includes("driver") && s.nails === 0, JSON.stringify(s));
 

@@ -60,7 +60,7 @@ try {
   check("the land mine was drawn with its Meshy model", await trapModel());
 
   // E at the locker: switch to the tripwire; it kills everything in its blast and is loud
-  const spot = await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); return !!x; });
+  const spot = await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); return !!x; });
   await page.keyboard.press("e"); await page.keyboard.press("Escape");
   s = await st(); check("the locker's E key changes the E slot to the tripwire", spot && s.e === "wire", JSON.stringify(s));
   p = await stand(); await put(0, p.x + 1.5, p.z); await put(1, p.x, p.z + 2.8);
@@ -80,7 +80,7 @@ try {
   // death takes them; the locker gives the gear back but not these
   await page.evaluate(() => window.__game.die()); await frames(100);
   s = await st(); check("after a death every consumable is gone", s.n.flash === 0 && s.n.mine === 0 && s.n.wire === 0, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   for (const gear of ["gun", "cloak", "crossbow"]) await page.click(`#station button[data-gear="${gear}"]`);
   await page.keyboard.press("Escape"); s = await st();
   check("the locker returns the gear, not the consumables", s.n.flash === 0 && s.n.mine === 0 && s.n.wire === 0 && s.bolts === 0 && s.rounds === 0, JSON.stringify(s));

@@ -43,7 +43,7 @@ try {
   let s = await st();
   check("the horn waits in the locker with a full battery", !s.owned.includes("horn") && s.stash.includes("horn") && s.charge === 6, JSON.stringify(s));
   await page.evaluate(() => { window.__game.HORN.st = {...window.__game.HORN.st, charge: 2}; });
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   s = await st(); check("opening the locker recharges the battery for free", s.charge === 6, JSON.stringify(s));
   await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="horn"]'); await page.keyboard.press("Escape"); s = await st();
   check("leave the driver and the horn can be taken", s.owned.includes("horn") && !s.owned.includes("driver"), JSON.stringify(s));
@@ -91,7 +91,7 @@ try {
   // death: the battery is flat, the weapon comes back, and the next locker fills it
   await page.evaluate(() => window.__game.die()); await frames(100);
   s = await st(); check("after a death: no horn and a flat battery", !s.owned.includes("horn") && s.charge === 0 && s.stash.includes("horn"), JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   await page.click('#station button[data-gear="horn"]'); await page.keyboard.press("Escape"); s = await st();
   check("the locker returns it for free and fills the battery", s.owned.includes("horn") && s.charge === 6, JSON.stringify(s));
 

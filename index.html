@@ -2466,17 +2466,18 @@ function trapTick(dt) {
   for (let i = TRAPS.flashes.length - 1; i >= 0; i--) { const f = TRAPS.flashes[i]; f.t += dt; f.o.material.opacity = Math.max(0, 1 - f.t / 0.6); f.o.scale.setScalar(2 + f.t * 8); if (f.t > 0.6) { S.root.remove(f.o); TRAPS.flashes.splice(i, 1); } }
 }
 // ---- the loadout locker, called the Lost and Found in the game (docs/ROUND.md, decision of 2026-11-24) (shared/loadout.js): one per chamber, shows your gear and lets you carry it or leave it. After a death it is where the gear is.
-const STN = {open: false, spot: null, mesh: null, sel: 0};
+const STN = {open: false, spot: null, spots: [], stand: null, mesh: null, sel: 0};
 const gearList = () => net.on ? GEAR : SOLO_GEAR;                  // the locker rows: a room runs the first three; the bolt driver is solo only so far (the server does not own its nails)
 const STN_NAMES = {gun: "Ray gun", cloak: "Cloak", crossbow: "Hunting crossbow", driver: "Pneumatic bolt driver", baton: "Stun baton", dart: "Moth jelly dart", flame: "Propane flamethrower", horn: "Frequency horn", rocket: "Almond water rocket launcher", laser: "Laser pointer dissector", shear: "Hydraulic rebar shear"};
 // one Lost and Found at each locker the chamber's model marks (Spot_locker_1, and in a safe house its own); a chamber with none gets one at a spot seeded from the
 // scene, so everyone in a room finds it in the same place (the owner, 2026-12-06: the safe houses' lockers and the chambers' are all the Lost and Found)
 function buildStation(ch, doc) {
-  STN.spot = null; STN.spots = []; STN.mesh = null; if (!ch) return;
+  STN.spot = null; STN.spots = []; STN.stand = null; STN.mesh = null; if (!ch) return;
   // a safe house's locker is in its model: its spot is where you stand to use it. A chamber's own locker spot is where the page draws one.
   const marked = safeHouseOf(doc || {}).lockers, seeded = marked.length ? [] : floorSpots(1, 9910, [[8, 6, 4], [4, 2, 2], [2, 1, 0]]).slice(0, 1).map(h => ({at: [h[0], S.floor, h[1]], safe: false}));
   for (const l of [...marked, ...seeded]) {
-    const home = [l.at[0], l.at[2]]; STN.spots.push(home); if (!STN.spot) STN.spot = home;
+    const home = [l.at[0], l.at[2]], f = l.face || [0, 1]; STN.spots.push(home); if (!STN.spot) STN.spot = home;
+    if (!STN.stand) STN.stand = l.safe ? home : [home[0] + f[0] * 0.9, home[1] + f[1] * 0.9];          // where to stand to use it: its own spot in a safe house, in front of a drawn one
     if (l.safe) continue;
     const o = lockerMesh(); o.position.set(home[0], S.floor, home[1]); o.userData.lamp.material.color.setHex(0xffc040); S.root.add(o); if (!STN.mesh) STN.mesh = o;
     boxes.push({n: [home[0] - 0.3, S.floor, home[1] - 0.3], x: [home[0] + 0.3, S.floor + 1.8, home[1] + 0.3]});
