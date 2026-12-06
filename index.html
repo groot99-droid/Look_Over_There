@@ -3329,7 +3329,14 @@ function mgScene(id, doc, root) {
   for (const p of MG.list) { const sp = mgSign(mgGame(p.game).title); sp.position.set(p.at[0], p.at[1] + 2.05, p.at[2]); grp.add(sp); }
   root.add(grp);
 }
-const mgNear = () => MG.open || MG.w.active || MG.w.pending || dead || loading ? null : MG.list.find(p => Math.abs(p.at[1] - P.p.y) < 2 && Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) < p.reach) || null;
+// the mini-game in reach, unless a way out of the scene is nearer: standing on a door's spot, F takes you through it (a mini-game beside a door, such as Secret
+// Operations' card readers and the mirror bathroom's mirror, stayed in front of its way out); step toward the mini-game's own spot to play it
+const mgNear = () => {
+  if (MG.open || MG.w.active || MG.w.pending || dead || loading) return null;
+  const p = MG.list.find(p => Math.abs(p.at[1] - P.p.y) < 2 && Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) < p.reach); if (!p) return null;
+  const l = sceneLinkNear(false);
+  return l && Math.hypot(l.at[0] - P.p.x, l.at[2] - P.p.z) < Math.hypot(p.at[0] - P.p.x, p.at[2] - P.p.z) ? null : p;
+};
 const mgPrompt = () => { const p = mgNear(); return p ? p.prompt : ""; };
 function mgOpen(id, ctx = {}) { return !loading && !dead && MG.host.open(id, ctx); }
 // F at a placement: a game that has an in-world view is played there (mgGo), any other in the overlay (mgOpen). ?mgui=1 forces the overlay.
