@@ -13,7 +13,9 @@ const srv = await createServer({port, countdownMs: 300, sessionSecret: "test-sec
   discord: {clientId: fake.clientId, clientSecret: fake.clientSecret, endpoints: fake.endpoints, redirectUri: `http://localhost:${port}/auth/discord/callback`}});
 const browser = await chromium.launch({args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]}), errors = [], base = `http://localhost:${port}`;
 const open = async name => { const page = await (await browser.newContext({viewport: {width: 900, height: 700}})).newPage(); page.on("pageerror", e => errors.push(`${name}: ${e.message}`)); await page.goto(base + "/"); await page.waitForSelector("#lobby", {state: "visible", timeout: 120000}); return page; };
-const account = page => page.waitForFunction(() => document.getElementById("l-account").textContent.length > 0, null, {timeout: 20000}).then(() => page.evaluate(() => document.getElementById("l-account").textContent), () => "");
+// the lobby's account line; with `want`, once it says that (the line shows "Continue with Discord" until the page has asked the server who you are, so a check of a
+// signed-in state waits for it, not just for any text)
+const account = (page, want) => page.waitForFunction(w => { const t = document.getElementById("l-account").textContent; return w ? new RegExp(w).test(t) : t.length > 0; }, want ? want.source : null, {timeout: 20000}).then(() => page.evaluate(() => document.getElementById("l-account").textContent), () => page.evaluate(() => document.getElementById("l-account").textContent));
 const held = page => page.evaluate(() => localStorage.getItem("original_complete"));
 try {
   const a = await open("first");
@@ -26,12 +28,13 @@ try {
   await a.click("#l-signin");
   check("Discord is not reached before the 18+ box is ticked, and the lobby says why", /18 or older first/.test(await a.evaluate(() => document.getElementById("l-err").textContent)) && fake.log.length === 0 && a.url() === base + "/", fake.log.join());
   await a.check("#l-adult"); await a.click("#l-signin"); await a.waitForURL(base + "/", {timeout: 60000}); await a.waitForSelector("#lobby", {state: "visible", timeout: 120000});
-  check("after the click the first browser is signed in under its Discord name", /Signed in as Ann/.test(await account(a)), await account(a));
+  { const t = await account(a, /Signed in as Ann/); check("after the click the first browser is signed in under its Discord name", /Signed in as Ann/.test(t), t); }
   check("and holds the flag the server stored", await held(a) === "1");
   const b = await open("second");
   check("a second browser starts with nothing", /Continue with Discord/.test(await account(b)) && await held(b) === null);
   await b.check("#l-adult"); await b.click("#l-signin"); await b.waitForURL(base + "/", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000});
-  check("signed in as the same Discord user, it has the Original's flag", /Signed in as Ann/.test(await account(b)) && await held(b) === "1", `${await account(b)} / ${await held(b)}`);
+  { const t = await account(b, /Signed in as Ann/); await b.waitForFunction(() => localStorage.getItem("original_complete") === "1", null, {timeout: 20000}).catch(() => {});
+    check("signed in as the same Discord user, it has the Original's flag", /Signed in as Ann/.test(t) && await held(b) === "1", `${t} / ${await held(b)}`); }
   await b.click("#l-signout"); await b.waitForSelector("#l-signin", {timeout: 60000});
   check("Sign out: the lobby offers Discord again", /Continue with Discord/.test(await account(b)));
   fake.deny = true; await b.check("#l-adult"); await b.click("#l-signin"); await b.waitForURL(base + "/?signin=failed", {timeout: 60000}); await b.waitForSelector("#lobby", {state: "visible", timeout: 120000}); await account(b);
