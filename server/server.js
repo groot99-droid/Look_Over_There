@@ -1,4 +1,4 @@
-// Look Over There: one process that serves the game files and relays a room's players.
+// esc-ZINE99: one process that serves the game files and relays a room's players.
 //   node server.js [port]        (default 8080; also PORT=...)
 // Clients say where they are; the server runs each occupied floor's monsters (server/floorsim.js, the shared rules in shared/monsters.js), decides what they hit and what a
 // shot does, and tells the floor where the monsters are. A floor exists while someone is on it.
@@ -493,5 +493,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const d = {clientId: process.env.DISCORD_CLIENT_ID, clientSecret: process.env.DISCORD_CLIENT_SECRET, redirectUri: process.env.DISCORD_REDIRECT_URI}, dSet = Object.values(d).filter(Boolean).length;
   if (dSet && (dSet < 3 || !secret)) { console.error("Discord sign-in needs DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET: set all four or none."); process.exit(1); }
   const s = await createServer({port, ...(store ? {store} : {}), ...(secret ? {sessionSecret: secret} : {}), ...(dSet ? {discord: d} : {})});
-  console.log(`Look Over There: http://localhost:${s.port}/   (rooms: ?room=CODE)`);
+  console.log(`esc-ZINE99: http://localhost:${s.port}/   (rooms: ?room=CODE)`);
 }
