@@ -22,7 +22,7 @@ export function safeHouseOf(doc) {
   const zone = (doc.zones || []).find(z => z && z.kind === "safe") || null;
   const spots = [...(doc.spots || []), ...(doc.markers || [])].filter(s => s && Array.isArray(s.position));
   const inZone = (p, z) => !!z && p[0] >= z.min[0] - 0.5 && p[0] <= z.max[0] + 0.5 && p[2] >= z.min[2] - 0.5 && p[2] <= z.max[2] + 0.5;
-  const lockers = spots.filter(s => s.kind === "locker").map(s => ({name: s.name, at: [...s.position], safe: inZone(s.position, zone)}));
+  const lockers = spots.filter(s => s.kind === "locker").map(s => ({name: s.name, at: [...s.position], face: Array.isArray(s.face) ? [...s.face] : [0, 1], safe: inZone(s.position, zone)}));          // face: the way its door opens, where you stand
   if (!zone) return {zone: null, spots: {}, lockers};
   const by = {};
   for (const k of SAFE_KINDS) { const s = spots.find(s => s.kind === k && inZone(s.position, zone)); if (s) by[k] = [...s.position]; }

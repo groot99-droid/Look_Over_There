@@ -193,7 +193,7 @@ One currency, dollars, everywhere. The anchor is built: **one good shift pays ab
 
 **Money earned in Going back in** (the bible says chamber clears, kills and revives pay; no number exists): $1 a kill, $2 a revive, $5 a chamber cleared, $10 more for a floor's fourth chamber. A full 20-chamber run with waves of 3 pays about $210, which is roughly what its ammo and one buy-back cost.
 
-**Where things are sold.** The Market (Overworld) sells everything in the weapon, ammo, consumable, perk and keycard tiers. A safe house shop (Going back in) sells ammo, consumables and med kits only, at the same prices. The dealers sell only dealer items. The grocery sells only food. Nothing is sold in the Original.
+**Where things are sold.** The Market (Overworld) sells everything in the weapon, ammo, consumable, perk and keycard tiers. A safe house shop (Going back in) sells ammo, consumables and med kits, at the same prices; the owner, 2026-12-06, added Old Brew and Spicy Brew to it, and every dealer item once you have met the shady shop in the hotel lobby. Built so far (phase 1): the ammo and consumables, paid from the City wallet. The dealers sell only dealer items. The grocery sells only food. Nothing is sold in the Original.
 
 **A buy-back, as a check.** After a death with the starting kit of today (3 rounds, 4 bolts, 2 flash-vials, 2 mines): $2 + $4 + $10 + $12 = $28, a shift and a half.
 
