@@ -5,6 +5,7 @@ import {worldFromDoc, stepDoors, buildNav} from "../shared/world.js";
 import {MonsterSim, spawnPlan, resolveShot, swarmApart, stunNear} from "../shared/monsters.js";
 import {HIT_DMG, mayHit} from "../shared/health.js";
 import {hazardsOf, hazardAt, touches, hazardKills} from "../shared/hazards.js";
+import {safeHouseOf, inSafe} from "../shared/safehouse.js";
 import {LURE_S, reverse as reverseLure} from "../shared/beacon.js";
 import {STUN_S} from "../shared/cloak.js";
 import {ALARM_MS} from "../shared/finish.js";
@@ -26,7 +27,8 @@ export class Floor {
     this.monsters = spawnPlan(this.W, monCfg, scene).map(p => new MonsterSim(p.cfg, scene, p.x, p.z, this.env));
     this.lures = []; this.ticks = 0; this.hunt = 0; this.beaconSeq = 0;
     this.traps = []; this.trapSeq = 0;                                // Going back in: the land mines and tripwires set in this chamber and not yet sprung
-    this.hazards = chamber ? hazardsOf(doc) : []; this.hzHit = new Map();          // Going back in: the chamber's hazards (shared/hazards.js), and when each player was last hit by one
+    this.hazards = chamber ? hazardsOf(doc) : []; this.hzHit = new Map();
+    this.safe = chamber ? safeHouseOf(doc) : null;                    // Going back in: the chamber's safe house, where the monsters lose you          // Going back in: the chamber's hazards (shared/hazards.js), and when each player was last hit by one
   }
   players() { return [...this.room.players.values()].filter(p => p.scene === this.scene); }
   // ---- Going back in: the chamber's wave (shared/gbi.js). It starts once, when the first player steps in, away from where they stand; each monster keeps a number (`wid`) for
@@ -44,9 +46,9 @@ export class Floor {
       traps: this.traps.map(t => this.trapView(t)), hz: +this.t.toFixed(2), ...(fresh ? {fresh: 1} : {})};          // hz: the chamber's clock, which its hazards run on
   }
   exited(p) { return !!(this.room.run && this.room.run.exits.some(e => e.id === p.id)); }
-  // who the monsters can see and hear: living, not newly lifted (immune), still in the building; a shot counts as running noise for half a second
+  // who the monsters can see and hear: living, not newly lifted (immune), still in the building, not inside a safe house; a shot counts as running noise for half a second
   targets() {
-    return this.players().filter(p => p.st && !this.exited(p)).map(p => ({p, f: this.flags(p)})).filter(({f}) => !f.dead && !f.imm).map(({p, f}) => {
+    return this.players().filter(p => p.st && !this.exited(p) && !inSafe(this.safe, p.st)).map(p => ({p, f: this.flags(p)})).filter(({f}) => !f.dead && !f.imm).map(({p, f}) => {
       const s = p.st, shot = (p.shotT || 0) > 0;
       return {id: p.id, x: s.x, y: s.y, z: s.z, crouch: !!s.crouch && !shot, moving: !!s.moving || shot, run: !!s.run || shot, carry: !!s.carry, cloak: f.cloak};
     });

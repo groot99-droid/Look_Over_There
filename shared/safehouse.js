@@ -58,7 +58,7 @@ export function canBuy(item, money, carries = () => true, room = () => Infinity)
 
 // ---- the stash: kept across runs, one per browser. It holds counts of the shop's items (no weapon or gear: those are the locker's).
 export const STASH_KEY = "gbi_stash";
-export const STASH_IDS = SHOP.map(i => i.id);
+export const STASH_IDS = ["rounds", "bolts", "nails", "darts", "rocket", "flash", "mine", "wire", "beacon"];          // the countable things (a tank, a charge or a fluid is a refill, not a thing to keep)
 export const newStash = () => ({v: 1, n: {}});
 export function readStash(text) {
   try { const s = JSON.parse(text); if (!s || s.v !== 1 || typeof s.n !== "object") return newStash(); const n = {}; for (const id of STASH_IDS) if (Number.isInteger(s.n[id]) && s.n[id] > 0) n[id] = Math.min(s.n[id], 999); return {v: 1, n}; }

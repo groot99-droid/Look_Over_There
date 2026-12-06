@@ -4,8 +4,8 @@ import {newHealth, hurt, regen, revived, downed} from "../shared/health.js";
 import {newCloak, toggle as cloakToggle, tick as cloakTick, shortCircuit as cloakShort, broken as cloakBroken} from "../shared/cloak.js";
 import {GUN_ROUNDS, MAX_ROUNDS, MAX_BEACONS, roundsAfterPack} from "../shared/loot.js";
 import {SHOT_COOL} from "../shared/monsters.js";
-import {newBow, addBolts, tick as bowTick, shoot as bowShoot, START_BOLTS, PACK_BOLTS, RELOAD_S} from "../shared/crossbow.js";
-import {newKit, setE, slotKind, useSlot, addPack as kitPack, lost as kitLost} from "../shared/consumables.js";
+import {newBow, addBolts, tick as bowTick, shoot as bowShoot, START_BOLTS, PACK_BOLTS, RELOAD_S, MAX_BOLTS} from "../shared/crossbow.js";
+import {newKit, setE, slotKind, useSlot, addPack as kitPack, lost as kitLost, MAX as KIT_MAX} from "../shared/consumables.js";
 import {newLoadout, carries, take as gearTake, leave as gearLeave, died as gearDied, GEAR} from "../shared/loadout.js";
 
 export const DOWNED_S = 20, IMMUNE_S = 4, REVIVE_R = 2.5, THROW_GAP_S = 1;
@@ -52,6 +52,26 @@ export function shootBow(ps) {
 export function gbiDied(ps) {
   ps.rounds = 0; ps.beacons = 0; if (!ps.gbi) return;
   ps.gbi.load = gearDied(ps.gbi.load); ps.gbi.bow = newBow(0); ps.gbi.kit = kitLost(ps.gbi.kit); syncGear(ps);
+}
+// the safe house (shared/safehouse.js): what the server owns of a Going back in player's ammo and consumables, given (a buy, or a take from the stash) or taken
+// (a put into the stash), `n` at a time, within the same caps as a pack; ammo only for a weapon carried. Returns whether anything changed. The wallet and the
+// stash are the browser's (the City's), as in the City; the server keeps the counts the fight runs on.
+export const GBI_COUNTED = ["rounds", "bolts", "flash", "mine", "wire", "beacon"];
+export function gbiGive(ps, id, n = 1) {
+  if (!ps.gbi || isDown(ps) || !(n > 0)) return false;
+  if (id === "rounds") { if (!carries(ps.gbi.load, "gun") || ps.rounds >= MAX_ROUNDS) return false; ps.rounds = Math.min(MAX_ROUNDS, ps.rounds + n); return true; }
+  if (id === "bolts") { if (!carries(ps.gbi.load, "crossbow") || ps.gbi.bow.bolts >= MAX_BOLTS) return false; ps.gbi.bow = addBolts(ps.gbi.bow, n); return true; }
+  if (id === "beacon") { if (ps.beacons >= MAX_BEACONS) return false; ps.beacons = Math.min(MAX_BEACONS, ps.beacons + n); return true; }
+  if (["flash", "mine", "wire"].includes(id)) { const k = ps.gbi.kit; if (k.n[id] >= KIT_MAX[id]) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: Math.min(KIT_MAX[id], k.n[id] + n)}}; return true; }
+  return false;
+}
+export function gbiTake(ps, id, n = 1) {
+  if (!ps.gbi || isDown(ps) || !(n > 0)) return false;
+  if (id === "rounds") { if (ps.rounds < n) return false; ps.rounds -= n; return true; }
+  if (id === "bolts") { if (ps.gbi.bow.bolts < n) return false; ps.gbi.bow = {...ps.gbi.bow, bolts: ps.gbi.bow.bolts - n}; return true; }
+  if (id === "beacon") { if (ps.beacons < n) return false; ps.beacons -= n; return true; }
+  if (["flash", "mine", "wire"].includes(id)) { const k = ps.gbi.kit; if (k.n[id] < n) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: k.n[id] - n}}; return true; }
+  return false;
 }
 export const isDown = ps => downed(ps.hp);
 export const isImmune = (ps, now) => now < ps.immUntil;
