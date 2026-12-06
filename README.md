@@ -1,4 +1,7 @@
-# Look Over There
+# esc-ZINE99
+
+The game was called Look Over There until 2026-12-06 (the owner's decision); that name now belongs to the showroom on L4. esc-ZINE99's eleven games are coming in as places in the world.
+
 
 A walkable multi-level Backrooms building (flooded poolrooms, office maze, white plaster room, the "Look Over There" showroom, the parking lot), built in Blender and served as a static three.js page.
 

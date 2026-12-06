@@ -22,7 +22,7 @@ Every line carries a tag.
   - Confinement is the cell.
   - Control is the keycards and access levels.
   - The player's base weapon is the Error Deletion Ray, which no-clips a monster to another place. That is the same act as taking a person. Admin's red version, renamed "ATL X", deletes.
-  - The game's own title, "Look Over There", is the abductor's distraction line.
+  - The showroom's name, "Look Over There" (the game's title until 2026-12-06, when it became esc-ZINE99), is the abductor's distraction line.
 - Guardrails. [MY CALL]
   - No real names, cases or victims in the game.
   - Nothing graphic.
