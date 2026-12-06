@@ -13,7 +13,8 @@ const gate = (door, game, to, returnScene, soloOnly = true) => ({
   id: `lot.L4.${door}`, status: "built", connector: "gate", soloOnly,
   from: {area: "lot", scene: "L4", door}, to: {area: game, ...to}, returnTo: {area: "lot", scene: returnScene},
 });
-import {BLENDER_SCENES, BLENDER_LINKS} from "./farway.scenes.js";      // the Blender areas' scenes and links, made by tools/blender/wire_scenes.py
+import {BLENDER_SCENES, BLENDER_LINKS} from "./farway.scenes.js";
+import {zineArea, zineLinks} from "./zine99.js";                          // esc-ZINE99's games: a door per game in the world (the owner, 2026-12-06)      // the Blender areas' scenes and links, made by tools/blender/wire_scenes.py
 
 const plan = (id, from, to, connector, extra = {}) => ({id, status: "planned", connector, from, to, ...extra});
 const stub = (id, name, status, scenes) => ({id, name, status, scenes: scenes.map(s => ({id: s}))});
@@ -55,6 +56,7 @@ export const FARWAY = {
              // the six god rooms (#139), in the order the way runs: trampoline > Nyx > Selene > Hypnos > Morpheus > Oneiros > Thanatos > grocery
              "god_nyx", "god_selene", "god_hypnos", "god_morpheus", "god_oneiros", "god_thanatos"]},
     {id: "intern", name: "The Intern", status: "built", coop: true, tone: "liminal", spine: ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]},
+    zineArea(),
     {
       // v0 is one scene: the parking lot with the table and chairs as the spawn, the store doors, and one sky mode. The other scenes are designed, not built (they have no files).
       id: "overworld", name: "Overworld", status: "built", tone: "dreamcore",
@@ -175,6 +177,7 @@ export const FARWAY = {
     {id: "meadow.gap>forest", status: "built", connector: "walk", from: {area: "dreamcore_forest", scene: "meadow", door: "gap"}, to: {area: "dreamcore_forest", scene: "forest", arrive: [0.0, 0.0, -86.0], face: [0.0, 1.0]}},
     // the house's front door: Right Door, Wrong Exit. Since #133 it is the only way in (the balloon house and its gate on L4's lot are gone), and a room can follow it
     // (the owner, 2026-11-27: "the co-op entrance to RDWE is the meadow house as well"). You come back out on the path in front of the house.
+    ...zineLinks(),                                                  // one gate per esc-ZINE99 door (shared/zine99.js)
     {id: "forest.house>rdwe", status: "built", connector: "doors", from: {area: "dreamcore_forest", scene: "meadow", door: "house_door"}, to: {area: "rdwe", room: "dining"},
      returnTo: {area: "dreamcore_forest", scene: "meadow", arrive: [0.0, 0.0, -57.5], face: [0.0, 1.0]}, note: "The house is much bigger inside."},
     plan("forest.shed>addon", {area: "dreamcore_forest", scene: "meadow", door: "shed"}, {area: "future_addon_shed"}, "gate", {note: "Leads to its own addon later. Also a puzzle."}),
