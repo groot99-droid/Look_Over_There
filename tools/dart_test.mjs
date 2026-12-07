@@ -38,7 +38,7 @@ try {
   await page.evaluate(() => { window.__game.P.imm = 1e9; });
   let s = await st();
   check("the dart starts in the locker with the baton (two weapons at most are carried)", !s.owned.includes("dart") && s.stash.includes("dart") && s.darts === 3, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="dart"]'); await page.keyboard.press("Escape"); s = await st();
   check("leave the driver and the dart can be taken", s.owned.includes("dart") && !s.owned.includes("driver"), JSON.stringify(s));
   await page.keyboard.press("Digit5"); s = await st(); check("key 5 holds it (the second weapon you carry)", s.held === "dart", JSON.stringify(s));
@@ -81,7 +81,7 @@ try {
   // death: the darts are gone, the weapon comes back from the locker
   await page.evaluate(() => { const g = window.__game; g.DART.st.darts = 4; g.die(); }); await frames(100);
   s = await st(); check("after a death you carry no dart and no darts", !s.owned.includes("dart") && s.darts === 0 && s.stash.includes("dart"), JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   await page.click('#station button[data-gear="dart"]'); await page.keyboard.press("Escape"); s = await st();
   check("the locker returns the weapon for free, and no darts", s.owned.includes("dart") && s.darts === 0, JSON.stringify(s));
 

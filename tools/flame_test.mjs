@@ -39,7 +39,7 @@ try {
   await page.evaluate(() => { window.__game.P.imm = 1e9; });
   let s = await st();
   check("the flamethrower waits in the locker with a full tank", !s.owned.includes("flame") && s.stash.includes("flame") && s.fuel === 1 && s.spare === 0, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="flame"]'); await page.keyboard.press("Escape"); s = await st();
   check("leave the driver and the flamethrower can be taken", s.owned.includes("flame") && !s.owned.includes("driver"), JSON.stringify(s));
   await page.keyboard.press("Digit5"); s = await st(); check("key 5 holds it", s.held === "flame", JSON.stringify(s));
@@ -79,7 +79,7 @@ try {
   // death: the propane is gone, the weapon comes back from the locker
   await page.evaluate(() => window.__game.die()); await frames(100);
   s = await st(); check("after a death: no flamethrower, no propane", !s.owned.includes("flame") && s.fuel === 0 && s.spare === 0 && s.stash.includes("flame"), JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   await page.click('#station button[data-gear="flame"]'); await page.keyboard.press("Escape"); s = await st();
   check("the locker returns it for free, and no propane", s.owned.includes("flame") && s.fuel === 0, JSON.stringify(s));
 

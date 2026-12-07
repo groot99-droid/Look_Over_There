@@ -73,8 +73,8 @@ try {
   const gotPack = await page.evaluate(() => { const g = window.__game, p = g.LT.vis && g.LT.vis.packs[0]; if (!p) return false; g.P.p.set(p.home[0], g.S.floor + 0.02, p.home[1]); g.P.v.set(0, 0, 0); return g.tryLoot(); });
   s = await st(); check("an ammo pack gives bolts too (+2, capped at 6)", gotPack && s.bolts === Math.min(6, b0 + 2), JSON.stringify({b0, s}));
 
-  // the locker: a station in the chamber, a panel, take and leave
-  const stn = await page.evaluate(() => { const g = window.__game, x = g.STN.spot; if (!x) return null; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); return {near: !!g.nearStation()}; });
+  // the locker: a station in the chamber, a panel, take and leave (the chamber's marked locker stands against its north wall, facing south: you stand south of it)
+  const stn = await page.evaluate(() => { const g = window.__game, x = g.STN.stand; if (!x) return null; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); return {near: !!g.nearStation()}; });
   check("the chamber has a loadout locker and you can reach it", !!stn && stn.near, JSON.stringify(stn));
   await page.evaluate(() => window.__game.doAction()); await frames(2);
   const panel = await page.evaluate(() => ({open: window.__game.STN.open, shown: getComputedStyle(document.getElementById("station")).display !== "none", rows: document.querySelectorAll("#station button[data-gear]").length}));
@@ -94,7 +94,7 @@ try {
   await frames(100);
   s = await st();
   check("after a death you carry no gear, no rays and no bolts", s.owned.length === 0 && s.rounds === 0 && s.bolts === 0 && s.carry.length === 0 && s.stash.length === 11, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); });
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); });
   for (const gear of ["gun", "cloak", "crossbow", "driver"]) await page.click(`#station button[data-gear="${gear}"]`);
   await page.keyboard.press("Escape");
   s = await st();

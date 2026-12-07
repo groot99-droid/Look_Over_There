@@ -45,7 +45,7 @@ try {
   await page.evaluate(() => { window.__game.P.imm = 1e9; });
   let s = await st();
   check("the shear waits in the locker with one fresh cartridge (four cuts) and no spare", !s.owned.includes("shear") && s.stash.includes("shear") && s.cuts === 4 && s.spares === 0, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   const rows = await page.evaluate(() => [...document.querySelectorAll("#station button[data-gear]")].map(b => b.textContent));
   check("the locker lists eleven pieces of gear; the eleventh (the shear) has no number key", rows.length === 11 && /Hydraulic rebar shear/.test(rows[10]) && !/^\s*1[01]/.test(rows[10]), JSON.stringify(rows.slice(9)));
   await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="shear"]'); await page.keyboard.press("Escape"); s = await st();

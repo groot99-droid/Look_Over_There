@@ -20,6 +20,7 @@ import {FLOORS} from "../shared/world.js";
 import {REGISTRY} from "../shared/registry.js";
 import {Floor} from "./floorsim.js";
 import * as PS from "./playerstate.js";
+import {shopItem} from "../shared/safehouse.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVE = new Set(["index.html", "privacy.html", "terms.html", "world", "monsters", "characters", "shared", "mg", "models", "audio", "games"]);            // nothing else in the repo is public
@@ -403,7 +404,9 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           broadcast(room, {t: "beam", id: me.id, o: m.o, e: r.e, bolt: 1}, me.id, me.scene);
           break;
         }
-        case "gear": if (room.gbi && (m.a === "e" ? PS.gbiSetE(me.ps, m.g) : PS.gbiGear(me.ps, m.a, m.g))) sendMe(me); break;          // Going back in, at the locker: take a piece of gear or leave it there; "e" chooses what the E slot holds
+        case "gear": if (room.gbi && (m.a === "e" ? PS.gbiSetE(me.ps, m.g) : PS.gbiGear(me.ps, m.a, m.g))) sendMe(me); break;
+        case "buy": { const it = shopItem(m.id); if (room.gbi && it && PS.GBI_COUNTED.includes(it.id) && PS.gbiGive(me.ps, it.id, it.n)) sendMe(me); break; }          // the safe house's shop: the server adds what it owns; the page pays from its wallet
+        case "stash": if (room.gbi && PS.GBI_COUNTED.includes(m.id) && (m.op === "take" ? PS.gbiGive(me.ps, m.id, 1) : m.op === "put" ? PS.gbiTake(me.ps, m.id, 1) : false)) sendMe(me); break;          // the stash (the browser's): one at a time          // Going back in, at the locker: take a piece of gear or leave it there; "e" chooses what the E slot holds
         case "use": {                                                 // Going back in: Q (slot 0, a flash-vial thrown to x, z) or E (slot 1, a land mine or tripwire where you stand)
           const f = room.gbi && room.floors[me.scene], slot = m.slot === 0 ? 0 : m.slot === 1 ? 1 : -1, kind = f ? PS.gbiSlot(me.ps, slot) : null;
           if (!kind || !me.st || (kind === "flash" && !f.flashOk(me, m.x, m.z)) || !PS.gbiUse(me.ps, slot)) break;
