@@ -18,20 +18,22 @@ const st = () => page.evaluate(() => { const g = window.__game, h = g.HORN.st; r
 // the monsters' positions as distances ahead of the player along his facing, their stun, their health and state
 const ahead = () => page.evaluate(() => { const g = window.__game, fx = -Math.sin(g.P.yaw), fz = -Math.cos(g.P.yaw); return g.monsters.map(m => ({d: +((m.pos.x - g.P.p.x) * fx + (m.pos.z - g.P.p.z) * fz).toFixed(2), side: +((m.pos.x - g.P.p.x) * fz - (m.pos.z - g.P.p.z) * fx).toFixed(2), stun: +m.stunT.toFixed(2), hp: m.hp, cap: m.cfg.hp, state: m.state})); });
 // stand somewhere open facing a clear line `clear` m long; monster 0 is `dist` m ahead, monster 1 `d1` m ahead; the third is put `back` m behind you (or far away). Their speeds are zero so they stay where they are put.
-const stage = ({dist, d1, back = 900, clear = 12}) => page.evaluate(({dist, d1, back, clear}) => {
+// The line, the spot behind and every `keep` spot ([along, side] in metres) are clear of the hazards: a hazard kills a monster that is not on its rounds (shared/hazards.js hazardKills), and a blast or a call sets them searching.
+const stage = ({dist, d1, back = 900, clear = 12, keep = []}) => page.evaluate(({dist, d1, back, clear, keep}) => {
   const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 12000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];
     if (!g.rayClear(o, d, clear + 0.5) || !g.rayClear([x, g.S.floor + 1.0, z], d, clear + 0.5) || g.collide({x: x + fx * dist, y: g.S.floor + 0.02, z: z + fz * dist}) || g.collide({x, y: g.S.floor + 0.02, z})) continue;
-    let walk = true; for (let k = 0.25; k <= clear && walk; k += 0.25) { const c = g.cellOf(x + fx * k, z + fz * k); walk = c >= 0 && !!g.S.nav[c]; }          // a knockback stops where the nav cell under it is not walkable (shared/horn.js knockEnd), so every cell along the line must be
+    let walk = true; for (let k = 0.25; k <= clear && walk; k += 0.25) { const c = g.cellOf(x + fx * k, z + fz * k); walk = c >= 0 && !!g.S.nav[c] && g.clearOfHazards([x + fx * k, z + fz * k]); }          // a knockback stops where the nav cell under it is not walkable (shared/horn.js knockEnd), so every cell along the line must be
     if (!walk) continue;
+    if (![...keep, ...(back < 800 ? [[-back, 0]] : [])].every(([al, sd]) => g.clearOfHazards([x + fx * al + fz * sd, z + fz * al - fx * sd]))) continue;
     g.P.p.set(x, g.S.floor + 0.02, z); g.P.v.set(0, 0, 0); g.P.yaw = a; g.P.pitch = 0; g.P.imm = 1e9;
     g.monsters.forEach((m, i) => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.state = "patrol"; m.stunT = 0; m.hp = m.cfg.hp; const k = i === 0 ? dist : i === 1 ? d1 : null; if (k !== undefined && k !== null) m.pos.set(x + fx * k, m.fy, z + fz * k); else if (back < 800) m.pos.set(x - fx * back, m.fy, z - fz * back); else m.pos.set(x + 900, m.fy, z + 900); });
     return true;
   }
   return false;
-}, {dist, d1, back, clear});
+}, {dist, d1, back, clear, keep});
 const fresh = () => page.evaluate(() => { const h = window.__game.HORN.st; window.__game.HORN.st = {...h, coolB: 0, coolC: 0}; });
 try {
   await page.addInitScript(() => { try { localStorage.setItem("original_complete", "1"); } catch (e) {} });
@@ -67,13 +69,13 @@ try {
   check("a monster with knockback 0.5 (the clawed) goes 3 m, not 6", Math.abs(after[0].d - 7) < 0.4 && Math.abs(after[1].d - 13) < 0.4, JSON.stringify(after));
 
   // out of the cone: a monster beside you is not thrown (but still hears it)
-  await stage({dist: 4, d1: 7}); await fresh();
+  await stage({dist: 4, d1: 7, keep: [[0, 5]]}); await fresh();
   await page.evaluate(() => { const g = window.__game, m = g.monsters[1], fx = -Math.sin(g.P.yaw), fz = -Math.cos(g.P.yaw); m.pos.set(g.P.p.x + fz * 5, m.fy, g.P.p.z - fx * 5); });
   const side0 = await ahead(); await page.evaluate(() => window.__game.blowHorn()); after = await ahead();
   check("a monster 5 m to your side is outside the 60 degree cone: not thrown, not stunned, but it heard", after[1].d === side0[1].d && after[1].side === side0[1].side && after[1].stun === 0 && after[1].state === "search", JSON.stringify({side0, after}));
 
   // the call: free, 25 m, its own cooldown
-  await stage({dist: 4, d1: 7, back: 20}); await fresh();
+  await stage({dist: 4, d1: 7, back: 20, keep: [[-30, 0]]}); await fresh();
   await page.evaluate(() => { const g = window.__game, m = g.monsters[1], fx = -Math.sin(g.P.yaw), fz = -Math.cos(g.P.yaw); m.pos.set(g.P.p.x - fx * 30, m.fy, g.P.p.z - fz * 30); });
   const c0 = (await st()).charge; check("the call", await page.evaluate(() => window.__game.callHorn()));
   after = await ahead(); s = await st();
