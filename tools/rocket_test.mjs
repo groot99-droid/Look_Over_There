@@ -38,7 +38,7 @@ try {
   await page.evaluate(() => { window.__game.P.imm = 1e9; });
   let s = await st();
   check("the launcher waits in the locker with one rocket", !s.owned.includes("rocket") && s.stash.includes("rocket") && s.rockets === 1, JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   check("the locker lists eleven pieces of gear", (await page.evaluate(() => document.querySelectorAll("#station button[data-gear]").length)) === 11);
   await page.click('#station button[data-gear="driver"]'); await page.click('#station button[data-gear="rocket"]'); await page.keyboard.press("Escape"); s = await st();
   check("leave the driver and the launcher can be taken", s.owned.includes("rocket") && !s.owned.includes("driver"), JSON.stringify(s));
@@ -84,7 +84,7 @@ try {
   // death: the rockets are gone, the launcher comes back
   await page.evaluate(() => { window.__game.ROCKET.st = {rockets: 3, cool: 0}; window.__game.die(); }); await frames(100);
   s = await st(); check("after a death: no launcher and no rockets", !s.owned.includes("rocket") && s.rockets === 0 && s.stash.includes("rocket"), JSON.stringify(s));
-  await page.evaluate(() => { const g = window.__game, x = g.STN.spot; g.P.p.set(x[0], g.S.floor + 0.02, x[1] + 1.0); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
+  await page.evaluate(() => { const g = window.__game, x = g.STN.stand; g.P.p.set(x[0], g.S.floor + 0.02, x[1]); g.P.v.set(0, 0, 0); g.doAction(); }); await frames(2);
   await page.click('#station button[data-gear="rocket"]'); await page.keyboard.press("Escape"); s = await st();
   check("the locker returns the launcher for free, and no rockets", s.owned.includes("rocket") && s.rockets === 0, JSON.stringify(s));
 
