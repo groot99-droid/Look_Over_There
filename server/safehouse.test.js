@@ -56,3 +56,39 @@ test("the shop and the stash in a room: what the server owns of your ammo change
   a.send({t: "buy", id: "bolts"}); await sleep(150); assert.equal(ps.gbi.bow.bolts, b0, "no crossbow, no bolts");
   a.ws.close(); b.ws.close(); await srv.close();
 });
+
+// the med kit in a room (docs/ITEMS.md 6.1): the server owns the count, the hold's clock, the HP and the faster lift
+test("the med kit in a room: bought, the floor's own taken once, a 2.5 s hold the server timed heals 60, a short one nothing; a lift with it stands them at 100", async () => {
+  const srv = await createServer({countdownMs: 60}), {ps: [a, b], room} = await party(srv, "SH3");
+  at(a, SAFE, house.spots.shop[0], house.spots.shop[2]); await sleep(150);
+  const A = room.players.get(a.id).ps, B = room.players.get(b.id).ps;
+  a.send({t: "buy", id: "med"}); await a.next(m => m.t === "me" && m.kit.n.med === 1);
+  a.send({t: "buy", id: "med"}); a.send({t: "buy", id: "med"}); await sleep(200); assert.equal(A.gbi.kit.n.med, 2, "two at most");
+  // full health: refused, nothing used
+  a.send({t: "med", a: "start"}); await sleep(50); a.send({t: "med", a: "done"}); await sleep(150); assert.equal(A.gbi.kit.n.med, 2, "refused at 95 or more");
+  // hurt: a hold the server did not time to 2.5 s heals nothing
+  A.hp = {hp: 30, hurtAt: 1e15}; a.send({t: "med", a: "start"}); await sleep(300); a.send({t: "med", a: "done"}); await sleep(150);
+  assert.equal(A.hp.hp, 30); assert.equal(A.gbi.kit.n.med, 2, "too short: kept");
+  a.send({t: "med", a: "done"}); await sleep(150); assert.equal(A.gbi.kit.n.med, 2, "a done without a start: nothing");
+  a.send({t: "med", a: "start"}); await sleep(400); a.send({t: "med", a: "stop"}); await sleep(2300); a.send({t: "med", a: "done"}); await sleep(150);
+  assert.equal(A.gbi.kit.n.med, 2, "let go early: cancelled");
+  A.hp = {hp: 30, hurtAt: 1e15}; a.send({t: "med", a: "start"}); await sleep(2550); a.send({t: "med", a: "done"});
+  await a.next(m => m.t === "me" && m.kit.n.med === 1); assert.ok(A.hp.hp >= 90 && A.hp.hp <= 91, `+60: ${A.hp.hp}`);
+  // a lift with the kit: Bob down, Ann beside him
+  const [x, , z] = house.spots.shop; at(b, SAFE, x + 0.5, z); await sleep(150);
+  B.hp = {hp: 0, hurtAt: Date.now() / 1000}; B.downAt = Date.now() / 1000;          // the server's clock is Date.now() in seconds
+  a.send({t: "revive", to: b.id, med: true}); await b.next(kind("revived"));
+  assert.equal(B.hp.hp, 100, "they stand at 100"); assert.equal(A.gbi.kit.n.med, 0, "it used the kit");
+  B.hp = {hp: 0, hurtAt: Date.now() / 1000}; B.downAt = Date.now() / 1000; a.send({t: "revive", to: b.id, med: true}); await b.next(kind("revived"));
+  assert.equal(B.hp.hp, 50, "no kit left: the usual lift");
+  a.ws.close(); b.ws.close(); await srv.close();
+});
+
+test("the first chamber's med kit in a room: taken once, by one player", async () => {
+  const srv = await createServer({countdownMs: 60}), {ps: [a, b], room} = await party(srv, "SH4"), first = "gbi_L4_1";
+  at(a, first, 0, 0); at(b, first, 1, 0); await a.next(m => m.t === "loot" && m.scene === first);
+  a.send({t: "loot", k: "med", i: 0}); await a.next(m => m.t === "me" && m.kit.n.med === 1);
+  b.send({t: "loot", k: "med", i: 0}); await sleep(200);
+  assert.equal(room.players.get(b.id).ps.gbi.kit.n.med, 0, "gone once taken"); assert.deepEqual(room.loot[first].meds, [a.id]);
+  a.ws.close(); b.ws.close(); await srv.close();
+});

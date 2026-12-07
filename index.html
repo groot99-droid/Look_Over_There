@@ -231,7 +231,8 @@ import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import {GATED, NEED, newFloor, act as fuseReduce, carrying, unlocked, slotted} from "./shared/fuses.js";
 import {SWITCH_FLOORS, NEED_SW, newSwitches, flip as swFlip, swCount, swDone} from "./shared/switches.js";
 import {KEYPAD_FLOORS, CODE_LEN, newKeypad, view as kpView, foundCount, find as kpFind, tryCode} from "./shared/keypad.js";
-import {LOOT, MAX_ROUNDS, GUN_ROUNDS, MAX_BEACONS, newLoot, takeLocker, takePack, takeBeacon, roundsAfterPack} from "./shared/loot.js";
+import {LOOT, MAX_ROUNDS, GUN_ROUNDS, MAX_BEACONS, newLoot, takeLocker, takePack, takeBeacon, takeMed, medsIn, roundsAfterPack} from "./shared/loot.js";
+import {HOLD_S as MED_HOLD_S, TAP_S as MED_TAP_S, LIFT_S as MED_LIFT_S, canHeal, healed as medHealed} from "./shared/medkit.js";
 import {newCloak, toggle as cloakToggle, tick as cloakTick, SHORT_M, shortCircuit as cloakShort, broken as cloakBroken, STUN_S} from "./shared/cloak.js";
 import {LURE_S, SAFE_M, ROLL_M, lures as lureCovers, ringSpot, rollEnd, reverse as beaconReverse, REVERSE_S} from "./shared/beacon.js";
 import {ALARM_MS, fmtTime, score as runScore} from "./shared/finish.js";
@@ -260,7 +261,7 @@ import {FOREST, MEADOW, FOREST_ROAD_LOT, pathX, forestTrees, meadowTrees, meadow
 import {HUNGER, MONEY, FOODS, newNeeds, drain as drainNeeds, sleepDrain, crossed as hungerCrossed, faint as faintNeeds, capacity as cartCap, takeCart, addToCart, cartTotal, checkout as checkoutCart, putBack, eat as eatFood, pay as payNeeds, REST, rest as restNeeds, restCrossed, passOut, tired as isTired, steal as stealCart, caught as caughtStealing} from "./shared/needs.js";
 import {wavePlan, startWave, killed} from "./shared/gbi.js";
 import {newBow, addBolts, tick as bowTick, shoot as bowShoot, killShot, MAX_BOLTS, START_BOLTS, PACK_BOLTS, SHOT_NOISE_S as BOW_NOISE_S} from "./shared/crossbow.js";
-import {newKit, setE, useSlot, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
+import {newKit, setE, useSlot, useMed, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
 import {newShear, tick as shearTickState, hold as shearHold, release as shearRelease, resetHold as shearResetHold, addCuts as shearAdd, lost as shearLost, cutTarget, worn as shearWorn, spooled as shearSpooled, blocked as shearBlocked, CUTS as SHEAR_CUTS, SPOOL_S as SHEAR_SPOOL_S, READY_S as SHEAR_READY_S, RESET_S as SHEAR_RESET_S, PACK_CUTS as SHEAR_PACK, WALK_K as SHEAR_WALK, NOISE_S as SHEAR_NOISE_S} from "./shared/shear.js";
 import {roomDoors, placeRoom, placeBox, liftDoors, liftPlacement} from "./shared/rooms.js";
 import {pickChainedDoor, setChained, relink, behindSpot, newBarricades, cutOpen as barricadeCut, shutList as barricadesShut, BEHIND_PACKS} from "./shared/barricade.js";
@@ -1196,7 +1197,7 @@ function yTick() {
   if (HELD.yDown && !HELD.wheel && performance.now() - HELD.yAt > 350) { HELD.wheel = true; const k = wheelEntries().indexOf(HELD.item || "hands"); HELD.sel = k < 0 ? 0 : k; renderWheel(); }
 }
 const wheelMove = d => { if (HELD.wheel) { const n = wheelEntries().length; HELD.sel = (HELD.sel + d + n) % n; renderWheel(); } };
-const usePrimary = () => HELD.item === "gun" ? fire() : HELD.item === "cloak" ? toggleCloak() : HELD.item === "beacon" ? throwBeacon() : HELD.item === "crossbow" ? fireBow() : HELD.item === "driver" ? fireDriver() : HELD.item === "baton" ? swingBaton() : HELD.item === "dart" ? fireDart() : HELD.item === "flame" || HELD.item === "laser" || HELD.item === "shear" ? (HELD.mouseFire = true) : HELD.item === "horn" ? blowHorn() : HELD.item === "rocket" ? fireRocket() : (toast("Nothing in your hands: tap Y"), false);
+const usePrimary = () => MED.on ? false : HELD.item === "gun" ? fire() : HELD.item === "cloak" ? toggleCloak() : HELD.item === "beacon" ? throwBeacon() : HELD.item === "crossbow" ? fireBow() : HELD.item === "driver" ? fireDriver() : HELD.item === "baton" ? swingBaton() : HELD.item === "dart" ? fireDart() : HELD.item === "flame" || HELD.item === "laser" || HELD.item === "shear" ? (HELD.mouseFire = true) : HELD.item === "horn" ? blowHorn() : HELD.item === "rocket" ? fireRocket() : (toast("Nothing in your hands: tap Y"), false);
 const useSecondary = () => HELD.item === "cloak" ? cloakShortCircuit() : HELD.item === "beacon" ? reverseBeacon() : HELD.item === "baton" ? dischargeBaton() : HELD.item === "flame" ? swapCanister() : HELD.item === "horn" ? callHorn() : false;
 function useConsumable(slot) {
   if (!GB.kit) { toast(slot === 0 ? "Your support slot (LB / Q) is empty" : "Your combat / objective slot (RB / E) is empty"); return false; }       // the Original has no consumables
@@ -1208,6 +1209,41 @@ function useConsumable(slot) {
   else if (net.on) net.send({t: "use", slot: 1});                        // the server sets it down where it has you, and tells the chamber (`trap`)
   else { const t = placeTrap(r.kind, P.p.x, P.p.z, TRAPS.t); t.mesh = trapMesh(r.kind, t); TRAPS.list.push(t); toast(`${KIT_NAMES[r.kind]} set down: ${r.kind === "mine" ? "armed in a moment" : "armed almost at once, and loud"}`); }
   return true;
+}
+// ---- the med kit on yourself (shared/medkit.js). With none carried, Q throws a flash-vial the moment it is pressed, as before. With one carried, a short
+// press (under 0.35 s) still throws a flash-vial, on release; held longer it becomes the kit's 2.5 s hold, which letting go cancels (the kit is kept).
+// You move at a crouch's pace and use nothing in your hands meanwhile. In a room the server times it and heals (`med`: start, stop, done).
+const MED = {down: false, at: 0, on: false, t: 0, el: null};
+const medHave = () => !!(GB.kit && (GB.kit.n.med || 0) > 0);
+function qDown() {
+  if (!medHave()) { useConsumable(0); return; }
+  if (dead || loading || FIN.out || KPUI.open || STN.open || SP.open) return;
+  MED.down = true; MED.at = performance.now() / 1000; MED.on = false; MED.t = 0;
+}
+function qUp() {
+  if (!MED.down) return; const held = performance.now() / 1000 - MED.at; MED.down = false;
+  if (MED.on) { medCancel(); return; }
+  if (held < MED_TAP_S) useConsumable(0);
+}
+function medCancel() { if (MED.on && net.on) net.send({t: "med", a: "stop"}); MED.on = false; MED.t = 0; medBar(); }
+function medTick(dt) {
+  if (!MED.down) return;
+  if (dead || loading || !medHave()) { MED.down = false; medCancel(); return; }
+  if (!MED.on) {
+    if (performance.now() / 1000 - MED.at < MED_TAP_S) return;
+    const c = canHeal(HP.h, GB.kit.n.med);
+    if (!c.ok) { MED.down = false; toast(c.why === "full" ? "You do not need it" : "You cannot use it now"); return; }
+    MED.on = true; MED.t = 0; if (net.on) net.send({t: "med", a: "start"});
+  }
+  MED.t += dt; medBar();
+  if (MED.t < MED_HOLD_S) return;
+  MED.down = false; MED.on = false; MED.t = 0; medBar();
+  if (net.on) { net.send({t: "med", a: "done"}); toast("The med kit: +60 HP"); return; }          // the server's `me` brings the HP and the count
+  GB.kit = useMed(GB.kit) || GB.kit; HP.h = medHealed(HP.h, clk()); AUD.play("pickup"); toast(`The med kit: +60 HP (${GB.kit.n.med} left)`);
+}
+function medBar() {
+  if (!MED.el) { const d = document.createElement("div"); d.id = "medbar"; d.style.cssText = "position:fixed;left:50%;bottom:24%;transform:translateX(-50%);color:#f2ede0;font:600 14px/1.4 system-ui,sans-serif;letter-spacing:.05em;z-index:3;pointer-events:none;display:none;text-align:center;text-shadow:0 0 6px #000"; d.innerHTML = '<span>Using the med kit…</span><b style="display:block;margin:6px auto 0;height:5px;width:160px;background:#2a2a24;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#d84a3c"></i></b>'; document.body.appendChild(d); MED.el = d; }
+  MED.el.style.display = MED.on ? "block" : "none"; MED.el.querySelector("i").style.width = Math.min(1, MED.t / MED_HOLD_S) * 100 + "%";
 }
 const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !trySafe() && !tryMinigame() && !tryZine() && !tryCity() && !trySceneLink()) useDoor(); };
 const crouchToggle = () => { crouchLatch = !crouchLatch; };
@@ -1235,7 +1271,7 @@ addEventListener("keydown", e => {
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") crouchToggle();
   if (e.code === "KeyY") yPress();
   if (e.code === "Tab" || e.code === "KeyM") toggleDevice();
-  if (e.code === "KeyQ") useConsumable(0);
+  if (e.code === "KeyQ") qDown();
   if (e.code === "KeyE") useConsumable(1);
   if (/^Digit[1-5]$/.test(e.code) && (e.code !== "Digit5" || GB.load)) {
     const k = +e.code.slice(5), it = k <= 3 ? ["gun", "cloak", "beacon"][k - 1] : GB.load ? arsenalCarried(GB.load)[k - 4] : "crossbow";           // keys 4 and 5: the first and the second arsenal weapon you carry (docs/ITEMS.md 1.3)
@@ -1245,7 +1281,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyN") toast(AUD.toggleMute() ? "Sound off" : "Sound on");
 });
 addEventListener("wheel", e => { if (HELD.wheel) wheelMove(e.deltaY > 0 ? 1 : -1); }, {passive: true});
-addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyY") yRelease(); });
+addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyY") yRelease(); if (e.code === "KeyQ") qUp(); });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; HELD.aimBtn = false; HELD.yDown = false; });
 renderer.domElement.addEventListener("mousedown", e => {
   if (document.pointerLockElement !== renderer.domElement || dead || inGame) return;
@@ -1282,7 +1318,7 @@ function pad() {
     if (edge(2)) doAction();                                  // X: the action button
     if (edge(10)) crouchToggle();                             // left-stick click: crouch, click again to walk
     if (edge(8) || edge(12)) toggleDevice();                  // View / D-pad up: the handheld map
-    if (edge(4)) useConsumable(0);                            // LB: support consumable
+    { const lb = down(4), was = padPrev[4]; padPrev[4] = lb; if (lb && !was) qDown(); else if (!lb && was) qUp(); }          // LB: support consumable (a tap; a hold uses a med kit)
     if (edge(5)) useConsumable(1);                            // RB: combat / objective consumable
     HELD.padFire = down(7); if (edge(7)) usePrimary();       // RT: use what you hold (held down, the flamethrower burns)
     const lt = down(6), ltEdge = lt && !padPrev[6]; padPrev[6] = lt;
@@ -1360,6 +1396,7 @@ const myId = () => net.on ? net.id : 1;                                       //
 const lockerSpots = () => LOOT[S.id] && LOOT[S.id].lockers ? floorSpots(LOOT[S.id].lockers, 9900, [[6, 4, 5], [3, 2, 3], [1.5, 1, 0]]) : [];
 const beaconSpots = () => LOOT[S.id] ? floorSpots(LOOT[S.id].beacons || 2, 9980, [[10, 6, 6], [6, 3, 3], [3, 1, 0]]) : [];
 const packSpots = () => LOOT[S.id] ? floorSpots(LOOT[S.id].packs, 9950, [[10, 6, 6], [6, 3, 3], [3, 1, 0]]) : [];
+const medSpots = () => LOOT[S.id] && medsIn(S.id) ? floorSpots(medsIn(S.id), 9960, [[10, 6, 6], [6, 3, 3], [3, 1, 0]]) : [];          // the first chamber of each Going back in floor: one med kit
 const cyanGlow = (w, h, op) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), color: 0x40d8ff, depthWrite: false, transparent: true, opacity: op})); sp.scale.set(w, h, 1); return sp; };
 function lockerMesh() {
   const o = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.8, .45), new THREE.MeshBasicMaterial({color: 0x4b5a55}));
@@ -1385,13 +1422,23 @@ function packMesh() {
   });
   return o;
 }
+// the med kit: a battered red tin with a white cross (docs/ITEMS.md 6.1), drawn in code, with the packs' glow in red
+function medMesh() {
+  const o = new THREE.Group(), tin = new THREE.Mesh(new THREE.BoxGeometry(.34, .14, .24), new THREE.MeshBasicMaterial({color: 0xa82820}));
+  tin.position.y = .07; o.add(tin);
+  for (const [w, d] of [[.16, .05], [.05, .16]]) { const c = new THREE.Mesh(new THREE.BoxGeometry(w, .01, d), new THREE.MeshBasicMaterial({color: 0xf2ede0})); c.position.y = .145; o.add(c); }
+  const glow = (w, h, op) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), color: 0xff5040, depthWrite: false, transparent: true, opacity: op})); sp.scale.set(w, h, 1); return sp; };
+  const halo = glow(.7, .7, .6), beacon = glow(.25, 1.8, .3); halo.position.y = .3; beacon.position.y = .9; o.add(halo, beacon);
+  Object.assign(o.userData, {halo, beacon}); return o;
+}
 function buildLootVisuals() {
   LT.vis = null; if (!S.root || !LOOT[S.id]) return;
   const g = new THREE.Group();
   const lockers = lockerSpots().map((home, i) => { const o = lockerMesh(); o.position.set(home[0], S.floor, home[1]); o.rotation.y = (i * 2.1) % 6.28; g.add(o); return {home, o}; });
   const packs = packSpots().map(home => { const o = packMesh(); o.position.set(home[0], S.floor, home[1]); g.add(o); return {home, o}; });
   const beacons = beaconSpots().map(home => { const o = beaconMesh(); o.position.set(home[0], S.floor, home[1]); g.add(o); return {home, o}; });
-  S.root.add(g); LT.vis = {lockers, packs, beacons};
+  const meds = medSpots().map(home => { const o = medMesh(); o.position.set(home[0], S.floor, home[1]); g.add(o); return {home, o}; });
+  S.root.add(g); LT.vis = {lockers, packs, beacons, meds};
 }
 function animateLoot() {
   const v = LT.vis, st = lt();
@@ -1401,11 +1448,12 @@ function animateLoot() {
       u.door.rotation.y += ((taken ? -1.7 : 0) - u.door.rotation.y) * 0.25; u.lamp.material.color.setHex(taken ? 0x2a3a3a : 0x40d8ff);
       u.halo.material.opacity = (taken ? 0 : 0.6) * k; u.beacon.material.opacity = (taken ? 0 : 0.3) * k; });
     v.beacons.forEach((it, i) => { const gone = (st.beacons || [])[i] !== 0; it.o.visible = !gone; if (gone) return; const k = fade(it); it.o.userData.halo.material.opacity = 0.6 * k; it.o.userData.beacon.material.opacity = 0.3 * k; it.o.rotation.y += 0.01; });
+    (v.meds || []).forEach((it, i) => { const gone = (st.meds || [])[i] !== 0; it.o.visible = !gone; if (gone) return; const k = fade(it); it.o.userData.halo.material.opacity = 0.6 * k; it.o.userData.beacon.material.opacity = 0.3 * k; it.o.rotation.y += 0.008; });
     v.packs.forEach((it, i) => { const gone = st.packs[i] !== 0; it.o.visible = !gone; if (gone) return; const k = fade(it); it.o.userData.halo.material.opacity = 0.6 * k; it.o.userData.beacon.material.opacity = 0.3 * k; });
   }
   const eb = $("beacons"); eb.style.display = BC.have ? "block" : "none"; if (BC.have) eb.textContent = `BEACON ×${BC.have}  [G]`;
   const el = $("ammo"), bow = GB.load && carries(GB.load, "crossbow"), drv = GB.load && carries(GB.load, "driver"), bat = GB.load && carries(GB.load, "baton"), dart = GB.load && carries(GB.load, "dart"), flame = GB.load && carries(GB.load, "flame"), horn = GB.load && carries(GB.load, "horn"), rocket = GB.load && carries(GB.load, "rocket"), laser = GB.load && carries(GB.load, "laser"), shear = GB.load && carries(GB.load, "shear"), kit = GB.kit;
-  const lines = [kit && `Q ${KIT_NAMES.flash} ×${kit.n.flash}   E ${KIT_NAMES[kit.e]} ×${kit.n[kit.e]}`,
+  const lines = [kit && `Q ${KIT_NAMES.flash} ×${kit.n.flash}${kit.n.med ? `   MED KIT ×${kit.n.med} (hold Q)` : ""}   E ${KIT_NAMES[kit.e]} ×${kit.n[kit.e]}`,
     LT.gun && `RAY  ${"● ".repeat(LT.rounds)}${"○ ".repeat(Math.max(0, 3 - LT.rounds))}${LT.rounds}/${MAX_ROUNDS}`,
     bow && `BOW  ${BOW.st.bolts}/${MAX_BOLTS}${BOW.st.cool > 0 ? "  reloading" : ""}`,
     drv && `NAILS  ${DRV.st.nails}/${MAX_NAILS}  AIR ${"▮".repeat(DRV.st.air)}${"▯".repeat(DRV_GAUGE - DRV.st.air)}`,
@@ -1599,12 +1647,12 @@ function nearLoot() {
   const v = LT.vis; if (!v || dead || loading || KPUI.open || Math.abs(S.floor - P.p.y) > 1.5) return null;
   const st = lt(); let best = null, bd = 1.5;
   const look = (items, k, list) => items.forEach((it, i) => { if (list[i] !== 0) return; const d = Math.hypot(it.home[0] - P.p.x, it.home[1] - P.p.z); if (d < bd) { bd = d; best = {k, i}; } });
-  look(v.lockers, "locker", st.lockers); look(v.packs, "pack", st.packs); look(v.beacons, "beacon", st.beacons || []);
+  look(v.lockers, "locker", st.lockers); look(v.packs, "pack", st.packs); look(v.beacons, "beacon", st.beacons || []); if (GB.kit) look(v.meds || [], "med", st.meds || []);
   return best;
 }
 function lootAct(k, i) {
   if (net.on) { net.send({t: "loot", k, i, rounds: LT.rounds, have: BC.have}); return; }                  // the server answers with the floor's new state
-  const st = lt(), next = k === "locker" ? takeLocker(st, i, myId(), LT.gun) : k === "beacon" ? takeBeacon(st, i, myId(), BC.have) : takePack(st, i, myId(), LT.rounds);
+  const st = lt(), next = k === "locker" ? takeLocker(st, i, myId(), LT.gun) : k === "beacon" ? takeBeacon(st, i, myId(), BC.have) : k === "med" ? takeMed(st, i, myId(), GB.kit ? GB.kit.n.med || 0 : KIT_MAX.med, KIT_MAX.med) : takePack(st, i, myId(), LT.rounds);
   if (next) setLoot(S.id, next, myId(), k);
 }
 function tryLoot() {
@@ -1612,6 +1660,7 @@ function tryLoot() {
   if (n.k === "locker" && LT.gun) { toast("You already carry a gun"); return true; }
   if (n.k === "beacon" && BC.have >= MAX_BEACONS) { toast(`You cannot carry more than ${MAX_BEACONS} beacons`); return true; }
   if (n.k === "pack" && LT.rounds >= MAX_ROUNDS) { toast(`You cannot carry more than ${MAX_ROUNDS} rounds`); return true; }
+  if (n.k === "med" && (!GB.kit || (GB.kit.n.med || 0) >= KIT_MAX.med)) { toast(`You cannot carry more than ${KIT_MAX.med} med kits`); return true; }
   lootAct(n.k, n.i); return true;
 }
 // what an ammo pack gives (from the floor, a supply cage or behind a chained door): rounds, the Q and E items, and each carried weapon's own ammo
@@ -1629,6 +1678,8 @@ function setLoot(scene, st, by, k) {
     if (k === "locker") { LT.gun = true; LT.rounds = GUN_ROUNDS; CL.have = true; CL.st = newCloak(); toast(`You take the Error Deletion Ray (${GUN_ROUNDS} rounds) and a cloak: V toggles it`); }
     else if (k === "beacon") { BC.have = Math.min(MAX_BEACONS, BC.have + 1); toast(`AFK Beacon ×${BC.have}: G rolls one ahead, monsters nearby swarm it for ${LURE_S} s`); }
     else if (k === "pack") gotPack();
+    else if (k === "med" && !net.on && GB.kit) { GB.kit = {...GB.kit, n: {...GB.kit.n, med: Math.min(KIT_MAX.med, (GB.kit.n.med || 0) + 1)}}; }          // in a room the server's `me` carries the count
+    if (k === "med") toast("A med kit: hold Q (LB) for 2.5 s for +60 HP. Beside a downed teammate it makes the lift quicker, and they stand at 100");
   }
 }
 function glowTexture() {
@@ -2554,14 +2605,14 @@ function trySafe() {
   return true;
 }
 // what you hold of a shop item, and giving or taking it (alone; in a room the server's counts are the truth and the page only asks)
-const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon"].includes(id);
+const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med"].includes(id);
 const pct = v => `${Math.round(v * 100)}%`;
 const HOLD = {
   rounds: () => LT.rounds, bolts: () => BOW.st.bolts, nails: () => DRV.st.nails, darts: () => DART.st.darts, rocket: () => ROCKET.st.rockets,
   propane: () => pct(FLAME.st.fuel), battery_pack: () => pct(LASER.st.charge), hydraulic: () => SHEAR.st.cuts, car_battery: () => HORN.st.spare,
-  flash: () => GB.kit ? GB.kit.n.flash : 0, mine: () => GB.kit ? GB.kit.n.mine : 0, wire: () => GB.kit ? GB.kit.n.wire : 0, beacon: () => BC.have,
+  flash: () => GB.kit ? GB.kit.n.flash : 0, mine: () => GB.kit ? GB.kit.n.mine : 0, wire: () => GB.kit ? GB.kit.n.wire : 0, beacon: () => BC.have, med: () => GB.kit ? GB.kit.n.med || 0 : 0,
 };
-const kitGive = (k, n) => { if (!GB.kit || GB.kit.n[k] >= KIT_MAX[k]) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [k]: Math.min(KIT_MAX[k], GB.kit.n[k] + n)}}; return true; };
+const kitGive = (k, n) => { if (!GB.kit || (GB.kit.n[k] || 0) >= KIT_MAX[k]) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [k]: Math.min(KIT_MAX[k], (GB.kit.n[k] || 0) + n)}}; return true; };
 const changed = (get, set, next) => { const a = JSON.stringify(get()); const b = next(get()); if (JSON.stringify(b) === a) return false; set(b); return true; };
 function give(id, n) {
   switch (id) {
@@ -2574,7 +2625,7 @@ function give(id, n) {
     case "battery_pack": return changed(() => LASER.st, v => { LASER.st = v; }, s => laserAdd(s, 1));
     case "hydraulic": return changed(() => SHEAR.st, v => { SHEAR.st = v; }, s => shearAdd(s, SHEAR_CUTS));
     case "car_battery": return changed(() => HORN.st, v => { HORN.st = v; }, s => hornSpare(s));
-    case "flash": case "mine": case "wire": return kitGive(id, n);
+    case "flash": case "mine": case "wire": case "med": return kitGive(id, n);
     case "beacon": if (BC.have >= MAX_BEACONS) return false; BC.have = Math.min(MAX_BEACONS, BC.have + n); return true;
   }
   return false;
@@ -2587,7 +2638,7 @@ function takeOne(id) {
     case "nails": return dec(() => DRV.st, v => { DRV.st = v; }, "nails");
     case "darts": return dec(() => DART.st, v => { DART.st = v; }, "darts");
     case "rocket": return dec(() => ROCKET.st, v => { ROCKET.st = v; }, "rockets");
-    case "flash": case "mine": case "wire": if (!GB.kit || GB.kit.n[id] < 1) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
+    case "flash": case "mine": case "wire": case "med": if (!GB.kit || !((GB.kit.n[id] || 0) >= 1)) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
     case "beacon": if (BC.have < 1) return false; BC.have--; return true;
   }
   return false;
@@ -4072,15 +4123,15 @@ function update(dt) {
   }
   P.imm = Math.max(0, (P.imm || 0) - dt);
   HP.h = hpRegen(HP.h, clk(), dt);
-  const g = pad();
+  const g = pad(); medTick(dt);
   P.yaw += (((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.9 - g.lx * 2.6) * dt;
   P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - g.ly * 2.0 * dt));
-  const rv = reviveTarget(), reviving = !!(rv && (keys.KeyX || keys.KeyF || g.use));            // hold X beside a downed teammate for 4 s
+  const rv = reviveTarget(), reviving = !!(rv && (keys.KeyX || keys.KeyF || g.use)), liftS = medHave() ? MED_LIFT_S : REVIVE_S;            // hold X beside a downed teammate for 4 s (1.5 s with a med kit)
   P.reviveT = reviving ? (P.reviveT || 0) + dt : 0;
   const rp = $("revive");
-  if (rv) { rp.style.display = "block"; rp.querySelector("span").textContent = reviving ? `Lifting ${rv.name}…` : `Hold X to lift ${rv.name}`; rp.querySelector("b span").style.width = Math.min(1, P.reviveT / REVIVE_S) * 100 + "%"; }
+  if (rv) { rp.style.display = "block"; rp.querySelector("span").textContent = reviving ? `Lifting ${rv.name}…` : `Hold X to lift ${rv.name}${medHave() ? " (a med kit: quicker, and they stand at 100)" : ""}`; rp.querySelector("b span").style.width = Math.min(1, P.reviveT / liftS) * 100 + "%"; }
   else rp.style.display = "none";
-  if (reviving && P.reviveT >= REVIVE_S) { net.send({t: "revive", to: rv.id}); rv.dead = false; P.reviveT = 0; if (GB.mode) earn(PAY.revive, `you lifted ${rv.name}`); }
+  if (reviving && P.reviveT >= liftS) { net.send({t: "revive", to: rv.id, ...(medHave() ? {med: true} : {})}); rv.dead = false; P.reviveT = 0; if (GB.mode) earn(PAY.revive, `you lifted ${rv.name}`); }
   const fwd = (reviving || KPUI.open) ? 0 : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - g.mz;
   const side = (reviving || KPUI.open) ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + g.mx;
   P.crouch = crouchLatch;                                                                       // Shift / left-stick click toggles it
@@ -4094,7 +4145,7 @@ function update(dt) {
   P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? -dt / RUN_S : dt / RECOVER_S)));
   if (P.running && P.stam <= 0) { P.tired = true; P.running = false; }
   $("stam").style.opacity = P.stam < 0.999 ? 1 : 0; $("stam").firstElementChild.style.width = P.stam * 100 + "%"; $("stam").firstElementChild.style.background = P.tired ? "#a55" : "#cdb";
-  const sp = (P.crouch || LASER.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
+  const sp = (P.crouch || LASER.on || MED.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
   let wx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * side, wz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * side;
   const mag = Math.min(1, Math.hypot(wx, wz)), l = Math.hypot(wx, wz) || 1;
   const wet = waterAt(S.zones, P.p); P.swim = !!wet;                                          // deep water (shared/swim.js): you swim, slower, and Space rises, crouch sinks
@@ -4174,7 +4225,7 @@ await loadScene(net.on && net.start ? net.start : "B1");                 // a ro
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
 mgDevHook();
-window.__game = {SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {MED, qDown, qUp, medTick, medSpots, usePrimary, SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>

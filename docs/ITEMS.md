@@ -193,7 +193,7 @@ One currency, dollars, everywhere. The anchor is built: **one good shift pays ab
 
 **Money earned in Going back in** (the bible says chamber clears, kills and revives pay; no number exists): $1 a kill, $2 a revive, $5 a chamber cleared, $10 more for a floor's fourth chamber. A full 20-chamber run with waves of 3 pays about $210, which is roughly what its ammo and one buy-back cost.
 
-**Where things are sold.** The Market (Overworld) sells everything in the weapon, ammo, consumable, perk and keycard tiers. A safe house shop (Going back in) sells ammo, consumables and med kits, at the same prices; the owner, 2026-12-06, added Old Brew and Spicy Brew to it, and every dealer item once you have met the shady shop in the hotel lobby. Built so far (phase 1): the ammo and consumables, paid from the City wallet. The dealers sell only dealer items. The grocery sells only food. Nothing is sold in the Original.
+**Where things are sold.** The Market (Overworld) sells everything in the weapon, ammo, consumable, perk and keycard tiers. A safe house shop (Going back in) sells ammo, consumables and med kits, at the same prices; the owner, 2026-12-06, added Old Brew and Spicy Brew to it, and every dealer item once you have met the shady shop in the hotel lobby. Built so far: the ammo and consumables, paid from the City wallet (phase 1), and the med kit at $12 (phase 2). The dealers sell only dealer items. The grocery sells only food. Nothing is sold in the Original.
 
 **A buy-back, as a check.** After a death with the starting kit of today (3 rounds, 4 bolts, 2 flash-vials, 2 mines): $2 + $4 + $10 + $12 = $28, a shift and a half.
 
@@ -478,7 +478,10 @@ Single use, on Q and E, in Going back in and Secret Operations. The three below 
 
 ## 6. Med kit and Spicy Brew (new)
 
-### 6.1 Med kit [PROPOSAL] (model: `Apocalypse_Med_Kit`)
+### 6.1 Med kit [BUILT, 2026-12-07: `shared/medkit.js`, `index.html`, `server/playerstate.js`] (model: `Apocalypse_Med_Kit`, not yet used: the page draws a red tin)
+
+**As built.** The support ring (section 1.3) is not built yet, so Q chooses by how long it is held: with no med kit carried, Q throws a flash-vial the moment it is pressed, as before; with one carried, a press shorter than 0.35 s still throws a flash-vial (on release), and a longer one is the med kit's 2.5 s hold. Everything else below is as written. The kit's count lives in the Q/E kit (`n.med`), so it is lost, stashed and sent by the server like the other consumables. The first chamber's kit is part of that chamber's floor loot (`meds`), taken once by one player. In a room the page tells the server when the hold starts, stops and ends; the server times it (0.4 s of slack for the trip), heals and uses the kit, and a lift sent with a med kit stands the teammate at 100 and uses the lifter's kit. Tests: `shared/medkit.test.js`, `server/safehouse.test.js`, `tools/medkit_test.mjs`.
+
 
 - **What it is.** A battered red first-aid tin. Somebody packed it carefully, a long time ago, for somebody else.
 - **Where and price.** $12 at the Market and the safe house shop. Found: one at a seeded spot in the first chamber of each Going back in floor (5 in a run), taken once, like a pack. Never in an ammo pack.

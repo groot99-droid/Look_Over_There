@@ -16,7 +16,7 @@ test("an empty slot does nothing", () => {
 test("a pack adds one flash-vial and one of the E item, capped; a death takes them all", () => {
   let k = addPack(newKit()); assert.equal(k.n.flash, START.flash + 1); assert.equal(k.n.mine, START.mine + 1);
   for (let i = 0; i < 5; i++) k = addPack(k); assert.equal(k.n.flash, MAX.flash); assert.equal(k.n.mine, MAX.mine); assert.equal(k.n.wire, START.wire, "the item not in the slot is untouched");
-  const l = lost(k); assert.deepEqual(l.n, {flash: 0, mine: 0, wire: 0}); assert.equal(l.e, k.e);
+  const l = lost(k); assert.deepEqual(l.n, {flash: 0, mine: 0, wire: 0, med: 0}); assert.equal(l.e, k.e);
 });
 test("a mine arms after its delay and kills only the monster that steps on it", () => {
   const t = placeTrap("mine", 0, 0, 10), a = mon(0.5, 0), b = mon(0.9, 0), far = mon(5, 0);
