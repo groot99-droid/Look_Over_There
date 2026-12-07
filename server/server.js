@@ -14,7 +14,8 @@ import {createMemoryStore} from "./store/memory.js";
 import {createSessions} from "./auth/session.js";
 import {createDiscord, SignInError} from "./auth/discord.js";
 import {ALARM_MS, newRun, exitPlayer, done as runDone, finish, results as runResults, score, runRecord} from "../shared/finish.js";
-import {LOOT_FLOORS, newLoot, takeLocker, takePack, takeBeacon, putBack} from "../shared/loot.js";
+import {LOOT_FLOORS, newLoot, takeLocker, takePack, takeBeacon, takeMed, putBack} from "../shared/loot.js";
+import {MAX as KIT_MAX} from "../shared/consumables.js";
 import {KEYPAD_FLOORS, newKeypad, view as keypadView, find as keypadFind, tryCode} from "../shared/keypad.js";
 import {FLOORS} from "../shared/world.js";
 import {REGISTRY} from "../shared/registry.js";
@@ -420,11 +421,14 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           break;
         }
         case "loot": {                                                // open a locker (a gun and a cloak), take an ammo pack or a beacon on the floor you are on
-          const scene = me.scene; if (!LOOT_FLOORS.includes(scene) || (m.k !== "locker" && m.k !== "pack" && m.k !== "beacon") || PS.isDown(me.ps)) break;
+          const scene = me.scene; if (!LOOT_FLOORS.includes(scene) || !["locker", "pack", "beacon", "med"].includes(m.k) || PS.isDown(me.ps)) break;
           const st = floorLoot(room, scene);
           if (m.k === "locker") {
             const next = takeLocker(st, m.i, me.id, me.ps.gun);
             if (next) { room.loot[scene] = next; room.armed.set(me.id, scene); PS.gotLocker(me.ps); sendLoot(room, scene, {by: me.id, k: "locker"}); sendMe(me); }
+          } else if (m.k === "med") {                                 // the first chamber's med kit (Going back in)
+            const next = room.gbi && me.ps.gbi && takeMed(st, m.i, me.id, me.ps.gbi.kit.n.med || 0, KIT_MAX.med);
+            if (next && PS.gbiGive(me.ps, "med", 1)) { room.loot[scene] = next; sendLoot(room, scene, {by: me.id, k: "med"}); sendMe(me); }
           } else if (m.k === "beacon") {
             const next = takeBeacon(st, m.i, me.id, me.ps.beacons);
             if (next) { room.loot[scene] = next; PS.gotBeacon(me.ps); sendLoot(room, scene, {by: me.id, k: "beacon"}); sendMe(me); }
@@ -462,11 +466,16 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           room.floors[scene]?.playerDoor(me, m.name.slice(0, 64), m.open);
           break;
         }
+        case "med":                                                   // the med kit's hold on yourself: "start", "stop" (let go early), "done" (held 2.5 s)
+          if (!room.gbi) break;
+          if (m.a === "start") PS.medStart(me.ps, clock()); else if (m.a === "stop") PS.medStop(me.ps); else if (m.a === "done" && PS.medDone(me.ps, clock())) sendMe(me);
+          break;
         case "revive": {                                              // a teammate within reach on the same floor lifts you: 50 HP and a few safe seconds
           const to = room.players.get(m.to);
           if (!to || !to.scene || to.scene !== me.scene || to === me || !me.st || !to.st || PS.isDown(me.ps) || !PS.isDown(to.ps)) break;
           if (Math.hypot(me.st.x - to.st.x, me.st.z - to.st.z) > PS.REVIVE_R || Math.abs(me.st.y - to.st.y) > 2) break;
-          if (PS.lift(to.ps, clock())) { PS.gaveRevive(me.ps); send(to, {t: "revived", by: me.id}); sendMe(to); }
+          const kit = !!m.med && room.gbi && PS.liftWithKit(me.ps, to.ps, clock());          // with a med kit the lift is quicker and they stand at 100 (docs/ITEMS.md 6.1)
+          if (kit || PS.lift(to.ps, clock())) { PS.gaveRevive(me.ps); send(to, {t: "revived", by: me.id}); sendMe(to); if (kit) sendMe(me); }
           break;
         }
       }

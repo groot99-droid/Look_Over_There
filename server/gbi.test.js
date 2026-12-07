@@ -262,9 +262,9 @@ test("consumables are not returned after a death; an ammo pack adds one flash-vi
   const pa = room.players.get(a.id); pa.ps.immUntil = 0; PS.hit(pa.ps, 100, clk.now());
   a.send({t: "use", slot: 1}); await sleep(60); assert.equal(floor.traps.length, 0, "nothing can be set while you are down");
   clk.adv(PS.DOWNED_S + 1);
-  const up = await a.next(m => m.t === "me" && m.respawn === 1); assert.deepEqual(up.kit.n, {flash: 0, mine: 0, wire: 0});
+  const up = await a.next(m => m.t === "me" && m.respawn === 1); assert.deepEqual(up.kit.n, {flash: 0, mine: 0, wire: 0, med: 0});
   a.send({t: "use", slot: 0, x: pa.st.x, z: pa.st.z}); await sleep(60); assert.ok(!(await b.quiet(40)).some(m => m.t === "flash"), "none left: no flash");
-  a.send({t: "loot", k: "pack", i: 1}); assert.deepEqual((await a.next(m => m.t === "me" && m.kit.n.flash === 1)).kit.n, {flash: 1, mine: 1, wire: 0});
+  a.send({t: "loot", k: "pack", i: 1}); assert.deepEqual((await a.next(m => m.t === "me" && m.kit.n.flash === 1)).kit.n, {flash: 1, mine: 1, wire: 0, med: 0});
   const o = await join(srv, "CK1", "Olga", "original"); o.send({t: "ready", ready: true}); await o.next(kind("start"));
   assert.equal((await o.next(kind("me"))).kit, undefined); at(o, "B1", 0, 0); await sleep(60); o.send({t: "use", slot: 1}); o.send({t: "use", slot: 0, x: 0, z: 0});
   assert.ok(!(await o.quiet(100)).some(m => m.t === "trap" || m.t === "flash"));
