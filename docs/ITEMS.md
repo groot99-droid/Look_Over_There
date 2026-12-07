@@ -70,7 +70,7 @@ Nothing that is bound today moves. `tools/controls_test.mjs` must still pass unc
 - **Left click / RT:** the primary use. Weapons that say "hold" fire for as long as it is held.
 - **Right click / LT:** aim (a zoom and a slower look, the ray's rule) for the bolt driver, crossbow, rocket launcher and jelly dart. The other six weapons have a secondary there, written in each entry.
 - **Q / LB (support slot) and E / RB (combat slot):** a tap uses the selected item, as today. New: **holding** Q or E for 350 ms (the same time Y uses) opens a small ring of what that slot carries; the right stick, the arrows or the mouse wheel choose, and letting go selects without using. With one kind in a slot the hold does nothing.
-  - **Support ring (Q):** flash-vial, med kit, Spicy Brew and the five dealer items. [BUILT, 2026-12-07, the owner's choice, in Going back in, alone and in a room: the ring holds the flash-vial always, and the med kit, Old Brew and Spicy Brew while you carry one (`supportRing` in `shared/consumables.js`); the dealer items join it when they are built. With only the flash-vial carried, Q throws it the moment it is pressed, as before. The choice goes back to the flash-vial when you run out of what was chosen, and on a death. Tests: `tools/medkit_test.mjs`, `tools/brews_test.mjs`; `tools/controls_test.mjs` passes unchanged.]
+  - **Support ring (Q):** flash-vial, med kit, Spicy Brew and the five dealer items. [BUILT, 2026-12-07, the owner's choice, in Going back in, alone and in a room: the ring holds the flash-vial always, and the med kit, Old Brew, Spicy Brew and the four trips while you carry one (`supportRing` in `shared/consumables.js`). Outside a run, in the City, the ring is your pocket: what you bought at the hotel's shady shop (section 7). Tests also `tools/trips_test.mjs`. With only the flash-vial carried, Q throws it the moment it is pressed, as before. The choice goes back to the flash-vial when you run out of what was chosen, and on a death. Tests: `tools/medkit_test.mjs`, `tools/brews_test.mjs`; `tools/controls_test.mjs` passes unchanged.]
   - **Combat ring (E):** land mine and tripwire. Today you choose one of the two at the locker; with the ring you carry both and choose in the field. The locker row can stay as a second way to choose.
 - **Food** uses no slot. It is eaten at the fridge, as built.
 - No new key except 5. No reload key: every reload in this document is automatic.
@@ -499,7 +499,8 @@ Single use, on Q and E, in Going back in and Secret Operations. The three below 
 ### 6.2 Spicy Brew [BUILT in Going back in, 2026-12-07: `shared/effects.js`, `index.html`, `server/playerstate.js`] (model: `Spicy_Brew_Bottle`, not yet used)
 
 **As built.** The numbers below are built as proposed: chosen in Q's ring and drunk with a tap (1 s); 90 s a drink; the sway and the aim drift; +8% to every speed a drink up to five, capped at 1.6 together with anything else; 8 hunger a real minute a drink, doubled from four at once; no blackout. What differs for now:
-- **Where.** Run-only: it is sold only in the safe houses' shops, at $7, five at most, and drunk only in Going back in. Not at the Market or a dealer yet, and not in the City or Secret Operations.
+- **Where.** Sold in the safe houses' shops and at the hotel's shady shop (2026-12-07), at $7, five at most; drunk in runs and in the City (from the pocket, section 7). Not at the Market yet, and not in Secret Operations.
+- **In the City** its hunger drains the City's bar, and at nothing left you faint and wake at home, as the City's hunger always made you; the drinks are slept off.
 - **Starving.** At 0 hunger in a run it is a death by the mode's rule, and you come back with hunger at 25 (`STARVE_BACK`). The hunger is the City's own bar, saved as it drains.
 - **In a room.** The server owns the count and the drinks running (so a death ends them, and an Old Brew's cut is the server's), and a starving is sent to it as a death. The speed, the wobble and the hunger are the page's own, as the wallet is; the server does not yet limit the speed it allows you.
 - A death, and the end of an Old Brew blackout, end every drink. Tests: `shared/effects.test.js`, `server/safehouse.test.js`, `tools/brews_test.mjs`.
@@ -528,7 +529,17 @@ Single use, on Q and E, in Going back in and Secret Operations. The three below 
 
 ---
 
-## 7. Dealer items
+## 7. Dealer items [BUILT, 2026-12-07: `shared/trips.js`, the shady shop in the hotel lobby]
+
+**As built.** The owner, 2026-12-06 and 2026-12-07: the dealer is the shady shop in the hotel lobby, at `Spot_shop_1` of `world/lobby.json` ("NO QUESTIONS" on a sign; F there, "a shop with no name, half in the dark"); the trips' numbers are as proposed in 7.1 to 7.4; they work in runs and in the City; and the shop has no stock limit, so the 2-a-trip and 6-a-brew a game day of the rules below are not built.
+
+- **The shady shop** sells the four trips and both brews into your pocket, at the prices in the headings, up to 2 of each trip and 5 of each brew. Meeting it is remembered with the City's save (`shady` in `shared/save.js`), and so is the pocket.
+- **Once you have met it** every safe house's shop sells the four trips too (`dealer: true` in `SHOP`, `shopList(met)` in `shared/safehouse.js`). The pocket is not taken into a run; a run's kit is bought in the safe house.
+- **Taking one.** Chosen in Q's ring and taken with a tap (1 s): in a run from the kit, in the City from the pocket (Q with an empty pocket says where the shop is). One trip at a time; taking one ends the one running, whose crash then starts.
+- **In a room** the server owns the count, the trip and Green Leaf's calm (`trip` message; `calm` in the floor's flags), so monsters it drives leave you alone. A kill there ends the whole calm, not only within 16 m. The speed, noise, melee, throws, outlines and wave are the page's.
+- **In the City** Green Leaf doubles the City's hunger drain and the stalker does not come for you; a Spicy Brew's hunger, at nothing left, makes you faint as the City's hunger always has (no death), and a faint or passing out sleeps off every drink and trip. A trip taken in the City ends when a run starts, and a death in a run ends it.
+- **Not built.** The gauntlet (there is none yet), so its leap and melee are not changed; Sugar Rush's "carrying an objective does not make you easier to find"; the City's anomaly shimmer under Munchy Mushies; the models (each is a toast and a filter for now).
+- Tests: `shared/trips.test.js`, `shared/save.test.js`, `shared/safehouse.test.js`, `server/safehouse.test.js`, `tools/trips_test.mjs`.
 
 Sold by the shady dealers in the hotel lobby. The effect, downside and duration of the five are the owner's (`docs/WORLD.md`, section 5, "use those") and are kept as written; they are marked **[OWNER]** below. Everything else is a proposal.
 
@@ -545,7 +556,7 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 - **In a room.** The server owns every timer and the rule changes (speed limit, noise, damage taken, who ignores you). The client draws the filter.
 - **Tone.** Fictional names, nothing shown being taken, no real-world instructions: a bottle or a packet in the hand and a change in the screen.
 
-### 7.1 Green Leaf (model: `Green_Leaf_Pack`), $10
+### 7.1 Green Leaf (model: `Green_Leaf_Pack`), $10 [BUILT as proposed, 2026-12-07; see 7's "As built"]
 
 - **What it is.** A small green packet. Everything gets slow and soft, and for a while nothing in here minds you.
 - **Effect [OWNER].** Slower, hungrier, all enemies become passive, a 64-bit waving filter. **Downside [OWNER]:** the slowness and the hunger. **Duration [OWNER]:** 5 minutes.
@@ -555,7 +566,7 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 - **In a room.** Passive is toward you only. A monster that ignores you still chases your teammates, and a wave still has to be killed to be cleared.
 - **Why it is not strictly best.** You cannot clear a wave with it, you are slow enough that the moment it ends is dangerous, and it is useless against the things that are not monsters.
 
-### 7.2 Trippy Paper (model: `Psychedelic_Sticker_Pack`), $12
+### 7.2 Trippy Paper (model: `Psychedelic_Sticker_Pack`), $12 [BUILT as proposed, 2026-12-07; see 7's "As built"]
 
 - **What it is.** A sheet of bright stickers. The world speeds up and comes loose, and then it sends the bill.
 - **Effect [OWNER].** Fast, mushroom effects, plus the wave filter. **Downside [OWNER]:** a longer, harsher crash. **Duration [OWNER]:** 5 minutes, then a 2 minute crash.
@@ -564,7 +575,7 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 - **Monsters and players.** Nothing directly. At 9.4 m/s you outrun every monster kind (5.4 to 5.7) by more than the built run does.
 - **Why it is not strictly best.** Five good minutes buy two helpless ones, and you cannot choose when they start.
 
-### 7.3 Munchy Mushies (model: `Munchy_Mushies`), $8
+### 7.3 Munchy Mushies (model: `Munchy_Mushies`), $8 [BUILT as proposed, 2026-12-07; see 7's "As built"]
 
 - **What it is.** A paper bag of small mushrooms. The world goes wavy and a bit kinder, and tells you things it normally keeps to itself.
 - **Effect [OWNER].** A wavy, weirder world, in a good way. **Downside [OWNER]:** unreliable depth: jumps and throws land off target. **Duration [OWNER]:** 3 minutes.
@@ -573,7 +584,7 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 - **Monsters and players.** Nothing directly.
 - **Why it is not strictly best.** The best scouting in the game, and the worst time to throw anything.
 
-### 7.4 Sugar Rush (model: `Sugar_Rush_Ice_Pack`), $15
+### 7.4 Sugar Rush (model: `Sugar_Rush_Ice_Pack`), $15 [BUILT as proposed, 2026-12-07; see 7's "As built"]
 
 - **What it is.** A frosted packet of something white and sweet. One minute of being the fastest thing in the building.
 - **Effect [OWNER].** Faster and stronger. **Downside [OWNER]:** a crash afterwards: slower, weaker, louder, as long as the boost. **Duration [OWNER]:** a 60 s boost, then a 60 s crash.
@@ -584,7 +595,7 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 
 ### 7.5 Old Brew (model: `Old_Brew_Bottle`), $5 [BUILT in Going back in, 2026-12-07: `shared/effects.js`] (the model not yet used)
 
-**As built.** As the numbers below, with "5% less damage" read as damage you take (the owner, 2026-12-06): chosen in Q's ring and drunk with a tap (1 s); a 35 hit costs 33.25 with one running. The fifth running at once blacks the screen out for 15 s, and then every drink, Spicy Brew too, is gone. For now it is sold only in the safe houses' shops, at $5, five at most, and drunk only in Going back in; the dealer is not built. In a room the server owns the drinks, so the hits it decides take the cut. Tests as in 6.2.
+**As built.** As the numbers below, with "5% less damage" read as damage you take (the owner, 2026-12-06): chosen in Q's ring and drunk with a tap (1 s); a 35 hit costs 33.25 with one running. The fifth running at once blacks the screen out for 15 s, and then every drink, Spicy Brew too, is gone. It is sold in the safe houses' shops and at the hotel's shady shop, at $5, five at most, and drunk in runs and in the City (from the pocket, section 7). In a room the server owns the drinks, so the hits it decides take the cut. Tests as in 6.2.
 
 - **What it is.** A brown bottle with a faded label. Each one makes the hits matter a little less and the floor a little less level.
 - **Effect [OWNER].** A funny walk and run, wobble that grows with each drink, 5% less damage per bottle. **Downside [OWNER]:** a blackout at 5 drinks for 15 s, and it is impossible to aim stably. **Duration [OWNER]:** per drink.

@@ -113,3 +113,25 @@ test("the brews in a room: bought, drunk, an Old Brew takes 5% off a hit, a star
   assert.equal(A.gbi.fx.drinks.length, 0, "the death ends every drink"); assert.equal(A.gbi.kit.n.old, 0, "and takes the brews carried");
   a.ws.close(); b.ws.close(); await srv.close();
 });
+
+// the trips in a room (docs/ITEMS.md 7.1 to 7.4): the server owns the count and the trip running; under Green Leaf a player is nobody's target until they kill
+test("the trips in a room: bought, taken, two at most; Green Leaf makes you nobody's target until you kill; a death ends it", async () => {
+  const srv = await createServer({countdownMs: 60}), {ps: [a, b], room} = await party(srv, "SH6");
+  const [x, , z] = house.spots.respawn;
+  at(a, SAFE, house.spots.shop[0], house.spots.shop[2]); await sleep(150);
+  const A = room.players.get(a.id).ps;
+  for (let i = 0; i < 3; i++) a.send({t: "buy", id: "leaf"}); await sleep(200); assert.equal(A.gbi.kit.n.leaf, 2, "two at most");
+  a.send({t: "trip", kind: "nothing"}); a.send({t: "trip", kind: "paper"}); await sleep(150); assert.equal(A.gbi.trip.kind, null, "none of it carried: nothing");
+  a.inbox.length = 0; a.send({t: "trip", kind: "leaf"}); await a.next(m => m.t === "me" && m.kit.n.leaf === 1);
+  assert.equal(A.gbi.trip.kind, "leaf");
+  // outside the safe house, beside Bob: Ann is no target, Bob is
+  at(a, SAFE, x + 25, z); at(b, SAFE, x + 26, z); await sleep(200);
+  for (const p of room.players.values()) p.ps.immUntil = 0;
+  const floor = room.floors[SAFE], ids = () => floor.targets().map(t => t.id);
+  assert.ok(!ids().includes(a.id), "Green Leaf: nobody's target"); assert.ok(ids().includes(b.id), "Bob is");
+  if (floor.monsters.length) { floor.kill(floor.monsters[0], a.id); assert.ok(ids().includes(a.id), "a kill ends the calm"); }
+  else { A.gbi.calm = false; assert.ok(ids().includes(a.id)); }
+  a.inbox.length = 0; a.send({t: "starve"}); await a.next(m => m.t === "me" && m.respawn === 1);
+  assert.equal(A.gbi.trip.kind, null, "a death ends the trip"); assert.equal(A.gbi.kit.n.leaf, 0, "and takes the ones carried");
+  a.ws.close(); b.ws.close(); await srv.close();
+});

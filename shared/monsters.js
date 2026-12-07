@@ -166,7 +166,7 @@ export class MonsterSim {
   }
   hurt(dmg) {                                                                // a weapon's damage (docs/ITEMS.md 1.4): true when it takes the last of the health
     if (!(dmg > 0) || this.hp === Infinity) return false;
-    this.hp = Math.max(0, this.hp - dmg); return this.hp <= 0;
+    this.hp = Math.max(0, this.hp - dmg); this.wasHurt = true; return this.hp <= 0;          // wasHurt: Green Leaf's calm ends around it (the page clears it)
   }
   stun(secs) { this.stunT = Math.max(this.stunT, secs); this.speed = 0; }       // see shared/cloak.js: the short circuit
   banish(x, z) {                                                             // the ray no-clips it to (x, z): it forgets the chase, waits, then patrols, and cannot be banished again for a while

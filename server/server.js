@@ -171,7 +171,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
     try {
       return room.floors[scene] = new Floor({scene, room, doc: worldDoc(scene), monCfg: monCfg(), rnd: rng, chamber: room.gbi ? REGISTRY.chamber(scene) : null,
         io: {toFloor: (msg, except) => broadcast(room, msg, except, scene)},
-        flags: p => ({dead: PS.isDown(p.ps), imm: PS.isImmune(p.ps, clock()), cloak: PS.cloakOn(p.ps)}),
+        flags: p => ({dead: PS.isDown(p.ps), imm: PS.isImmune(p.ps, clock()), cloak: PS.cloakOn(p.ps), calm: PS.calmNow(p.ps, clock())}),
         onHit: (id, dmg) => hurtPlayer(room, room.players.get(id), dmg)});
     } catch (e) { console.error("floor", scene, e.message); return null; }
   }
@@ -467,6 +467,7 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           break;
         }
         case "drink": if (room.gbi && PS.drinkBrew(me.ps, m.kind, clock())) sendMe(me); break;          // Old Brew or Spicy Brew: the count, and what a hit costs
+        case "trip": if (room.gbi && PS.takeTrip(me.ps, m.kind, clock())) sendMe(me); break;                     // one of the four trips: the count, and Green Leaf's calm
         case "starve": if (room.gbi && PS.starve(me.ps, clock())) sendMe(me); break;                     // the page's hunger ran out with a Spicy Brew running: the tick applies the death
         case "med":                                                   // the med kit on yourself: "start", "stop" (cancelled), "done" (2.5 s since the start)
           if (!room.gbi) break;

@@ -48,7 +48,17 @@ export const SHOP = [
   {id: "med", label: "Med kit (+60 HP)", n: 1, price: 12},
   {id: "old", label: "Old Brew (less damage, a wobble)", n: 1, price: 5},
   {id: "spicy", label: "Spicy Brew (faster, hungrier)", n: 1, price: 7},
+  // the dealer's (docs/ITEMS.md 7.1 to 7.4): in a safe house's shop only once you have met the shady shop in the hotel lobby (the owner, 2026-12-06)
+  {id: "leaf", label: "Green Leaf (5 min: slow, and the monsters leave you alone)", n: 1, price: 10, dealer: true},
+  {id: "paper", label: "Trippy Paper (5 min fast, then a 2 min crash)", n: 1, price: 12, dealer: true},
+  {id: "mush", label: "Munchy Mushies (3 min: see through walls, throws go astray)", n: 1, price: 8, dealer: true},
+  {id: "sugar", label: "Sugar Rush (60 s fast and strong, then a 60 s crash)", n: 1, price: 15, dealer: true},
 ];
+// the safe house's shop: the dealer's items once you have met the shady shop
+export const shopList = met => SHOP.filter(i => !i.dealer || met);
+// the shady shop in the hotel lobby (lobby's Spot_shop_1): the four trips and the two brews, as much as you can carry and pay for (the owner, 2026-12-07: no stock limit)
+export const SHADY = ["leaf", "paper", "mush", "sugar", "old", "spicy"];
+export const SHADY_SCENE = "lobby", SHADY_SPOT = "Spot_shop_1";
 export const shopItem = id => SHOP.find(i => i.id === id) || null;
 // whether this buy is possible: the money, and the weapon its ammo is for. `carries(w)` says whether you carry a weapon; `room(id)` how many more of it you can hold.
 export function canBuy(item, money, carries = () => true, room = () => Infinity) {
@@ -61,7 +71,7 @@ export function canBuy(item, money, carries = () => true, room = () => Infinity)
 
 // ---- the stash: kept across runs, one per browser. It holds counts of the shop's items (no weapon or gear: those are the locker's).
 export const STASH_KEY = "gbi_stash";
-export const STASH_IDS = ["rounds", "bolts", "nails", "darts", "rocket", "flash", "mine", "wire", "beacon", "med", "old", "spicy"];          // the countable things (a tank, a charge or a fluid is a refill, not a thing to keep)
+export const STASH_IDS = ["rounds", "bolts", "nails", "darts", "rocket", "flash", "mine", "wire", "beacon", "med", "old", "spicy", "leaf", "paper", "mush", "sugar"];          // the countable things (a tank, a charge or a fluid is a refill, not a thing to keep)
 export const newStash = () => ({v: 1, n: {}});
 export function readStash(text) {
   try { const s = JSON.parse(text); if (!s || s.v !== 1 || typeof s.n !== "object") return newStash(); const n = {}; for (const id of STASH_IDS) if (Number.isInteger(s.n[id]) && s.n[id] > 0) n[id] = Math.min(s.n[id], 999); return {v: 1, n}; }
