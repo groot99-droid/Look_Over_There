@@ -58,7 +58,7 @@ Nothing in this session changed game code, models or the manifest.
 | **City, hotel, mall, grocery** | Food, dealer items, Spicy Brew. Weapons cannot be taken out there: the bus does not carry them (they wait in your locker). The med kit can be bought and carried but nothing in the City takes HP today. |
 | **Overworld** | The Market sells; nothing is used. |
 
-### 1.3 Slots and controls [PROPOSAL]
+### 1.3 Slots and controls [PROPOSAL; Q's ring BUILT, 2026-12-07]
 
 Nothing that is bound today moves. `tools/controls_test.mjs` must still pass unchanged.
 
@@ -70,7 +70,7 @@ Nothing that is bound today moves. `tools/controls_test.mjs` must still pass unc
 - **Left click / RT:** the primary use. Weapons that say "hold" fire for as long as it is held.
 - **Right click / LT:** aim (a zoom and a slower look, the ray's rule) for the bolt driver, crossbow, rocket launcher and jelly dart. The other six weapons have a secondary there, written in each entry.
 - **Q / LB (support slot) and E / RB (combat slot):** a tap uses the selected item, as today. New: **holding** Q or E for 350 ms (the same time Y uses) opens a small ring of what that slot carries; the right stick, the arrows or the mouse wheel choose, and letting go selects without using. With one kind in a slot the hold does nothing.
-  - **Support ring (Q):** flash-vial, med kit, Spicy Brew and the five dealer items.
+  - **Support ring (Q):** flash-vial, med kit, Spicy Brew and the five dealer items. [BUILT, 2026-12-07, the owner's choice, in Going back in, alone and in a room: the ring holds the flash-vial always, and the med kit, Old Brew and Spicy Brew while you carry one (`supportRing` in `shared/consumables.js`); the dealer items join it when they are built. With only the flash-vial carried, Q throws it the moment it is pressed, as before. The choice goes back to the flash-vial when you run out of what was chosen, and on a death. Tests: `tools/medkit_test.mjs`, `tools/brews_test.mjs`; `tools/controls_test.mjs` passes unchanged.]
   - **Combat ring (E):** land mine and tripwire. Today you choose one of the two at the locker; with the ring you carry both and choose in the field. The locker row can stay as a second way to choose.
 - **Food** uses no slot. It is eaten at the fridge, as built.
 - No new key except 5. No reload key: every reload in this document is automatic.
@@ -480,7 +480,7 @@ Single use, on Q and E, in Going back in and Secret Operations. The three below 
 
 ### 6.1 Med kit [BUILT, 2026-12-07: `shared/medkit.js`, `index.html`, `server/playerstate.js`] (model: `Apocalypse_Med_Kit`, not yet used: the page draws a red tin)
 
-**As built.** The support ring (section 1.3) is not built yet, so Q chooses by how long it is held: with no med kit carried, Q throws a flash-vial the moment it is pressed, as before; with one carried, a press shorter than 0.35 s still throws a flash-vial (on release), and a longer one is the med kit's 2.5 s hold. Everything else below is as written. The kit's count lives in the Q/E kit (`n.med`), so it is lost, stashed and sent by the server like the other consumables. The first chamber's kit is part of that chamber's floor loot (`meds`), taken once by one player. In a room the page tells the server when the hold starts, stops and ends; the server times it (0.4 s of slack for the trip), heals and uses the kit, and a lift sent with a med kit stands the teammate at 100 and uses the lifter's kit. Tests: `shared/medkit.test.js`, `server/safehouse.test.js`, `tools/medkit_test.mjs`.
+**As built.** It is chosen in Q's support ring (section 1.3), and then a tap starts it rather than a hold (the owner, 2026-12-07): it runs 2.5 s on its own, and a second press of Q, or a hit, stops it and keeps the kit. Everything else below is as written. The kit's count lives in the Q/E kit (`n.med`), so it is lost, stashed and sent by the server like the other consumables. The first chamber's kit is part of that chamber's floor loot (`meds`), taken once by one player. In a room the page tells the server when it starts, stops and ends; the server times it (0.4 s of slack for the trip), heals and uses the kit, and a lift sent with a med kit stands the teammate at 100 and uses the lifter's kit. Tests: `shared/medkit.test.js`, `server/safehouse.test.js`, `tools/medkit_test.mjs`. (Built first, on 2026-12-07, as a 2.5 s hold of Q, with a shorter press throwing a flash-vial; the ring replaced that the same day.)
 
 
 - **What it is.** A battered red first-aid tin. Somebody packed it carefully, a long time ago, for somebody else.
@@ -496,7 +496,13 @@ Single use, on Q and E, in Going back in and Secret Operations. The three below 
 - **Where it works.** Going back in and Secret Operations. Not the Original (section 1.2): its regeneration, downs and lifts already do this job, and the round stays the same for everyone. It can be carried in the City but nothing there takes HP today.
 - **In a room.** The server owns the count, the 2.5 s clock (it must see the hold start and end), the HP and the faster lift.
 
-### 6.2 Spicy Brew (model: `Spicy_Brew_Bottle`)
+### 6.2 Spicy Brew [BUILT in Going back in, 2026-12-07: `shared/effects.js`, `index.html`, `server/playerstate.js`] (model: `Spicy_Brew_Bottle`, not yet used)
+
+**As built.** The numbers below are built as proposed: chosen in Q's ring and drunk with a tap (1 s); 90 s a drink; the sway and the aim drift; +8% to every speed a drink up to five, capped at 1.6 together with anything else; 8 hunger a real minute a drink, doubled from four at once; no blackout. What differs for now:
+- **Where.** Run-only: it is sold only in the safe houses' shops, at $7, five at most, and drunk only in Going back in. Not at the Market or a dealer yet, and not in the City or Secret Operations.
+- **Starving.** At 0 hunger in a run it is a death by the mode's rule, and you come back with hunger at 25 (`STARVE_BACK`). The hunger is the City's own bar, saved as it drains.
+- **In a room.** The server owns the count and the drinks running (so a death ends them, and an Old Brew's cut is the server's), and a starving is sent to it as a death. The speed, the wobble and the hunger are the page's own, as the wallet is; the server does not yet limit the speed it allows you.
+- A death, and the end of an Old Brew blackout, end every drink. Tests: `shared/effects.test.js`, `server/safehouse.test.js`, `tools/brews_test.mjs`.
 
 **The rule is the owner's, relayed to this session by the owner's coordinating session after the first draft** (marked **[OWNER, relayed]**; this session could not confirm it with the owner directly). The numbers are proposals.
 
@@ -576,7 +582,9 @@ Sold by the shady dealers in the hotel lobby. The effect, downside and duration 
 - **Monsters and players.** Nothing directly.
 - **Why it is not strictly best.** It is the dearest, the shortest, and the crash is exactly as long as the fun.
 
-### 7.5 Old Brew (model: `Old_Brew_Bottle`), $5
+### 7.5 Old Brew (model: `Old_Brew_Bottle`), $5 [BUILT in Going back in, 2026-12-07: `shared/effects.js`] (the model not yet used)
+
+**As built.** As the numbers below, with "5% less damage" read as damage you take (the owner, 2026-12-06): chosen in Q's ring and drunk with a tap (1 s); a 35 hit costs 33.25 with one running. The fifth running at once blacks the screen out for 15 s, and then every drink, Spicy Brew too, is gone. For now it is sold only in the safe houses' shops, at $5, five at most, and drunk only in Going back in; the dealer is not built. In a room the server owns the drinks, so the hits it decides take the cut. Tests as in 6.2.
 
 - **What it is.** A brown bottle with a faded label. Each one makes the hits matter a little less and the floor a little less level.
 - **Effect [OWNER].** A funny walk and run, wobble that grows with each drink, 5% less damage per bottle. **Downside [OWNER]:** a blackout at 5 drinks for 15 s, and it is impossible to aim stably. **Duration [OWNER]:** per drink.

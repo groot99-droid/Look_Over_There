@@ -466,7 +466,9 @@ export function createServer({port = 0, root = ROOT, countdownMs = 10000, modes 
           room.floors[scene]?.playerDoor(me, m.name.slice(0, 64), m.open);
           break;
         }
-        case "med":                                                   // the med kit's hold on yourself: "start", "stop" (let go early), "done" (held 2.5 s)
+        case "drink": if (room.gbi && PS.drinkBrew(me.ps, m.kind, clock())) sendMe(me); break;          // Old Brew or Spicy Brew: the count, and what a hit costs
+        case "starve": if (room.gbi && PS.starve(me.ps, clock())) sendMe(me); break;                     // the page's hunger ran out with a Spicy Brew running: the tick applies the death
+        case "med":                                                   // the med kit on yourself: "start", "stop" (cancelled), "done" (2.5 s since the start)
           if (!room.gbi) break;
           if (m.a === "start") PS.medStart(me.ps, clock()); else if (m.a === "stop") PS.medStop(me.ps); else if (m.a === "done" && PS.medDone(me.ps, clock())) sendMe(me);
           break;

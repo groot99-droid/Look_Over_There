@@ -232,7 +232,8 @@ import {GATED, NEED, newFloor, act as fuseReduce, carrying, unlocked, slotted} f
 import {SWITCH_FLOORS, NEED_SW, newSwitches, flip as swFlip, swCount, swDone} from "./shared/switches.js";
 import {KEYPAD_FLOORS, CODE_LEN, newKeypad, view as kpView, foundCount, find as kpFind, tryCode} from "./shared/keypad.js";
 import {LOOT, MAX_ROUNDS, GUN_ROUNDS, MAX_BEACONS, newLoot, takeLocker, takePack, takeBeacon, takeMed, medsIn, roundsAfterPack} from "./shared/loot.js";
-import {HOLD_S as MED_HOLD_S, TAP_S as MED_TAP_S, LIFT_S as MED_LIFT_S, canHeal, healed as medHealed} from "./shared/medkit.js";
+import {HOLD_S as MED_HOLD_S, LIFT_S as MED_LIFT_S, canHeal, healed as medHealed} from "./shared/medkit.js";
+import {newEffects, drink as fxDrink, tick as fxTick, count as fxCount, blackedOut, damageTaken, speedMul, wobble, hungerDrain, DRINK_USE_S, BLACKOUT_S as FX_BLACK_S, NAMES as BREW_NAMES, STARVE_BACK} from "./shared/effects.js";
 import {newCloak, toggle as cloakToggle, tick as cloakTick, SHORT_M, shortCircuit as cloakShort, broken as cloakBroken, STUN_S} from "./shared/cloak.js";
 import {LURE_S, SAFE_M, ROLL_M, lures as lureCovers, ringSpot, rollEnd, reverse as beaconReverse, REVERSE_S} from "./shared/beacon.js";
 import {ALARM_MS, fmtTime, score as runScore} from "./shared/finish.js";
@@ -261,7 +262,7 @@ import {FOREST, MEADOW, FOREST_ROAD_LOT, pathX, forestTrees, meadowTrees, meadow
 import {HUNGER, MONEY, FOODS, newNeeds, drain as drainNeeds, sleepDrain, crossed as hungerCrossed, faint as faintNeeds, capacity as cartCap, takeCart, addToCart, cartTotal, checkout as checkoutCart, putBack, eat as eatFood, pay as payNeeds, REST, rest as restNeeds, restCrossed, passOut, tired as isTired, steal as stealCart, caught as caughtStealing} from "./shared/needs.js";
 import {wavePlan, startWave, killed} from "./shared/gbi.js";
 import {newBow, addBolts, tick as bowTick, shoot as bowShoot, killShot, MAX_BOLTS, START_BOLTS, PACK_BOLTS, SHOT_NOISE_S as BOW_NOISE_S} from "./shared/crossbow.js";
-import {newKit, setE, useSlot, useMed, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
+import {newKit, setE, useSlot, useMed, useOne, supportRing, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
 import {newShear, tick as shearTickState, hold as shearHold, release as shearRelease, resetHold as shearResetHold, addCuts as shearAdd, lost as shearLost, cutTarget, worn as shearWorn, spooled as shearSpooled, blocked as shearBlocked, CUTS as SHEAR_CUTS, SPOOL_S as SHEAR_SPOOL_S, READY_S as SHEAR_READY_S, RESET_S as SHEAR_RESET_S, PACK_CUTS as SHEAR_PACK, WALK_K as SHEAR_WALK, NOISE_S as SHEAR_NOISE_S} from "./shared/shear.js";
 import {roomDoors, placeRoom, placeBox, liftDoors, liftPlacement} from "./shared/rooms.js";
 import {pickChainedDoor, setChained, relink, behindSpot, newBarricades, cutOpen as barricadeCut, shutList as barricadesShut, BEHIND_PACKS} from "./shared/barricade.js";
@@ -1197,7 +1198,7 @@ function yTick() {
   if (HELD.yDown && !HELD.wheel && performance.now() - HELD.yAt > 350) { HELD.wheel = true; const k = wheelEntries().indexOf(HELD.item || "hands"); HELD.sel = k < 0 ? 0 : k; renderWheel(); }
 }
 const wheelMove = d => { if (HELD.wheel) { const n = wheelEntries().length; HELD.sel = (HELD.sel + d + n) % n; renderWheel(); } };
-const usePrimary = () => MED.on ? false : HELD.item === "gun" ? fire() : HELD.item === "cloak" ? toggleCloak() : HELD.item === "beacon" ? throwBeacon() : HELD.item === "crossbow" ? fireBow() : HELD.item === "driver" ? fireDriver() : HELD.item === "baton" ? swingBaton() : HELD.item === "dart" ? fireDart() : HELD.item === "flame" || HELD.item === "laser" || HELD.item === "shear" ? (HELD.mouseFire = true) : HELD.item === "horn" ? blowHorn() : HELD.item === "rocket" ? fireRocket() : (toast("Nothing in your hands: tap Y"), false);
+const usePrimary = () => MED.on || DRK.kind ? false : HELD.item === "gun" ? fire() : HELD.item === "cloak" ? toggleCloak() : HELD.item === "beacon" ? throwBeacon() : HELD.item === "crossbow" ? fireBow() : HELD.item === "driver" ? fireDriver() : HELD.item === "baton" ? swingBaton() : HELD.item === "dart" ? fireDart() : HELD.item === "flame" || HELD.item === "laser" || HELD.item === "shear" ? (HELD.mouseFire = true) : HELD.item === "horn" ? blowHorn() : HELD.item === "rocket" ? fireRocket() : (toast("Nothing in your hands: tap Y"), false);
 const useSecondary = () => HELD.item === "cloak" ? cloakShortCircuit() : HELD.item === "beacon" ? reverseBeacon() : HELD.item === "baton" ? dischargeBaton() : HELD.item === "flame" ? swapCanister() : HELD.item === "horn" ? callHorn() : false;
 function useConsumable(slot) {
   if (!GB.kit) { toast(slot === 0 ? "Your support slot (LB / Q) is empty" : "Your combat / objective slot (RB / E) is empty"); return false; }       // the Original has no consumables
@@ -1210,40 +1211,108 @@ function useConsumable(slot) {
   else { const t = placeTrap(r.kind, P.p.x, P.p.z, TRAPS.t); t.mesh = trapMesh(r.kind, t); TRAPS.list.push(t); toast(`${KIT_NAMES[r.kind]} set down: ${r.kind === "mine" ? "armed in a moment" : "armed almost at once, and loud"}`); }
   return true;
 }
-// ---- the med kit on yourself (shared/medkit.js). With none carried, Q throws a flash-vial the moment it is pressed, as before. With one carried, a short
-// press (under 0.35 s) still throws a flash-vial, on release; held longer it becomes the kit's 2.5 s hold, which letting go cancels (the kit is kept).
-// You move at a crouch's pace and use nothing in your hands meanwhile. In a room the server times it and heals (`med`: start, stop, done).
-const MED = {down: false, at: 0, on: false, t: 0, el: null};
-const medHave = () => !!(GB.kit && (GB.kit.n.med || 0) > 0);
+// ---- the support slot's ring (docs/ITEMS.md 1.3; the owner chose it, 2026-12-07). Q / LB: a tap uses what the ring has chosen; held for 0.35 s it opens a
+// ring of what the slot carries (the flash-vial always, the med kit and the brews when you have one), the arrows, the mouse wheel or the right stick move along
+// it, and letting go chooses without using. With only the flash-vial a tap throws it the moment it is pressed, as before.
+const SUP_NAMES = {flash: "Flash-vial", med: "Med kit", old: "Old Brew", spicy: "Spicy Brew"};
+const QR = {down: false, at: 0, ring: false, sel: 0, el: null};
+const qRing = () => supportRing(GB.kit);
+const qChosen = () => { const r = qRing(); return r.includes(GB.qSel) ? GB.qSel : "flash"; };
 function qDown() {
-  if (!medHave()) { useConsumable(0); return; }
+  if (!GB.kit) { useConsumable(0); return; }                              // the Original: the slot is empty, and says so
+  if (MED.on) { medCancel("You put the med kit away"); return; }           // a second press stops the med kit
+  if (qRing().length <= 1) { useSupport(); return; }                       // only the flash-vial: thrown on the press, as before
   if (dead || loading || FIN.out || KPUI.open || STN.open || SP.open) return;
-  MED.down = true; MED.at = performance.now() / 1000; MED.on = false; MED.t = 0;
+  QR.down = true; QR.at = performance.now() / 1000; QR.ring = false;
 }
 function qUp() {
-  if (!MED.down) return; const held = performance.now() / 1000 - MED.at; MED.down = false;
-  if (MED.on) { medCancel(); return; }
-  if (held < MED_TAP_S) useConsumable(0);
+  if (!QR.down) return; QR.down = false;
+  if (QR.ring) { const r = qRing(); GB.qSel = r[QR.sel] || "flash"; QR.ring = false; qRingHud(); toast(`Q: ${SUP_NAMES[GB.qSel]}`, 1400); return; }
+  useSupport();
 }
-function medCancel() { if (MED.on && net.on) net.send({t: "med", a: "stop"}); MED.on = false; MED.t = 0; medBar(); }
+function qTick() {
+  if (QR.down && !QR.ring && performance.now() / 1000 - QR.at > 0.35) { QR.ring = true; const k = qRing().indexOf(qChosen()); QR.sel = k < 0 ? 0 : k; qRingHud(); }
+}
+const qMove = d => { if (!QR.ring) return false; const n = qRing().length; QR.sel = (QR.sel + d + n) % n; qRingHud(); return true; };
+function qRingHud() {
+  if (!QR.el) { const d = document.createElement("div"); d.id = "qring"; d.style.cssText = "position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);display:none;gap:12px;z-index:5;pointer-events:none"; document.body.appendChild(d); QR.el = d; }
+  QR.el.style.display = QR.ring ? "flex" : "none"; if (!QR.ring) return;
+  QR.el.innerHTML = qRing().map((k, i) => `<span style="padding:10px 14px;border:2px solid ${i === QR.sel ? "#9ccc65" : "#555"};background:rgba(0,0,0,.72);color:${i === QR.sel ? "#fff" : "#aaa"};font:700 13px system-ui,sans-serif;letter-spacing:.12em">${SUP_NAMES[k].toUpperCase()} ×${GB.kit.n[k] || 0}</span>`).join("");
+}
+// a tap: the chosen item
+function useSupport() {
+  const k = qChosen(); if (k !== GB.qSel) GB.qSel = k;
+  if (k === "flash") return useConsumable(0);
+  if (dead || loading || FIN.out || KPUI.open || STN.open || SP.open || DRK.kind) return false;
+  if (k === "med") return medStart();
+  return drinkStart(k);
+}
+// ---- the med kit on yourself (shared/medkit.js): a tap starts it and it runs 2.5 s; a second press of Q, or a hit, stops it and keeps the kit. You move at a
+// crouch's pace and use nothing in your hands meanwhile. In a room the server times it and heals (`med`: start, stop, done).
+const MED = {on: false, t: 0, el: null};
+const medHave = () => !!(GB.kit && (GB.kit.n.med || 0) > 0);
+function medStart() {
+  const c = canHeal(HP.h, GB.kit ? GB.kit.n.med : 0);
+  if (!c.ok) { toast(c.why === "full" ? "You do not need it" : c.why === "none" ? "No med kit left" : "You cannot use it now"); return false; }
+  MED.on = true; MED.t = 0; if (net.on) net.send({t: "med", a: "start"}); medBar(); return true;
+}
+function medCancel(why) { if (!MED.on) return; if (net.on) net.send({t: "med", a: "stop"}); MED.on = false; MED.t = 0; medBar(); if (why) toast(why, 1800); }
 function medTick(dt) {
-  if (!MED.down) return;
-  if (dead || loading || !medHave()) { MED.down = false; medCancel(); return; }
-  if (!MED.on) {
-    if (performance.now() / 1000 - MED.at < MED_TAP_S) return;
-    const c = canHeal(HP.h, GB.kit.n.med);
-    if (!c.ok) { MED.down = false; toast(c.why === "full" ? "You do not need it" : "You cannot use it now"); return; }
-    MED.on = true; MED.t = 0; if (net.on) net.send({t: "med", a: "start"});
-  }
+  if (!MED.on) return;
+  if (dead || loading || !medHave()) { medCancel(); return; }
   MED.t += dt; medBar();
   if (MED.t < MED_HOLD_S) return;
-  MED.down = false; MED.on = false; MED.t = 0; medBar();
-  if (net.on) { net.send({t: "med", a: "done"}); toast("The med kit: +60 HP"); return; }          // the server's `me` brings the HP and the count
-  GB.kit = useMed(GB.kit) || GB.kit; HP.h = medHealed(HP.h, clk()); AUD.play("pickup"); toast(`The med kit: +60 HP (${GB.kit.n.med} left)`);
+  MED.on = false; MED.t = 0; medBar();
+  if (net.on) { net.send({t: "med", a: "done"}); toast("The med kit: +60 HP"); }          // the server's `me` brings the HP and the count
+  else { GB.kit = useMed(GB.kit) || GB.kit; HP.h = medHealed(HP.h, clk()); AUD.play("pickup"); toast(`The med kit: +60 HP (${GB.kit.n.med} left)`); }
+  if (!medHave() && GB.qSel === "med") GB.qSel = "flash";
 }
 function medBar() {
-  if (!MED.el) { const d = document.createElement("div"); d.id = "medbar"; d.style.cssText = "position:fixed;left:50%;bottom:24%;transform:translateX(-50%);color:#f2ede0;font:600 14px/1.4 system-ui,sans-serif;letter-spacing:.05em;z-index:3;pointer-events:none;display:none;text-align:center;text-shadow:0 0 6px #000"; d.innerHTML = '<span>Using the med kit…</span><b style="display:block;margin:6px auto 0;height:5px;width:160px;background:#2a2a24;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#d84a3c"></i></b>'; document.body.appendChild(d); MED.el = d; }
+  if (!MED.el) { const d = document.createElement("div"); d.id = "medbar"; d.style.cssText = "position:fixed;left:50%;bottom:24%;transform:translateX(-50%);color:#f2ede0;font:600 14px/1.4 system-ui,sans-serif;letter-spacing:.05em;z-index:3;pointer-events:none;display:none;text-align:center;text-shadow:0 0 6px #000"; d.innerHTML = '<span>Using the med kit… (Q again stops)</span><b style="display:block;margin:6px auto 0;height:5px;width:160px;background:#2a2a24;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#d84a3c"></i></b>'; document.body.appendChild(d); MED.el = d; }
   MED.el.style.display = MED.on ? "block" : "none"; MED.el.querySelector("i").style.width = Math.min(1, MED.t / MED_HOLD_S) * 100 + "%";
+}
+// ---- the brews (shared/effects.js): a tap drinks one, which takes a second. Each runs 90 s and they stack. In a room the server keeps the count and the
+// drinks (an Old Brew takes some off its hits); the page keeps its own copy for the wobble, the speed, the hunger and the blackout.
+const DRK = {kind: null, t: 0, black: null, swayT: 0, swayWas: 0, aimWas: [0, 0], hungerSave: 0};
+function drinkStart(kind) {
+  if (!GB.kit || !((GB.kit.n[kind] || 0) > 0)) { toast(`No ${BREW_NAMES[kind]} left`); if (GB.qSel === kind) GB.qSel = "flash"; return false; }
+  DRK.kind = kind; DRK.t = 0; AUD.play("pickup", {rate: 0.7}); return true;
+}
+function drinkTick(dt) {
+  if (DRK.kind) {
+    if (dead || loading) DRK.kind = null;
+    else if ((DRK.t += dt) >= DRINK_USE_S) {
+      const kind = DRK.kind; DRK.kind = null;
+      if (net.on) net.send({t: "drink", kind});                                // the server takes one from its count (its `me` follows)
+      else GB.kit = useOne(GB.kit, kind) || GB.kit;
+      const r = fxDrink(GB.fx, kind, clk()); GB.fx = r.e;
+      const n = fxCount(GB.fx, clk(), kind);
+      toast(r.blackout ? "The fifth Old Brew: everything goes black" : kind === "old" ? `Old Brew ×${n}: hits hurt ${n * 5}% less, and nothing stands still` : `Spicy Brew ×${n}: ${Math.min(5, n) * 8}% faster, and hungrier${n >= 4 ? ". Too much: it is eating you" : ""}`, 3200);
+      if (GB.kit && !(GB.kit.n[kind] > (net.on ? 1 : 0)) && GB.qSel === kind) GB.qSel = "flash";
+    }
+  }
+  // what the drinks running now do
+  const now = clk(), was = GB.fx.blackUntil; GB.fx = fxTick(GB.fx, now);
+  if (was && !GB.fx.blackUntil) toast("You come to. The drinks have worn off.", 3000);
+  if (!DRK.black) { const d = document.createElement("div"); d.id = "blackout"; d.style.cssText = "position:fixed;inset:0;background:#000;z-index:4;pointer-events:none;display:none"; document.body.appendChild(d); DRK.black = d; }
+  DRK.black.style.display = blackedOut(GB.fx, now) && !loading ? "block" : "none";
+  // the aim drifts (1 degree a drink): a slow wander added to where you look, so what you hold points with it
+  const w = wobble(GB.fx, now), a = w.drift * Math.PI / 180, ay = a * Math.sin(now * 0.83), ap = a * 0.6 * Math.sin(now * 1.17 + 1.3);
+  if (!dead && !loading) { P.yaw += ay - DRK.aimWas[0]; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch + ap - DRK.aimWas[1])); }
+  DRK.aimWas = [ay, ap];
+  // Spicy Brew's hunger: real time, and at nothing left in a run you die of it (and come back at 25)
+  const h = hungerDrain(GB.fx, now, dt);
+  if (h > 0 && GB.mode && !dead && !loading) {
+    NEEDS = {...NEEDS, hunger: Math.max(0, NEEDS.hunger - h)};
+    if ((DRK.hungerSave -= dt) <= 0) { DRK.hungerSave = 3; saveCity(); }
+    if (NEEDS.hunger <= 0) { NEEDS = {...NEEDS, hunger: STARVE_BACK}; saveCity(); toast("You starved. The Spicy Brew ate the last of you.", 4200); if (net.on) net.send({t: "starve"}); else { HP.h = {hp: 0, hurtAt: now}; die(); } }
+  }
+}
+// the sway: your path drifts to either side while you walk (0.25 m a drink), as a sideways step added to the move
+function swayStep(dt, moving) {
+  const w = wobble(GB.fx, clk()); if (!w.sway || !moving) return [0, 0];
+  DRK.swayT += dt; const s = w.sway * Math.sin(DRK.swayT * 1.6), d = s - DRK.swayWas; DRK.swayWas = s;
+  return [Math.cos(P.yaw) * d, -Math.sin(P.yaw) * d];
 }
 const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !trySafe() && !tryMinigame() && !tryZine() && !tryCity() && !trySceneLink()) useDoor(); };
 const crouchToggle = () => { crouchLatch = !crouchLatch; };
@@ -1266,6 +1335,7 @@ addEventListener("keydown", e => {
   keys[e.code] = true;
   if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
   if (HELD.wheel && (e.code === "ArrowLeft" || e.code === "ArrowRight") && !e.repeat) wheelMove(e.code === "ArrowLeft" ? -1 : 1);
+  if (QR.ring && (e.code === "ArrowLeft" || e.code === "ArrowRight") && !e.repeat) qMove(e.code === "ArrowLeft" ? -1 : 1);
   if (e.repeat || dead) return;
   if (e.code === "KeyX" || e.code === "KeyF") doAction();
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") crouchToggle();
@@ -1280,7 +1350,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyH") document.getElementById("help").classList.toggle("on");
   if (e.code === "KeyN") toast(AUD.toggleMute() ? "Sound off" : "Sound on");
 });
-addEventListener("wheel", e => { if (HELD.wheel) wheelMove(e.deltaY > 0 ? 1 : -1); }, {passive: true});
+addEventListener("wheel", e => { if (HELD.wheel) wheelMove(e.deltaY > 0 ? 1 : -1); else qMove(e.deltaY > 0 ? 1 : -1); }, {passive: true});
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyY") yRelease(); if (e.code === "KeyQ") qUp(); });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; HELD.aimBtn = false; HELD.yDown = false; });
 renderer.domElement.addEventListener("mousedown", e => {
@@ -1314,7 +1384,7 @@ function pad() {
   if (!dead) {
     if (yNow && !yWas) yPress(); else if (!yNow && yWas) yRelease();                // Y: tap = take out / rotate, hold = the wheel
     yTick();
-    if (HELD.wheel) { const wx = a[2] || 0, was = padPrev.wx || 0; padPrev.wx = Math.abs(wx) > 0.6 ? Math.sign(wx) : 0; if (padPrev.wx && padPrev.wx !== was) wheelMove(padPrev.wx); }
+    if (HELD.wheel || QR.ring) { const wx = a[2] || 0, was = padPrev.wx || 0; padPrev.wx = Math.abs(wx) > 0.6 ? Math.sign(wx) : 0; if (padPrev.wx && padPrev.wx !== was) { if (HELD.wheel) wheelMove(padPrev.wx); else qMove(padPrev.wx); } }
     if (edge(2)) doAction();                                  // X: the action button
     if (edge(10)) crouchToggle();                             // left-stick click: crouch, click again to walk
     if (edge(8) || edge(12)) toggleDevice();                  // View / D-pad up: the handheld map
@@ -1326,7 +1396,7 @@ function pad() {
     HELD.padAlt = lt && (HELD.item === "laser" || HELD.item === "shear");               // ... the laser's dot and the shear's reset are held ...
     if (ltEdge && HELD.item !== "gun" && HELD.item !== "laser" && HELD.item !== "shear") useSecondary();        // ... and with the cloak or a beacon it is the secondary ability
   } else { HELD.padAim = false; HELD.yDown = false; HELD.padFire = false; HELD.padAlt = false; }
-  const k = AIM.on ? 0.45 : 1, still = HELD.wheel;
+  const k = AIM.on ? 0.45 : 1, still = HELD.wheel || QR.ring;
   return {mx: dz(a[0] || 0), mz: dz(a[1] || 0), lx: still ? 0 : dz(a[2] || 0, 0.12) * k, ly: still ? 0 : dz(a[3] || 0, 0.12) * k, jump: down(0), use: down(2), run: down(11)};          // right-stick click runs (hold)
 }
 
@@ -1453,7 +1523,9 @@ function animateLoot() {
   }
   const eb = $("beacons"); eb.style.display = BC.have ? "block" : "none"; if (BC.have) eb.textContent = `BEACON ×${BC.have}  [G]`;
   const el = $("ammo"), bow = GB.load && carries(GB.load, "crossbow"), drv = GB.load && carries(GB.load, "driver"), bat = GB.load && carries(GB.load, "baton"), dart = GB.load && carries(GB.load, "dart"), flame = GB.load && carries(GB.load, "flame"), horn = GB.load && carries(GB.load, "horn"), rocket = GB.load && carries(GB.load, "rocket"), laser = GB.load && carries(GB.load, "laser"), shear = GB.load && carries(GB.load, "shear"), kit = GB.kit;
-  const lines = [kit && `Q ${KIT_NAMES.flash} ×${kit.n.flash}${kit.n.med ? `   MED KIT ×${kit.n.med} (hold Q)` : ""}   E ${KIT_NAMES[kit.e]} ×${kit.n[kit.e]}`,
+  const fxNow = clk(), oldN = fxCount(GB.fx, fxNow, "old"), spN = fxCount(GB.fx, fxNow, "spicy");
+  const lines = [kit && `Q ${supportRing(kit).map(k => `${k === qChosen() ? "▸" : ""}${SUP_NAMES[k].toUpperCase()} ×${kit.n[k] || 0}`).join("  ")}   E ${KIT_NAMES[kit.e]} ×${kit.n[kit.e]}`,
+    (oldN || spN) && `${oldN ? `OLD BREW ×${oldN} (−${oldN * 5}% hurt)  ` : ""}${spN ? `SPICY ×${spN} (+${Math.min(5, spN) * 8}%)  HUNGER ${Math.round(NEEDS.hunger)}` : ""}`,
     LT.gun && `RAY  ${"● ".repeat(LT.rounds)}${"○ ".repeat(Math.max(0, 3 - LT.rounds))}${LT.rounds}/${MAX_ROUNDS}`,
     bow && `BOW  ${BOW.st.bolts}/${MAX_BOLTS}${BOW.st.cool > 0 ? "  reloading" : ""}`,
     drv && `NAILS  ${DRV.st.nails}/${MAX_NAILS}  AIR ${"▮".repeat(DRV.st.air)}${"▯".repeat(DRV_GAUGE - DRV.st.air)}`,
@@ -2017,7 +2089,7 @@ function showResults(rows) {
 // In a room the server runs the chamber (server/floorsim.js): it starts the wave when the first player steps in and tells everyone which monsters are in it (`wave`).
 // A chamber is a scene of the manifest (REGISTRY.chamber(id)): an existing floor's model with its own world file (tools/make_chambers.mjs). The wave is shared/gbi.js: as many
 // monsters as the manifest says, placed far from where you stand. After that it is quiet time; the stairs-down door is open from the start (clearing rules come with the objectives).
-const GB = {mode: null, wave: null, load: null, kit: null, save: null, cleared: new Set(), paid: new Set()};          // save: the safe house you saved at (your respawn this run); cleared/paid: this run's cleared chambers                       // load: the loadout (shared/loadout.js), only inside the mode
+const GB = {mode: null, wave: null, load: null, kit: null, save: null, cleared: new Set(), paid: new Set(), qSel: "flash", fx: newEffects()};          // qSel: what the Q ring has chosen; fx: the brews running on you (shared/effects.js)          // save: the safe house you saved at (your respawn this run); cleared/paid: this run's cleared chambers                       // load: the loadout (shared/loadout.js), only inside the mode
 const GBI = REGISTRY.modes.going_back_in;
 // ---- the hazards (shared/hazards.js; the owner, 2026-12-01: they always run, each touch is a monster hit, and they kill monsters too). Each moves its own part of the
 // chamber's model (`Hazard_<kind>_<n>`) on the chamber's clock: solo the page's own, from when the chamber loaded; in a room the server's, sent with the wave and the
@@ -2103,7 +2175,7 @@ function gbKill(m) {
 }
 async function startGoingBackIn() {                                    // from the options screen at the store doors
   closeOptions();
-  GB.save = null; GB.cleared = new Set(); GB.paid = new Set();          // a new run: no respawn point yet, nothing cleared
+  GB.save = null; GB.cleared = new Set(); GB.paid = new Set(); GB.qSel = "flash"; GB.fx = newEffects();          // a new run: no respawn point yet, nothing cleared, nothing drunk
   GB.load = newLoadout(["gun", "cloak", "crossbow", "driver"], SOLO_GEAR); BAT.st = newBaton(); DART.st = newDart(START_DARTS); FLAME.st = newFlame(); HORN.st = newHorn(); ROCKET.st = newRocket(START_ROCKETS); LASER.st = newLaser(); SHEAR.st = newShear(); LT.gun = true; LT.rounds = GUN_ROUNDS; CL.have = true; CL.st = newCloak(); BC.have = 0; BOW.st = newBow(START_BOLTS); DRV.st = newDriver(START_NAILS); GB.kit = newKit();          // starting gear: the Market does not exist yet, so the crossbow and the bolt driver start in your hands (two weapons at most; the stun baton, the moth jelly dart, the propane flamethrower, the frequency horn, the rocket launcher, the laser dissector and the rebar shear wait in the locker) (default; the owner may change it)
   await loadScene(GBI.startChamber);
 }
@@ -2605,12 +2677,12 @@ function trySafe() {
   return true;
 }
 // what you hold of a shop item, and giving or taking it (alone; in a room the server's counts are the truth and the page only asks)
-const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med"].includes(id);
+const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med", "old", "spicy"].includes(id);
 const pct = v => `${Math.round(v * 100)}%`;
 const HOLD = {
   rounds: () => LT.rounds, bolts: () => BOW.st.bolts, nails: () => DRV.st.nails, darts: () => DART.st.darts, rocket: () => ROCKET.st.rockets,
   propane: () => pct(FLAME.st.fuel), battery_pack: () => pct(LASER.st.charge), hydraulic: () => SHEAR.st.cuts, car_battery: () => HORN.st.spare,
-  flash: () => GB.kit ? GB.kit.n.flash : 0, mine: () => GB.kit ? GB.kit.n.mine : 0, wire: () => GB.kit ? GB.kit.n.wire : 0, beacon: () => BC.have, med: () => GB.kit ? GB.kit.n.med || 0 : 0,
+  flash: () => GB.kit ? GB.kit.n.flash : 0, mine: () => GB.kit ? GB.kit.n.mine : 0, wire: () => GB.kit ? GB.kit.n.wire : 0, beacon: () => BC.have, med: () => GB.kit ? GB.kit.n.med || 0 : 0, old: () => GB.kit ? GB.kit.n.old || 0 : 0, spicy: () => GB.kit ? GB.kit.n.spicy || 0 : 0,
 };
 const kitGive = (k, n) => { if (!GB.kit || (GB.kit.n[k] || 0) >= KIT_MAX[k]) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [k]: Math.min(KIT_MAX[k], (GB.kit.n[k] || 0) + n)}}; return true; };
 const changed = (get, set, next) => { const a = JSON.stringify(get()); const b = next(get()); if (JSON.stringify(b) === a) return false; set(b); return true; };
@@ -2625,7 +2697,7 @@ function give(id, n) {
     case "battery_pack": return changed(() => LASER.st, v => { LASER.st = v; }, s => laserAdd(s, 1));
     case "hydraulic": return changed(() => SHEAR.st, v => { SHEAR.st = v; }, s => shearAdd(s, SHEAR_CUTS));
     case "car_battery": return changed(() => HORN.st, v => { HORN.st = v; }, s => hornSpare(s));
-    case "flash": case "mine": case "wire": case "med": return kitGive(id, n);
+    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": return kitGive(id, n);
     case "beacon": if (BC.have >= MAX_BEACONS) return false; BC.have = Math.min(MAX_BEACONS, BC.have + n); return true;
   }
   return false;
@@ -2638,7 +2710,7 @@ function takeOne(id) {
     case "nails": return dec(() => DRV.st, v => { DRV.st = v; }, "nails");
     case "darts": return dec(() => DART.st, v => { DART.st = v; }, "darts");
     case "rocket": return dec(() => ROCKET.st, v => { ROCKET.st = v; }, "rockets");
-    case "flash": case "mine": case "wire": case "med": if (!GB.kit || !((GB.kit.n[id] || 0) >= 1)) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
+    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": if (!GB.kit || !((GB.kit.n[id] || 0) >= 1)) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
     case "beacon": if (BC.have < 1) return false; BC.have--; return true;
   }
   return false;
@@ -3806,7 +3878,7 @@ function onNet(m) {
     }
     case "me": {                                                      // the server's word on your health, rounds, cloak and beacons
       const was = HP.h.hp; HP.h = {hp: m.hp, hurtAt: m.hp < was ? clk() : HP.h.hurtAt};
-      if (m.hp < was) { HP.flash = 1; rumble?.playEffect?.("dual-rumble", {duration: 250, strongMagnitude: 1, weakMagnitude: .8}); AUD.play("hurt", {priority: true, rate: .92 + Math.random() * .16}); }
+      if (m.hp < was) { medCancel("The hit knocks the med kit away"); HP.flash = 1; rumble?.playEffect?.("dual-rumble", {duration: 250, strongMagnitude: 1, weakMagnitude: .8}); AUD.play("hurt", {priority: true, rate: .92 + Math.random() * .16}); }
       LT.gun = !!m.gun; LT.rounds = m.rounds; BC.have = m.beacons; CL.have = !!m.cloak;
       if (m.cloak) CL.st = {...CL.st, on: m.cloak.on, b: (m.cloak.on !== CL.st.on || Math.abs(CL.st.b - m.cloak.b) > 0.15) ? m.cloak.b : CL.st.b, broken: Math.abs((CL.st.broken || 0) - (m.cloak.x || 0)) > 3 ? (m.cloak.x || 0) : (CL.st.broken || 0)};
       if (m.hp <= 0 && !dead && !loading) die();
@@ -4053,7 +4125,8 @@ const HP = {h: newHealth(), flash: 0};
 const clk = () => performance.now() / 1000;
 function applyHit(dmg) {                                                       // a monster touched you (the floor's host decides; solo that is you)
   if (dead || loading || FIN.out || P.imm > 0) return;
-  const n = hpHurt(HP.h, dmg, clk()); if (!n) return;
+  const n = hpHurt(HP.h, GB.mode ? damageTaken(GB.fx, clk(), dmg) : dmg, clk()); if (!n) return;          // Old Brew: less of every hit
+  medCancel("The hit knocks the med kit away");
   HP.h = n; HP.flash = 1; AUD.play("hurt", {priority: true, rate: .92 + Math.random() * .16}); rumble?.playEffect?.("dual-rumble", {duration: 250, strongMagnitude: 1, weakMagnitude: .8});
   if (hpDowned(n)) die();
 }
@@ -4067,7 +4140,8 @@ function hpHud(dt) {
 function die() {
   closeKeypad();
   if (myCarry() >= 0) fuseAct({a: "drop", x: P.p.x, z: P.p.z});                      // it stays where you fell
-  if (!net.on) { SOLO.downs++; SOLO.deaths++; gbDeath(); }                      // in a room a down is not yet a death (a teammate may lift you): the server applies the mode's death rule if nobody does
+  if (!net.on) { SOLO.downs++; SOLO.deaths++; gbDeath(); }
+  if (GB.mode) { GB.fx = newEffects(); DRK.kind = null; medCancel(); GB.qSel = "flash"; }          // a running drink ends when you die                      // in a room a down is not yet a death (a teammate may lift you): the server applies the mode's death rule if nobody does
   AUD.stinger("st_down"); dead = true; deadT = 0; deathLevel = S.id; devOn.v = false; P.reviveT = 0; $("revive").style.display = "none";
   $("death").style.opacity = 1; $("fear").style.opacity = 1;
   if (net.on) { $("death").textContent = "DOWNED"; $("death").style.background = "rgba(0,0,0,.55)"; }       // in a room you can be lifted, so you may still look around
@@ -4123,7 +4197,7 @@ function update(dt) {
   }
   P.imm = Math.max(0, (P.imm || 0) - dt);
   HP.h = hpRegen(HP.h, clk(), dt);
-  const g = pad(); medTick(dt);
+  const g = pad(); qTick(); medTick(dt); drinkTick(dt);
   P.yaw += (((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.9 - g.lx * 2.6) * dt;
   P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - g.ly * 2.0 * dt));
   const rv = reviveTarget(), reviving = !!(rv && (keys.KeyX || keys.KeyF || g.use)), liftS = medHave() ? MED_LIFT_S : REVIVE_S;            // hold X beside a downed teammate for 4 s (1.5 s with a med kit)
@@ -4145,7 +4219,7 @@ function update(dt) {
   P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? -dt / RUN_S : dt / RECOVER_S)));
   if (P.running && P.stam <= 0) { P.tired = true; P.running = false; }
   $("stam").style.opacity = P.stam < 0.999 ? 1 : 0; $("stam").firstElementChild.style.width = P.stam * 100 + "%"; $("stam").firstElementChild.style.background = P.tired ? "#a55" : "#cdb";
-  const sp = (P.crouch || LASER.on || MED.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
+  const sp = speedMul(GB.fx, clk()) * (P.crouch || LASER.on || MED.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
   let wx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * side, wz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * side;
   const mag = Math.min(1, Math.hypot(wx, wz)), l = Math.hypot(wx, wz) || 1;
   const wet = waterAt(S.zones, P.p); P.swim = !!wet;                                          // deep water (shared/swim.js): you swim, slower, and Space rises, crouch sinks
@@ -4156,6 +4230,7 @@ function update(dt) {
     if ((keys.Space || g.jump) && P.ground && !P.crouch) { P.v.y = 6.2; P.ground = false; }
   }
   { const r = breathe(BR, headUnder(wet, P.p, P.eye), dt); BR = r.b; for (let i = 0; i < r.hits && !dead; i++) applyHit(HIT_DMG); breathHud(headUnder(wet, P.p, P.eye)); }
+  { const [sx, sz] = swayStep(dt, P.moving && !wet); wx += sx; wz += sz; }          // the brews: your path sways
   move(wx, 0, wz); move(0, P.v.y * dt, 0);
   crossPortals(); if (loading) return;
   walkSceneLinks(); if (loading) return;
@@ -4225,7 +4300,7 @@ await loadScene(net.on && net.start ? net.start : "B1");                 // a ro
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
 mgDevHook();
-window.__game = {MED, qDown, qUp, medTick, medSpots, usePrimary, SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {MED, QR, DRK, qDown, qUp, qTick, qMove, qRing, qChosen, useSupport, medStart, medCancel, medTick, drinkTick, medSpots, usePrimary, SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>
