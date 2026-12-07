@@ -234,6 +234,7 @@ import {KEYPAD_FLOORS, CODE_LEN, newKeypad, view as kpView, foundCount, find as 
 import {LOOT, MAX_ROUNDS, GUN_ROUNDS, MAX_BEACONS, newLoot, takeLocker, takePack, takeBeacon, takeMed, medsIn, roundsAfterPack} from "./shared/loot.js";
 import {HOLD_S as MED_HOLD_S, LIFT_S as MED_LIFT_S, canHeal, healed as medHealed} from "./shared/medkit.js";
 import {newEffects, drink as fxDrink, tick as fxTick, count as fxCount, blackedOut, damageTaken, speedMul, wobble, hungerDrain, DRINK_USE_S, BLACKOUT_S as FX_BLACK_S, NAMES as BREW_NAMES, STARVE_BACK} from "./shared/effects.js";
+import {newTrip, take as tripTake, tick as tripTick, phase as tripPhase, speed as tripSpeed, canRun as tripCanRun, runFree as tripRunFree, heard as tripHeard, melee as tripMelee, liftS as tripLiftS, passive as tripPassive, hungerMul as tripHungerMul, outlines as tripOutlines, wave as tripWave, scatter as tripScatter, calmBroken, TRIPS, NAMES as TRIP_NAMES, USE_S as TRIP_USE_S, MUSH_FOOD, OUTLINE_R, GLOW_R} from "./shared/trips.js";
 import {newCloak, toggle as cloakToggle, tick as cloakTick, SHORT_M, shortCircuit as cloakShort, broken as cloakBroken, STUN_S} from "./shared/cloak.js";
 import {LURE_S, SAFE_M, ROLL_M, lures as lureCovers, ringSpot, rollEnd, reverse as beaconReverse, REVERSE_S} from "./shared/beacon.js";
 import {ALARM_MS, fmtTime, score as runScore} from "./shared/finish.js";
@@ -252,7 +253,7 @@ import {APARTMENT_UNITS} from "./shared/farway.scenes.js";
 import {requirementsMet} from "./shared/manifest.js";
 import {QUIZZES, grade as gradeQuiz, newApplications, canApply, begin as beginApp, abandon as abandonApp, finish as finishApp} from "./shared/application.js";
 import {shiftPay, STUB_SHIFTS, canStartStub} from "./shared/pay.js";
-import {SAVE_KEY, makeSave, readSave, NEW_GAME_KEYS} from "./shared/save.js";
+import {SAVE_KEY, makeSave, readSave, NEW_GAME_KEYS, newShady} from "./shared/save.js";
 import {SIGN, signText, passedSign, PEDESTRIANS, pedsOut, newPeds, pedAt, stepPeds, WATCHERS, watcherAt, watchersOut, watcherYaw, GHOST_WINDOW, ghostLit, SPOT, REPORTS, newSightings, spot, fileReport} from "./shared/anomalies.js";
 import {BINS, TRASH, routeEnds, nearBin, trashPay} from "./shared/trash.js";
 import {LAB, BENCH, shiftEnds as benchEnds, newBench, stationNear, useStation, labelOf, cardText, benchPay} from "./shared/lab.js";
@@ -262,12 +263,12 @@ import {FOREST, MEADOW, FOREST_ROAD_LOT, pathX, forestTrees, meadowTrees, meadow
 import {HUNGER, MONEY, FOODS, newNeeds, drain as drainNeeds, sleepDrain, crossed as hungerCrossed, faint as faintNeeds, capacity as cartCap, takeCart, addToCart, cartTotal, checkout as checkoutCart, putBack, eat as eatFood, pay as payNeeds, REST, rest as restNeeds, restCrossed, passOut, tired as isTired, steal as stealCart, caught as caughtStealing} from "./shared/needs.js";
 import {wavePlan, startWave, killed} from "./shared/gbi.js";
 import {newBow, addBolts, tick as bowTick, shoot as bowShoot, killShot, MAX_BOLTS, START_BOLTS, PACK_BOLTS, SHOT_NOISE_S as BOW_NOISE_S} from "./shared/crossbow.js";
-import {newKit, setE, useSlot, useMed, useOne, supportRing, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
+import {newKit, setE, useSlot, useMed, useOne, supportRing, SUPPORT, addPack as kitPack, lost as kitLost, placeTrap, springs, flashLanding, FLASH_STUN_S, FLASH_R, FLASH_THROW_M, WIRE_NOISE_R, MAX as KIT_MAX} from "./shared/consumables.js";
 import {newShear, tick as shearTickState, hold as shearHold, release as shearRelease, resetHold as shearResetHold, addCuts as shearAdd, lost as shearLost, cutTarget, worn as shearWorn, spooled as shearSpooled, blocked as shearBlocked, CUTS as SHEAR_CUTS, SPOOL_S as SHEAR_SPOOL_S, READY_S as SHEAR_READY_S, RESET_S as SHEAR_RESET_S, PACK_CUTS as SHEAR_PACK, WALK_K as SHEAR_WALK, NOISE_S as SHEAR_NOISE_S} from "./shared/shear.js";
 import {roomDoors, placeRoom, placeBox, liftDoors, liftPlacement} from "./shared/rooms.js";
 import {pickChainedDoor, setChained, relink, behindSpot, newBarricades, cutOpen as barricadeCut, shutList as barricadesShut, BEHIND_PACKS} from "./shared/barricade.js";
 import {newLaser, beam as laserBeam, dot as laserDot, idle as laserIdle, addCharge as laserAdd, lost as laserLost, dmgMul as laserMul, dotHears, RANGE_M as LASER_RANGE, PACK_CHARGE as LASER_PACK} from "./shared/laser.js";
-import {PAY, chamberPay, safeHouseOf, inSafe, SHOP, shopItem, canBuy, STASH_KEY, STASH_IDS, readStash, stashPut, stashTake} from "./shared/safehouse.js";
+import {PAY, chamberPay, safeHouseOf, inSafe, SHOP, shopList, SHADY, SHADY_SCENE, SHADY_SPOT, shopItem, canBuy, STASH_KEY, STASH_IDS, readStash, stashPut, stashTake} from "./shared/safehouse.js";
 import {addSpare as hornSpare} from "./shared/horn.js";
 import {newRocket, addRockets, tick as rocketTickState, fire as rocketShoot, lost as rocketLost, newFlight as newRocketFlight, stepFlight as stepRocket, armed as rocketArmed, blastTargets as rocketTargets, inMist, START_ROCKETS, MAX_ROCKETS, MIST_S, MIST_SLOW, MIST_R, NOISE_R as ROCKET_NOISE_R, BLAST_R as ROCKET_BLAST_R} from "./shared/rocket.js";
 import {newHorn, tick as hornTickState, blast as hornBlast, call as hornCall, recharge as hornRecharge, lost as hornLost, blastTargets, knockEnd, knockDist, within as hornWithin, STUN_S as HORN_STUN_S, CALL_R, BLAST_NOISE_R, BLAST_RANGE_M, BLAST_ARC_DEG, BLASTS} from "./shared/horn.js";
@@ -654,6 +655,7 @@ async function loadScene(id, arrival) {
   buildLootVisuals();
   buildStation(chamber, doc);
   placeSafeHouse(chamber ? doc : null);                      // Going back in: the floor's safe house, when this chamber holds it
+  placeShady(id, doc);                                       // the hotel lobby: the shady shop
   if (arrival && arrival.door) {                              // the door you came through stays open behind you
     const dr = doors.find(x => x.d.name === arrival.door);
     if (dr) {
@@ -1214,12 +1216,23 @@ function useConsumable(slot) {
 // ---- the support slot's ring (docs/ITEMS.md 1.3; the owner chose it, 2026-12-07). Q / LB: a tap uses what the ring has chosen; held for 0.35 s it opens a
 // ring of what the slot carries (the flash-vial always, the med kit and the brews when you have one), the arrows, the mouse wheel or the right stick move along
 // it, and letting go chooses without using. With only the flash-vial a tap throws it the moment it is pressed, as before.
-const SUP_NAMES = {flash: "Flash-vial", med: "Med kit", old: "Old Brew", spicy: "Spicy Brew"};
+const SUP_NAMES = {flash: "Flash-vial", med: "Med kit", old: "Old Brew", spicy: "Spicy Brew", ...TRIP_NAMES};
 const QR = {down: false, at: 0, ring: false, sel: 0, el: null};
-const qRing = () => supportRing(GB.kit);
-const qChosen = () => { const r = qRing(); return r.includes(GB.qSel) ? GB.qSel : "flash"; };
+// in the City (not in a run) Q's ring is your pocket: what you bought at the shady shop in the hotel lobby (the owner, 2026-12-07: "Runs and the City")
+const inPocket = () => !GB.kit && !GB.mode && inCity();
+const pocketKit = () => ({n: SHADYST.pocket});
+const qKit = () => GB.kit || (inPocket() ? pocketKit() : null);
+const qRing = () => GB.kit ? supportRing(GB.kit) : inPocket() ? SUPPORT.filter(k => k !== "flash" && (SHADYST.pocket[k] || 0) > 0) : [];
+const qChosen = () => { const r = qRing(); return r.includes(GB.qSel) ? GB.qSel : r[0] || "flash"; };
+// one used from wherever Q takes it (the run's kit, or the City pocket, which is saved with the City)
+function supportUsed(kind) {
+  if (GB.kit) { GB.kit = useOne(GB.kit, kind) || GB.kit; return; }
+  const pk = SHADYST.pocket; if (!(pk[kind] > 0)) return; SHADYST = {...SHADYST, pocket: {...pk, [kind]: pk[kind] - 1}}; saveCity();
+}
+const supportLeft = kind => { const k = qKit(); return k ? k.n[kind] || 0 : 0; };
 function qDown() {
-  if (!GB.kit) { useConsumable(0); return; }                              // the Original: the slot is empty, and says so
+  if (inPocket() && !qRing().length) { toast("Your pocket is empty (the shady shop in the hotel lobby sells what goes in it)", 2600); return; }
+  if (!GB.kit && !inPocket()) { useConsumable(0); return; }               // the Original: the slot is empty, and says so
   if (MED.on) { medCancel("You put the med kit away"); return; }           // a second press stops the med kit
   if (qRing().length <= 1) { useSupport(); return; }                       // only the flash-vial: thrown on the press, as before
   if (dead || loading || FIN.out || KPUI.open || STN.open || SP.open) return;
@@ -1237,7 +1250,7 @@ const qMove = d => { if (!QR.ring) return false; const n = qRing().length; QR.se
 function qRingHud() {
   if (!QR.el) { const d = document.createElement("div"); d.id = "qring"; d.style.cssText = "position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);display:none;gap:12px;z-index:5;pointer-events:none"; document.body.appendChild(d); QR.el = d; }
   QR.el.style.display = QR.ring ? "flex" : "none"; if (!QR.ring) return;
-  QR.el.innerHTML = qRing().map((k, i) => `<span style="padding:10px 14px;border:2px solid ${i === QR.sel ? "#9ccc65" : "#555"};background:rgba(0,0,0,.72);color:${i === QR.sel ? "#fff" : "#aaa"};font:700 13px system-ui,sans-serif;letter-spacing:.12em">${SUP_NAMES[k].toUpperCase()} ×${GB.kit.n[k] || 0}</span>`).join("");
+  QR.el.innerHTML = qRing().map((k, i) => `<span style="padding:10px 14px;border:2px solid ${i === QR.sel ? "#9ccc65" : "#555"};background:rgba(0,0,0,.72);color:${i === QR.sel ? "#fff" : "#aaa"};font:700 13px system-ui,sans-serif;letter-spacing:.12em">${SUP_NAMES[k].toUpperCase()} ×${supportLeft(k)}</span>`).join("");
 }
 // a tap: the chosen item
 function useSupport() {
@@ -1275,24 +1288,29 @@ function medBar() {
 // drinks (an Old Brew takes some off its hits); the page keeps its own copy for the wobble, the speed, the hunger and the blackout.
 const DRK = {kind: null, t: 0, black: null, swayT: 0, swayWas: 0, aimWas: [0, 0], hungerSave: 0};
 function drinkStart(kind) {
-  if (!GB.kit || !((GB.kit.n[kind] || 0) > 0)) { toast(`No ${BREW_NAMES[kind]} left`); if (GB.qSel === kind) GB.qSel = "flash"; return false; }
+  if (!(supportLeft(kind) > 0)) { toast(`No ${SUP_NAMES[kind]} left`); if (GB.qSel === kind) GB.qSel = "flash"; return false; }
   DRK.kind = kind; DRK.t = 0; AUD.play("pickup", {rate: 0.7}); return true;
 }
 function drinkTick(dt) {
   if (DRK.kind) {
     if (dead || loading) DRK.kind = null;
-    else if ((DRK.t += dt) >= DRINK_USE_S) {
+    else if ((DRK.t += dt) >= (TRIPS.includes(DRK.kind) ? TRIP_USE_S : DRINK_USE_S)) {
       const kind = DRK.kind; DRK.kind = null;
-      if (net.on) net.send({t: "drink", kind});                                // the server takes one from its count (its `me` follows)
-      else GB.kit = useOne(GB.kit, kind) || GB.kit;
+      if (TRIPS.includes(kind)) tripDone(kind);
+      else {
+      if (net.on && GB.kit) net.send({t: "drink", kind});                      // the server takes one from its count (its `me` follows)
+      else supportUsed(kind);
       const r = fxDrink(GB.fx, kind, clk()); GB.fx = r.e;
       const n = fxCount(GB.fx, clk(), kind);
       toast(r.blackout ? "The fifth Old Brew: everything goes black" : kind === "old" ? `Old Brew ×${n}: hits hurt ${n * 5}% less, and nothing stands still` : `Spicy Brew ×${n}: ${Math.min(5, n) * 8}% faster, and hungrier${n >= 4 ? ". Too much: it is eating you" : ""}`, 3200);
-      if (GB.kit && !(GB.kit.n[kind] > (net.on ? 1 : 0)) && GB.qSel === kind) GB.qSel = "flash";
+      }
+      if (!(supportLeft(kind) > (net.on && GB.kit ? 1 : 0)) && GB.qSel === kind) GB.qSel = "flash";
     }
   }
   // what the drinks running now do
   const now = clk(), was = GB.fx.blackUntil; GB.fx = fxTick(GB.fx, now);
+  { const tw = GB.trip; GB.trip = tripTick(GB.trip, now); if (tw.kind && !GB.trip.kind) toast(GB.trip.crash === tw.kind ? (tw.kind === "paper" ? "The crash: slow, no running, and every step is loud. Two minutes." : "The crash: slow, weak and loud. A minute.") : `${TRIP_NAMES[tw.kind]} wears off.`, 3600); else if (tw.crash && !GB.trip.crash) toast("The crash is over.", 2400); }
+  tripVisuals(now);
   if (was && !GB.fx.blackUntil) toast("You come to. The drinks have worn off.", 3000);
   if (!DRK.black) { const d = document.createElement("div"); d.id = "blackout"; d.style.cssText = "position:fixed;inset:0;background:#000;z-index:4;pointer-events:none;display:none"; document.body.appendChild(d); DRK.black = d; }
   DRK.black.style.display = blackedOut(GB.fx, now) && !loading ? "block" : "none";
@@ -1302,11 +1320,42 @@ function drinkTick(dt) {
   DRK.aimWas = [ay, ap];
   // Spicy Brew's hunger: real time, and at nothing left in a run you die of it (and come back at 25)
   const h = hungerDrain(GB.fx, now, dt);
-  if (h > 0 && GB.mode && !dead && !loading) {
+  if (h > 0 && (GB.mode || inCity()) && !dead && !loading) {
     NEEDS = {...NEEDS, hunger: Math.max(0, NEEDS.hunger - h)};
     if ((DRK.hungerSave -= dt) <= 0) { DRK.hungerSave = 3; saveCity(); }
+    if (NEEDS.hunger <= 0 && !GB.mode) { faintNow(); return; }               // the City has no death: you faint, as its hunger always made you
     if (NEEDS.hunger <= 0) { NEEDS = {...NEEDS, hunger: STARVE_BACK}; saveCity(); toast("You starved. The Spicy Brew ate the last of you.", 4200); if (net.on) net.send({t: "starve"}); else { HP.h = {hp: 0, hurtAt: now}; die(); } }
   }
+}
+// ---- the trips (shared/trips.js): one at a time, a tap takes one (1 s). In a room the server keeps the count, the trip and Green Leaf's calm; the page keeps
+// the speed, the noise, the melee, the throws, the outlines and the wave.
+const TRIP_SAY = {leaf: "Green Leaf: everything slows and softens. For five minutes nothing in here minds you", paper: "Trippy Paper: the world speeds up and comes loose. Five minutes, then the bill",
+  mush: "Munchy Mushies: the walls stop hiding things, and your throws go astray. Three minutes (+10 hunger)", sugar: "Sugar Rush: one minute of being the fastest thing in the building"};
+function tripDone(kind) {
+  if (net.on && GB.kit) net.send({t: "trip", kind});                       // the server takes one from its count (its `me` follows)
+  else supportUsed(kind);
+  const was = tripPhase(GB.trip, clk()).trip; GB.trip = tripTake(GB.trip, kind, clk());
+  if (kind === "leaf") for (const m of monsters) m.angry = false;        // a new calm: nothing is angry with you yet
+  if (kind === "mush") { NEEDS = {...NEEDS, hunger: Math.min(HUNGER.max, NEEDS.hunger + MUSH_FOOD)}; saveCity(); }          // they are food too
+  toast(`${TRIP_SAY[kind]}${was ? ` (the ${TRIP_NAMES[was]} ends${GB.trip.crash === was ? ", and its crash starts" : ""})` : ""}`, 3800);
+  if (!(supportLeft(kind) > (net.on && GB.kit ? 1 : 0)) && GB.qSel === kind) GB.qSel = "flash";
+}
+// Green Leaf's calm breaks where a monster is hurt: it, and every monster within 16 m of it, is hostile again for the rest of the trip
+function angerNear(m) { for (const o of calmBroken(monsters, m.pos.x, m.pos.z)) o.angry = true; }
+// the mushrooms' outlines (monsters within 12 m, through walls) and the loot's glow (from 20 m); Green Leaf's and Trippy Paper's wave
+const TV = {marks: [], f: ""};
+function tripVisuals(now) {
+  const want = [];
+  if (tripOutlines(GB.trip, now) && !loading && !dead) {
+    for (const m of monsters) if (Math.hypot(m.pos.x - P.p.x, m.pos.z - P.p.z) <= OUTLINE_R && Math.abs(m.fy - P.p.y) < 3) want.push([m.pos.x, m.fy + 1.1, m.pos.z, 0xff5ad8, 2.4]);
+    const v = LT.vis, st = LT.st[S.id];
+    if (v && st) for (const [list, taken] of [[v.packs, st.packs], [v.meds || [], st.meds || []], [v.beacons, st.beacons || []], [v.lockers, st.lockers]])
+      list.forEach((it, i) => { if (taken[i] !== 0) return; const p = it.o.position; if (Math.hypot(p.x - P.p.x, p.z - P.p.z) <= GLOW_R) want.push([p.x, p.y + 0.6, p.z, 0xffd040, 1.3]); });
+  }
+  while (TV.marks.length < want.length) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), depthTest: false, depthWrite: false, transparent: true, opacity: 0.85, toneMapped: false, fog: false})); sp.renderOrder = 999; scene.add(sp); TV.marks.push(sp); }
+  TV.marks.forEach((sp, i) => { const w = want[i]; sp.visible = !!w; if (w) { sp.position.set(w[0], w[1], w[2]); sp.material.color.setHex(w[3]); sp.scale.set(w[4], w[4], 1); } });
+  const wv = tripWave(GB.trip, now) && !loading, f = wv ? `hue-rotate(${Math.round(40 * Math.sin(now * 0.7))}deg) saturate(1.5)|skewX(${(1.2 * Math.sin(now * 1.3)).toFixed(1)}deg) scale(1.03)` : want.length ? "saturate(1.25)|" : "|";
+  if (f !== TV.f) { TV.f = f; const [fl, tr] = f.split("|"); renderer.domElement.style.filter = fl; renderer.domElement.style.transform = tr; }
 }
 // the sway: your path drifts to either side while you walk (0.25 m a drink), as a sideways step added to the move
 function swayStep(dt, moving) {
@@ -1314,7 +1363,7 @@ function swayStep(dt, moving) {
   DRK.swayT += dt; const s = w.sway * Math.sin(DRK.swayT * 1.6), d = s - DRK.swayWas; DRK.swayWas = s;
   return [Math.cos(P.yaw) * d, -Math.sin(P.yaw) * d];
 }
-const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !trySafe() && !tryMinigame() && !tryZine() && !tryCity() && !trySceneLink()) useDoor(); };
+const doAction = () => { if (!reviveTarget() && !tryFuse() && !trySwitch() && !tryNote() && !tryPower() && !tryStation() && !tryLoot() && !tryBarricade() && !trySafe() && !tryShady() && !tryMinigame() && !tryZine() && !tryCity() && !trySceneLink()) useDoor(); };
 const crouchToggle = () => { crouchLatch = !crouchLatch; };
 addEventListener("keydown", e => {
   if (inGame) return;
@@ -1523,9 +1572,10 @@ function animateLoot() {
   }
   const eb = $("beacons"); eb.style.display = BC.have ? "block" : "none"; if (BC.have) eb.textContent = `BEACON ×${BC.have}  [G]`;
   const el = $("ammo"), bow = GB.load && carries(GB.load, "crossbow"), drv = GB.load && carries(GB.load, "driver"), bat = GB.load && carries(GB.load, "baton"), dart = GB.load && carries(GB.load, "dart"), flame = GB.load && carries(GB.load, "flame"), horn = GB.load && carries(GB.load, "horn"), rocket = GB.load && carries(GB.load, "rocket"), laser = GB.load && carries(GB.load, "laser"), shear = GB.load && carries(GB.load, "shear"), kit = GB.kit;
-  const fxNow = clk(), oldN = fxCount(GB.fx, fxNow, "old"), spN = fxCount(GB.fx, fxNow, "spicy");
+  const fxNow = clk(), oldN = fxCount(GB.fx, fxNow, "old"), spN = fxCount(GB.fx, fxNow, "spicy"), mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   const lines = [kit && `Q ${supportRing(kit).map(k => `${k === qChosen() ? "▸" : ""}${SUP_NAMES[k].toUpperCase()} ×${kit.n[k] || 0}`).join("  ")}   E ${KIT_NAMES[kit.e]} ×${kit.n[kit.e]}`,
     (oldN || spN) && `${oldN ? `OLD BREW ×${oldN} (−${oldN * 5}% hurt)  ` : ""}${spN ? `SPICY ×${spN} (+${Math.min(5, spN) * 8}%)  HUNGER ${Math.round(NEEDS.hunger)}` : ""}`,
+    (GB.trip.kind || GB.trip.crash) && [GB.trip.kind && `${TRIP_NAMES[GB.trip.kind].toUpperCase()} ${mmss(GB.trip.until - fxNow)}`, GB.trip.crash && `CRASH ${mmss(GB.trip.crashUntil - fxNow)}`].filter(Boolean).join("  "),
     LT.gun && `RAY  ${"● ".repeat(LT.rounds)}${"○ ".repeat(Math.max(0, 3 - LT.rounds))}${LT.rounds}/${MAX_ROUNDS}`,
     bow && `BOW  ${BOW.st.bolts}/${MAX_BOLTS}${BOW.st.cool > 0 ? "  reloading" : ""}`,
     drv && `NAILS  ${DRV.st.nails}/${MAX_NAILS}  AIR ${"▮".repeat(DRV.st.air)}${"▯".repeat(DRV_GAUGE - DRV.st.air)}`,
@@ -1671,7 +1721,7 @@ function addBeacon(x, z, from) {
 function clearBeacons() { for (const b of BC.list) { if (b.tick) b.tick.stop(); scene.remove(b.o); b.o.traverse(m => { if (m.geometry) m.geometry.dispose?.(); }); } BC.list.length = 0; }
 function throwBeacon() {
   if (BC.have <= 0 || dead || loading || FIN.out || KPUI.open || devOn.v || myCarry() >= 0) return false;
-  const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), sx = P.p.x + dx * 0.5, sz = P.p.z + dz * 0.5;
+  const yaw = P.yaw + tripScatter(GB.trip, clk(), Math.random(), 0.5)[0], dx = -Math.sin(yaw), dz = -Math.cos(yaw), sx = P.p.x + dx * 0.5, sz = P.p.z + dz * 0.5;          // the mushrooms: off your aim
   const blocked = (x, z) => { const c = cellOf(x, z); return c < 0 || !S.nav[c] || !!collide({x, y: S.floor + 0.5, z}); };
   const [ex, ez] = rollEnd(sx, sz, dx, dz, blocked);
   BC.have--; addBeacon(ex, ez, [sx, sz]);
@@ -1951,6 +2001,7 @@ function updatePrompt() {
   if (!pz && !dead && !loading && !reviveTarget() && nearPower()) msg = "Press E to switch on the power";
   if (!msg && !dead && !loading && !reviveTarget() && nearStation()) msg = "Press E to open the Lost and Found";
   if (!msg && !dead && !loading && !reviveTarget()) msg = safePrompt();
+  if (!msg && !dead && !loading && !reviveTarget()) msg = shadyPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = mgPrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = zinePrompt();
   if (!msg && !dead && !loading && !reviveTarget()) msg = cityPrompt();
@@ -2089,7 +2140,7 @@ function showResults(rows) {
 // In a room the server runs the chamber (server/floorsim.js): it starts the wave when the first player steps in and tells everyone which monsters are in it (`wave`).
 // A chamber is a scene of the manifest (REGISTRY.chamber(id)): an existing floor's model with its own world file (tools/make_chambers.mjs). The wave is shared/gbi.js: as many
 // monsters as the manifest says, placed far from where you stand. After that it is quiet time; the stairs-down door is open from the start (clearing rules come with the objectives).
-const GB = {mode: null, wave: null, load: null, kit: null, save: null, cleared: new Set(), paid: new Set(), qSel: "flash", fx: newEffects()};          // qSel: what the Q ring has chosen; fx: the brews running on you (shared/effects.js)          // save: the safe house you saved at (your respawn this run); cleared/paid: this run's cleared chambers                       // load: the loadout (shared/loadout.js), only inside the mode
+const GB = {mode: null, wave: null, load: null, kit: null, save: null, cleared: new Set(), paid: new Set(), qSel: "flash", fx: newEffects(), trip: newTrip()};          // qSel: what the Q ring has chosen; fx: the brews running on you (shared/effects.js)          // save: the safe house you saved at (your respawn this run); cleared/paid: this run's cleared chambers                       // load: the loadout (shared/loadout.js), only inside the mode
 const GBI = REGISTRY.modes.going_back_in;
 // ---- the hazards (shared/hazards.js; the owner, 2026-12-01: they always run, each touch is a monster hit, and they kill monsters too). Each moves its own part of the
 // chamber's model (`Hazard_<kind>_<n>`) on the chamber's clock: solo the page's own, from when the chamber loaded; in a room the server's, sent with the wave and the
@@ -2175,7 +2226,7 @@ function gbKill(m) {
 }
 async function startGoingBackIn() {                                    // from the options screen at the store doors
   closeOptions();
-  GB.save = null; GB.cleared = new Set(); GB.paid = new Set(); GB.qSel = "flash"; GB.fx = newEffects();          // a new run: no respawn point yet, nothing cleared, nothing drunk
+  GB.save = null; GB.cleared = new Set(); GB.paid = new Set(); GB.qSel = "flash"; GB.fx = newEffects(); GB.trip = newTrip();          // a new run: no respawn point yet, nothing cleared, nothing drunk
   GB.load = newLoadout(["gun", "cloak", "crossbow", "driver"], SOLO_GEAR); BAT.st = newBaton(); DART.st = newDart(START_DARTS); FLAME.st = newFlame(); HORN.st = newHorn(); ROCKET.st = newRocket(START_ROCKETS); LASER.st = newLaser(); SHEAR.st = newShear(); LT.gun = true; LT.rounds = GUN_ROUNDS; CL.have = true; CL.st = newCloak(); BC.have = 0; BOW.st = newBow(START_BOLTS); DRV.st = newDriver(START_NAILS); GB.kit = newKit();          // starting gear: the Market does not exist yet, so the crossbow and the bolt driver start in your hands (two weapons at most; the stun baton, the moth jelly dart, the propane flamethrower, the frequency horn, the rocket launcher, the laser dissector and the rebar shear wait in the locker) (default; the owner may change it)
   await loadScene(GBI.startChamber);
 }
@@ -2255,7 +2306,7 @@ function swingBaton() {
   BAT.st = r.baton; BAT.kick = 1;
   if (!m) return true;                                                        // a whiff costs nothing but the cooldown
   P.shotT = BAT_NOISE_S; AUD.play("zap", {pos: [m.pos.x, S.floor + 1, m.pos.z], loud: true, rate: 1.3});
-  if (m.hurt(SWING_DMG)) killMonster(m); else m.stun(stunFor(m.cfg, SWING_STUN_S));
+  if (m.hurt(SWING_DMG * tripMelee(GB.trip, clk()))) killMonster(m); else m.stun(stunFor(m.cfg, SWING_STUN_S));          // Sugar Rush: 1.5 times, its crash half
   return true;
 }
 function dischargeBaton() {
@@ -2264,7 +2315,7 @@ function dischargeBaton() {
   if (!r.ok) { toast(r.why === "dead" ? `The baton is dead for ${Math.ceil(BAT.st.dead)} s` : r.why === "charging" ? "The discharge needs all three capacitors" : "", 1800); return false; }
   BAT.st = r.baton; BAT.kick = 1;
   const hit = dischargeTargets(monsters, P.p.x, P.p.y, P.p.z); let slain = 0;
-  for (const m of hit) { if (m.hurt(BURST_DMG)) { killMonster(m); slain++; } else m.stun(stunFor(m.cfg, BURST_STUN_S)); }
+  for (const m of hit) { if (m.hurt(BURST_DMG * tripMelee(GB.trip, clk()))) { killMonster(m); slain++; } else m.stun(stunFor(m.cfg, BURST_STUN_S)); }
   for (const m of monsters) if (Math.hypot(m.pos.x - P.p.x, m.pos.z - P.p.z) <= BURST_NOISE_R) m.alert(P.p.x, P.p.z);          // a bang: what it did not stun goes to look (a stunned one is not moving anyway)
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTexture(), depthWrite: false, transparent: true, opacity: 1})); sp.scale.set(2, 2, 1); sp.position.set(P.p.x, S.floor + 1.2, P.p.z); S.root.add(sp); TRAPS.flashes.push({o: sp, t: 0});
   AUD.play("zap", {pos: [P.p.x, S.floor + 1, P.p.z], loud: true, rate: 0.6});
@@ -2283,7 +2334,7 @@ function fireDart() {
   const r = dartShoot(DART.st);
   if (!r.ok) { if (r.why === "empty") { toast("Out of darts"); AUD.play("gun_dry"); } return false; }                // reloading: nothing happens
   DART.st = r.dart; DART.kick = 1;                                                                                  // it is silent: no shot noise
-  const cp = Math.cos(P.pitch), d = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
+  const cp = Math.cos(P.pitch), yw = P.yaw + tripScatter(GB.trip, clk(), Math.random(), 0.5)[0], d = [-Math.sin(yw) * cp, Math.sin(P.pitch), -Math.cos(yw) * cp];          // the mushrooms: off your aim
   const f = newFlight([P.p.x + d[0] * 0.5, P.p.y + P.eye + d[1] * 0.5 - 0.1, P.p.z + d[2] * 0.5], d);
   f.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({color: 0xffb020})); f.mesh.position.set(f.x, f.y, f.z); S.root.add(f.mesh); DART.flights.push(f);
   AUD.play("gun_dry", {rate: 1.6});
@@ -2382,7 +2433,7 @@ function fireRocket() {
   const r = rocketShoot(ROCKET.st);
   if (!r.ok) { if (r.why === "empty") { toast("Out of rockets", 1800); AUD.play("gun_dry"); } return false; }                // reloading: nothing happens
   ROCKET.st = r.rocket; ROCKET.kick = 1;
-  const cp = Math.cos(P.pitch), d = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
+  const cp = Math.cos(P.pitch), yw = P.yaw + tripScatter(GB.trip, clk(), Math.random(), 0.5)[0], d = [-Math.sin(yw) * cp, Math.sin(P.pitch), -Math.cos(yw) * cp];          // the mushrooms: off your aim
   const f = newRocketFlight([P.p.x + d[0] * 0.6, P.p.y + P.eye + d[1] * 0.6 - 0.1, P.p.z + d[2] * 0.6], d);
   f.mesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({color: 0xffe0a0})); f.mesh.position.set(f.x, f.y, f.z); S.root.add(f.mesh); ROCKET.flights.push(f);
   AUD.play("gun", {rate: 0.5, priority: true}); return true;
@@ -2475,7 +2526,7 @@ function shearCut() {
   const r = shearRelease(SHEAR.st, tgt ? (tgt.kind === "monster" ? {kind: "monster", helpless: tgt.helpless} : {kind: "barricade"}) : null);
   SHEAR.st = r.shear; if (!r.ok) return false;                                    // let go before it spooled: nothing happens
   SHEAR.kick = 1; P.shotT = Math.max(P.shotT, SHEAR_NOISE_S); AUD.play("zap", {rate: 0.55, loud: true, priority: true});
-  if (tgt && tgt.kind === "monster") { if (tgt.m.hurt(r.dmg)) killMonster(tgt.m); else tgt.m.provoke(P.p.x, P.p.z, net.id); }
+  if (tgt && tgt.kind === "monster") { if (tgt.m.hurt(r.dmg * tripMelee(GB.trip, clk()))) killMonster(tgt.m); else tgt.m.provoke(P.p.x, P.p.z, net.id); }
   if (r.opened) cutBarricade(tgt.b.id);
   if (r.wornCut) toast("Worn: hold right click / LT 3 s to reset the jaw", 2200);
   else if (SHEAR.st.cuts === 0 && !SHEAR.st.swapT) toast("The spring is worn: a pack of fluid makes it fresh", 2400);
@@ -2541,6 +2592,7 @@ function tryBarricade() {
 function killMonster(m, count) {                                       // count: in a room, the server's {kills, cleared}
   const i = monsters.indexOf(m); if (i < 0) return;
   if (m.jellyT > 0) for (const o of spreadTargets(monsters, m)) o.jelly(SPREAD_S, JELLY_DPS, JELLY_SLOW);          // a jellied monster that dies infects the ones near it (docs/ITEMS.md 4.9)
+  if (tripPassive(GB.trip, clk())) angerNear(m);                         // a kill ends the calm around it
   m.dispose(); monsters.splice(i, 1);
   const was = !!(GB.wave && GB.wave.cleared);
   if (GB.wave) { GB.wave = count ? {...GB.wave, ...count} : killed(GB.wave); toast(GB.wave.cleared ? "Wave cleared" : `${GB.wave.kills} of ${GB.wave.monsters} down`, 2400); }
@@ -2566,8 +2618,9 @@ function trapMesh(kind, t) {
   g.position.set(t.x, S.floor, t.z); S.root.add(g); return g;
 }
 function throwFlash() {
-  const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), ahead = rayLength([P.p.x, P.p.y + P.eye, P.p.z], [dx, 0, dz]);
-  const [lx, lz] = flashLanding(P.p.x, P.p.z, dx, dz, Math.max(0.5, Math.min(FLASH_THROW_M, ahead - 0.3)));          // it stops at a wall
+  const [sa, sf] = tripScatter(GB.trip, clk(), Math.random(), Math.random()), yaw = P.yaw + sa;          // the mushrooms: off your aim, short or long
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw), ahead = rayLength([P.p.x, P.p.y + P.eye, P.p.z], [dx, 0, dz]);
+  const [lx, lz] = flashLanding(P.p.x, P.p.z, dx, dz, Math.max(0.5, Math.min(FLASH_THROW_M * sf, ahead - 0.3)));          // it stops at a wall
   if (net.on) { net.send({t: "use", slot: 0, x: r2(lx), z: r2(lz)}); return; }          // in a room the server stuns them and everyone sees the burst (`flash`)
   flashBurst(lx, lz, stunNear(monsters, lx, S.floor, lz, FLASH_STUN_S, FLASH_R).length);
 }
@@ -2677,12 +2730,13 @@ function trySafe() {
   return true;
 }
 // what you hold of a shop item, and giving or taking it (alone; in a room the server's counts are the truth and the page only asks)
-const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med", "old", "spicy"].includes(id);
+const SV = id => net.on && ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med", "old", "spicy", ...TRIPS].includes(id);
 const pct = v => `${Math.round(v * 100)}%`;
 const HOLD = {
   rounds: () => LT.rounds, bolts: () => BOW.st.bolts, nails: () => DRV.st.nails, darts: () => DART.st.darts, rocket: () => ROCKET.st.rockets,
   propane: () => pct(FLAME.st.fuel), battery_pack: () => pct(LASER.st.charge), hydraulic: () => SHEAR.st.cuts, car_battery: () => HORN.st.spare,
   flash: () => GB.kit ? GB.kit.n.flash : 0, mine: () => GB.kit ? GB.kit.n.mine : 0, wire: () => GB.kit ? GB.kit.n.wire : 0, beacon: () => BC.have, med: () => GB.kit ? GB.kit.n.med || 0 : 0, old: () => GB.kit ? GB.kit.n.old || 0 : 0, spicy: () => GB.kit ? GB.kit.n.spicy || 0 : 0,
+  ...Object.fromEntries(TRIPS.map(k => [k, () => GB.kit ? GB.kit.n[k] || 0 : 0])),
 };
 const kitGive = (k, n) => { if (!GB.kit || (GB.kit.n[k] || 0) >= KIT_MAX[k]) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [k]: Math.min(KIT_MAX[k], (GB.kit.n[k] || 0) + n)}}; return true; };
 const changed = (get, set, next) => { const a = JSON.stringify(get()); const b = next(get()); if (JSON.stringify(b) === a) return false; set(b); return true; };
@@ -2697,7 +2751,7 @@ function give(id, n) {
     case "battery_pack": return changed(() => LASER.st, v => { LASER.st = v; }, s => laserAdd(s, 1));
     case "hydraulic": return changed(() => SHEAR.st, v => { SHEAR.st = v; }, s => shearAdd(s, SHEAR_CUTS));
     case "car_battery": return changed(() => HORN.st, v => { HORN.st = v; }, s => hornSpare(s));
-    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": return kitGive(id, n);
+    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": case "leaf": case "paper": case "mush": case "sugar": return kitGive(id, n);
     case "beacon": if (BC.have >= MAX_BEACONS) return false; BC.have = Math.min(MAX_BEACONS, BC.have + n); return true;
   }
   return false;
@@ -2710,7 +2764,7 @@ function takeOne(id) {
     case "nails": return dec(() => DRV.st, v => { DRV.st = v; }, "nails");
     case "darts": return dec(() => DART.st, v => { DART.st = v; }, "darts");
     case "rocket": return dec(() => ROCKET.st, v => { ROCKET.st = v; }, "rockets");
-    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": if (!GB.kit || !((GB.kit.n[id] || 0) >= 1)) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
+    case "flash": case "mine": case "wire": case "med": case "old": case "spicy": case "leaf": case "paper": case "mush": case "sugar": if (!GB.kit || !((GB.kit.n[id] || 0) >= 1)) return false; GB.kit = {...GB.kit, n: {...GB.kit.n, [id]: GB.kit.n[id] - 1}}; return true;
     case "beacon": if (BC.have < 1) return false; BC.have--; return true;
   }
   return false;
@@ -2739,8 +2793,15 @@ function renderSafePanel() {
   }
   if (SP.open === "shop") {
     T.textContent = "The shop"; N.textContent = `Your money: $${NEEDS.money} (the City's). Ammo for a weapon you carry, and consumables.`;
-    R.innerHTML = SHOP.map(i => { const c = canBuy(i, NEEDS.money, wields); return row(`${i.label}${i.n > 1 ? ` ×${i.n}` : ""}${i.for && !wields(i.for) ? ' <small style="color:#888">(no weapon for it)</small>' : ""}`, `$${i.price} · ${HOLD[i.id]()}`, `<button type="button" data-buy="${i.id}"${c.ok ? "" : " disabled"}>Buy</button>`); }).join("");
+    if (!SHADYST.met) N.textContent += " The dealer's things come once you have met the shady shop in the hotel lobby.";
+    R.innerHTML = shopList(SHADYST.met).map(i => { const c = canBuy(i, NEEDS.money, wields); return row(`${i.label}${i.n > 1 ? ` ×${i.n}` : ""}${i.for && !wields(i.for) ? ' <small style="color:#888">(no weapon for it)</small>' : ""}`, `$${i.price} · ${HOLD[i.id]()}`, `<button type="button" data-buy="${i.id}"${c.ok ? "" : " disabled"}>Buy</button>`); }).join("");
     R.querySelectorAll("[data-buy]").forEach(b => { b.onclick = () => buy(b.dataset.buy); });
+    return;
+  }
+  if (SP.open === "shady") {
+    const pk = SHADYST.pocket; T.textContent = "The shady shop"; N.textContent = `Your money: $${NEEDS.money}. No questions. What you buy here is in your pocket in the City; in a run, the safe houses sell the same now.`;
+    R.innerHTML = SHADY.map(id => { const i = shopItem(id), c = canBuy(i, NEEDS.money, () => true, () => KIT_MAX[id] - (pk[id] || 0)); return row(i.label, `$${i.price} · ${pk[id] || 0}/${KIT_MAX[id]}`, `<button type="button" data-shady="${id}"${c.ok ? "" : " disabled"}>Buy</button>`); }).join("");
+    R.querySelectorAll("[data-shady]").forEach(b => { b.onclick = () => shadyBuy(b.dataset.shady); });
     return;
   }
   if (SP.open === "stash") {
@@ -2751,9 +2812,33 @@ function renderSafePanel() {
   }
 }
 function buy(id) {
+  if (shopItem(id)?.dealer && !SHADYST.met) return;                         // not until you have met the shady shop
   const i = shopItem(id), c = canBuy(i, NEEDS.money, wields); if (!c.ok) { toast(c.why === "money" ? "Not enough money" : c.why === "weapon" ? "You carry no weapon for that" : "You cannot carry more", 2200); return; }
   if (SV(id)) { net.send({t: "buy", id}); NEEDS.money -= i.price; saveCity(); }          // in a room the server adds it (its `me` redraws this)
   else { if (!give(id, i.n)) { toast("You cannot carry more", 2200); return; } NEEDS.money -= i.price; saveCity(); }
+  AUD.play("pickup"); if (typeof needsHud === "function") needsHud(); renderSafePanel();
+}
+// ---- the shady shop in the hotel lobby (lobby's Spot_shop_1; the owner, 2026-12-06 and 2026-12-07). Meeting it adds the dealer's things to every safe
+// house's shop; it sells the four trips and the two brews into your City pocket, as many as you can carry, no stock limit.
+let SHADYST = newShady();
+const SHADY_REACH = 1.8;
+function placeShady(id, doc) {
+  S.shady = null; if (id !== SHADY_SCENE || !doc) return;
+  const s = [...(doc.spots || []), ...(doc.markers || [])].find(s => s && s.name === SHADY_SPOT && Array.isArray(s.position)); if (!s) return;
+  S.shady = [...s.position];
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: signTexture("NO QUESTIONS"), toneMapped: false, fog: false, depthWrite: false})); sp.scale.set(1.4, 0.27, 1); sp.position.set(S.shady[0], S.shady[1] + 2.15, S.shady[2]); sp.name = "Shady_shop"; S.root.add(sp);
+}
+const shadyNear = () => !!S.shady && !dead && !loading && Math.abs(S.shady[1] - P.p.y) < 1.5 && Math.hypot(S.shady[0] - P.p.x, S.shady[2] - P.p.z) < SHADY_REACH;
+const shadyPrompt = () => shadyNear() ? (SHADYST.met ? `Press F: the shady shop ($${NEEDS.money})` : "Press F: a shop with no name, half in the dark") : "";
+function tryShady() {
+  if (!shadyNear()) return false;
+  if (!SHADYST.met) { SHADYST = {...SHADYST, met: true}; saveCity(); toast("The shady shop. \"You'll find my things in the safe houses now. Don't say where from.\"", 4600); }
+  openSafePanel("shady"); return true;
+}
+function shadyBuy(id) {
+  const i = shopItem(id), pk = SHADYST.pocket, c = canBuy(i, NEEDS.money, () => true, () => KIT_MAX[id] - (pk[id] || 0));
+  if (!SHADY.includes(id) || !c.ok) { toast(c.why === "money" ? "Not enough money" : "You cannot carry more", 2200); return; }
+  NEEDS.money -= i.price; SHADYST = {...SHADYST, pocket: {...pk, [id]: (pk[id] || 0) + 1}}; saveCity();
   AUD.play("pickup"); if (typeof needsHud === "function") needsHud(); renderSafePanel();
 }
 function stashMove(op, id) {
@@ -3117,7 +3202,9 @@ function needsHud() {
   const el = $("needs"), cart = S.id === GROCERY_SCENE && (NEEDS.cart.length || NEEDS.hasCart) ? `${NEEDS.hasCart ? "CART" : "HANDS"} ${NEEDS.cart.length}/${cartCap(NEEDS)} $${cartTotal(NEEDS)}` : "";
   const route = CITY.tr.active ? `ROUTE ${CITY.tr.got.length}/${BINS.length} UNTIL ${fmtClock(hourAt(CITY.tr.end))}` : CITY.mu.active ? `STATUES HOME ${homeCount(CITY.mu.ex)}/${MUSEUM.homes.length}` : CITY.lb.active ? `CARD: ${cardText(CITY.lb.b)} · DONE ${CITY.lb.b.done} · SPOILED ${CITY.lb.b.spoiled}` : CITY.fa.active ? `SORTED ${CITY.fa.st.right} · WRONG ${CITY.fa.st.wrong}${CITY.fa.st.held ? " · HOLDING " + KINDS[CITY.fa.st.held.kind].label : ""}` : "";
   el.style.display = "block"; document.body.classList.add("cityhud");
-  $("needs-n").textContent = `HUNGER ${Math.round(NEEDS.hunger)} · $${NEEDS.money} · REST ${Math.round(NEEDS.rest)}`; $("needs-j").textContent = [cart, route].filter(Boolean).join(" · ");
+  const now = clk(), pr = qRing(), drinks = fxCount(GB.fx, now), tp = GB.trip;
+  const fx = [pr.length && `Q ${pr.map(k => `${k === qChosen() ? "▸" : ""}${SUP_NAMES[k].toUpperCase()} ×${SHADYST.pocket[k]}`).join(" ")}`, drinks && `DRINKS ×${drinks}`, tp.kind && `${TRIP_NAMES[tp.kind].toUpperCase()} ${Math.ceil(tp.until - now)} s`, tp.crash && `CRASH ${Math.ceil(tp.crashUntil - now)} s`].filter(Boolean).join(" · ");
+  $("needs-n").textContent = `HUNGER ${Math.round(NEEDS.hunger)} · $${NEEDS.money} · REST ${Math.round(NEEDS.rest)}`; $("needs-j").textContent = [cart, route, inPocket() ? fx : ""].filter(Boolean).join(" · ");
   el.classList.toggle("low", NEEDS.hunger <= HUNGER.warn || NEEDS.rest <= REST.warn);
 }
 // slice 12: a rest warning (tired at 30, exhausted at 10) or passing out at 0; true when you passed out (the caller stops there)
@@ -3128,6 +3215,7 @@ function restWarn(w) {
   return false;
 }
 async function passOutNow() {
+  GB.fx = newEffects(); GB.trip = newTrip(); DRK.kind = null;                    // the drinks and the trip are slept off
   NEEDS = passOut(NEEDS); CITY.st = {active: false, x: 0, z: 0, wait: 6}; CITY.t = nextMorning(CITY.t);
   await loadScene(APT_SCENE, {pos: APARTMENT.arrive, face: APARTMENT.face});
   toast("You are too tired to go on and pass out. You wake in your apartment at dawn. Sleep in your bed at night.", 5200);
@@ -3136,6 +3224,7 @@ async function passOutNow() {
 function needsTick(dt) {
   if (loading) return;
   const before = NEEDS.hunger, beforeR = NEEDS.rest; NEEDS = drainNeeds(NEEDS, dt * 24 / DAY_S);
+  { const xm = tripHungerMul(GB.trip, clk()); if (xm > 1) NEEDS = {...NEEDS, hunger: Math.max(0, NEEDS.hunger - (before - NEEDS.hunger) * (xm - 1))}; }          // Green Leaf: the hunger drains twice as fast
   if (restWarn(restCrossed(beforeR, NEEDS.rest))) return;                    // slice 12: rest drains awake too; at 0 you pass out
   const w = hungerCrossed(before, NEEDS.hunger);
   if (w === "hungry") toast("You are hungry. There is food in the grocery, and your fridge is at home.", 4200);
@@ -3145,6 +3234,7 @@ function needsTick(dt) {
 }
 // fainting from hunger: like the stalker, you wake in your apartment at 06:00 (no other penalty in v0), with a little in you
 async function faintNow() {
+  GB.fx = newEffects(); GB.trip = newTrip(); DRK.kind = null;                    // the drinks and the trip are slept off
   NEEDS = faintNeeds(NEEDS); CITY.st = {active: false, x: 0, z: 0, wait: 6}; CITY.t = nextMorning(CITY.t);
   await loadScene(APT_SCENE, {pos: APARTMENT.arrive, face: APARTMENT.face});
   toast("You faint from hunger. You wake in your apartment at dawn. Eat something.", 5200);
@@ -3187,7 +3277,7 @@ function stalkerTick(dt) {
     const d = Math.hypot(CITY.st.x - P.p.x, CITY.st.z - P.p.z);
     seen = d < 80 && inView(P.p.x, P.p.z, P.yaw, CITY.st.x, CITY.st.z) && segClear(P.p.x, P.p.y + P.eye, P.p.z, CITY.st.x, S.floor + 1.2, CITY.st.z, 0.3);
   }
-  CITY.st = stalkerStep(CITY.st, dt, {px: P.p.x, pz: P.p.z, yaw: P.yaw, seen, danger: on});
+  CITY.st = stalkerStep(CITY.st, dt, {px: P.p.x, pz: P.p.z, yaw: P.yaw, seen: seen || tripPassive(GB.trip, clk()), danger: on});          // Green Leaf: it does not come for you
   if (CITY.st.active && !CITY.mesh && S.root) { CITY.mesh = stalkerMesh(); S.root.add(CITY.mesh); }
   if (CITY.mesh) { CITY.mesh.visible = CITY.st.active; CITY.mesh.position.set(CITY.st.x, S.floor, CITY.st.z); CITY.mesh.rotation.y = Math.atan2(P.p.x - CITY.st.x, P.p.z - CITY.st.z) + Math.PI; }
   if (CITY.st.caught) stalkerCaught();
@@ -3616,11 +3706,11 @@ function mgDevHook() { const id = MG_Q.get("mg"); if (mgGame(id)) mgOpen(id, {le
 // ================================================================ MINI-GAMES: END
 // ---- saving (slice 7): "A bed saves and skips the night." The bed writes the City to the browser (rules: shared/save.js); at start the last save, if one is worth
 // trusting, is where the City resumes. Anything since the last save is lost on a reload. The jobs you hold still come from their flags, which are kept on acceptance.
-function saveCity() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(makeSave({t: CITY.t, needs: NEEDS, apps: APP.st, seen: CITY.seen, mg: MG.st}))); return true; } catch (e) { return false; } }
+function saveCity() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(makeSave({t: CITY.t, needs: NEEDS, apps: APP.st, seen: CITY.seen, mg: MG.st, shady: SHADYST}))); return true; } catch (e) { return false; } }
 function restoreCity() {
   let s = null; try { s = readSave(localStorage.getItem(SAVE_KEY)); } catch (e) { s = null; }
   if (!s) return false;
-  CITY.t = s.t; NEEDS = s.needs; APP.st = {...s.apps, accepted: {...s.apps.accepted, ...APP.st.accepted}}; CITY.mark = null; CITY.seen = s.seen; MG.st = s.mg;
+  CITY.t = s.t; NEEDS = s.needs; APP.st = {...s.apps, accepted: {...s.apps.accepted, ...APP.st.accepted}}; CITY.mark = null; CITY.seen = s.seen; MG.st = s.mg; SHADYST = s.shady || newShady();
   return true;
 }
 restoreCity();
@@ -4141,7 +4231,7 @@ function die() {
   closeKeypad();
   if (myCarry() >= 0) fuseAct({a: "drop", x: P.p.x, z: P.p.z});                      // it stays where you fell
   if (!net.on) { SOLO.downs++; SOLO.deaths++; gbDeath(); }
-  if (GB.mode) { GB.fx = newEffects(); DRK.kind = null; medCancel(); GB.qSel = "flash"; }          // a running drink ends when you die                      // in a room a down is not yet a death (a teammate may lift you): the server applies the mode's death rule if nobody does
+  if (GB.mode) { GB.fx = newEffects(); GB.trip = newTrip(); DRK.kind = null; medCancel(); GB.qSel = "flash"; }          // a running drink ends when you die                      // in a room a down is not yet a death (a teammate may lift you): the server applies the mode's death rule if nobody does
   AUD.stinger("st_down"); dead = true; deadT = 0; deathLevel = S.id; devOn.v = false; P.reviveT = 0; $("revive").style.display = "none";
   $("death").style.opacity = 1; $("fear").style.opacity = 1;
   if (net.on) { $("death").textContent = "DOWNED"; $("death").style.background = "rgba(0,0,0,.55)"; }       // in a room you can be lifted, so you may still look around
@@ -4169,16 +4259,17 @@ function respawn() {
 // the host runs the scene's monsters against everyone on the floor; the others follow its snapshots. Alone (or offline) you are always the host.
 function targetList() {
   const out = [];
-  if (!dead && !loading && !FIN.out && !(P.imm > 0) && !inSafe(S.safe, P.p)) out.push({id: net.id, x: P.p.x, y: P.p.y, z: P.p.z, crouch: P.crouch && !(P.shotT > 0), moving: P.moving || P.shotT > 0, run: P.running || P.shotT > 0, carry: myCarry() >= 0, cloak: CL.st.on});
+  if (!dead && !loading && !FIN.out && !(P.imm > 0) && !inSafe(S.safe, P.p)) out.push({id: net.id, x: P.p.x, y: P.p.y, z: P.p.z, ...tripHeard(GB.trip, clk(), {crouch: P.crouch && !(P.shotT > 0), moving: P.moving || P.shotT > 0, run: P.running || P.shotT > 0}), carry: myCarry() >= 0, cloak: CL.st.on});          // a crash: you are heard louder
   if (net.on) for (const p of net.peers.values()) if (p.scene === S.id && !p.dead && !p.imm && !FIN.exited.has(p.id) && !inSafe(S.safe, {x: p.tx, y: p.ty, z: p.tz})) out.push({cloak: !!p.cloak, id: p.id, x: p.tx, y: p.ty, z: p.tz, crouch: !!p.crouch && !(p.shotT > 0), moving: !!p.moving || p.shotT > 0, run: !!p.run || p.shotT > 0, carry: !!p.carry});
   return out;
 }
 function simMonsters(dt) {
   if (net.host()) {
-    const targets = targetList();
+    const targets = targetList(), calm = tripPassive(GB.trip, clk()), others = calm ? targets.filter(t => t.id !== net.id) : targets;
     const lureList = beaconLures();
+    for (const m of monsters) if (m.wasHurt) { m.wasHurt = false; if (calm) angerNear(m); }          // Green Leaf: a hurt monster ends the calm around it
     for (const m of monsters) {
-      for (const id of m.update(dt, targets, lureList).caught) { if (id === net.id) applyHit(HIT_DMG); else net.send({t: "hit", to: id, dmg: HIT_DMG}); }
+      for (const id of m.update(dt, calm && !m.angry ? others : targets, lureList).caught) { if (id === net.id) applyHit(HIT_DMG); else net.send({t: "hit", to: id, dmg: HIT_DMG}); }
     }
     swarmApart(monsters, dt);
     for (const m of [...monsters]) if (m.statusTick(dt)) killMonster(m);                                  // the jelly burns (solo only so far)
@@ -4200,7 +4291,7 @@ function update(dt) {
   const g = pad(); qTick(); medTick(dt); drinkTick(dt);
   P.yaw += (((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.9 - g.lx * 2.6) * dt;
   P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - g.ly * 2.0 * dt));
-  const rv = reviveTarget(), reviving = !!(rv && (keys.KeyX || keys.KeyF || g.use)), liftS = medHave() ? MED_LIFT_S : REVIVE_S;            // hold X beside a downed teammate for 4 s (1.5 s with a med kit)
+  const rv = reviveTarget(), reviving = !!(rv && (keys.KeyX || keys.KeyF || g.use)), liftS = tripLiftS(GB.trip, clk(), medHave() ? MED_LIFT_S : REVIVE_S);          // Sugar Rush: 2 s            // hold X beside a downed teammate for 4 s (1.5 s with a med kit)
   P.reviveT = reviving ? (P.reviveT || 0) + dt : 0;
   const rp = $("revive");
   if (rv) { rp.style.display = "block"; rp.querySelector("span").textContent = reviving ? `Lifting ${rv.name}…` : `Hold X to lift ${rv.name}${medHave() ? " (a med kit: quicker, and they stand at 100)" : ""}`; rp.querySelector("b span").style.width = Math.min(1, P.reviveT / liftS) * 100 + "%"; }
@@ -4212,14 +4303,14 @@ function update(dt) {
   P.moving = Math.hypot(fwd, side) > 0.2;
   const runKey = !reviving && !KPUI.open && (keys.KeyR || g.run);                                // hold R (or the right stick) to run: faster than any monster, and loud; running stands you up
   if (P.tired && P.stam >= RUN_RESUME) P.tired = false;
-  P.running = !!(runKey && P.moving && !P.tired && P.stam > 0 && HELD.item !== "rocket");          // the rocket launcher is too heavy to run with
+  P.running = !!(runKey && P.moving && !P.tired && P.stam > 0 && HELD.item !== "rocket" && tripCanRun(GB.trip, clk()));          // Trippy Paper's crash: no running          // the rocket launcher is too heavy to run with
   if (P.running) { crouchLatch = false; P.crouch = false; }
   AIM.on = HELD.item === "gun" && (HELD.aimBtn || HELD.padAim) && !dead && !loading;
   { const target = AIM.on ? AIM.fovAim : AIM.fov; if (Math.abs(camera.fov - target) > 0.05) { camera.fov += (target - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
-  P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? -dt / RUN_S : dt / RECOVER_S)));
+  P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? (tripRunFree(GB.trip, clk()) ? 0 : -dt / RUN_S) : dt / RECOVER_S)));          // Sugar Rush: the run does not drain
   if (P.running && P.stam <= 0) { P.tired = true; P.running = false; }
   $("stam").style.opacity = P.stam < 0.999 ? 1 : 0; $("stam").firstElementChild.style.width = P.stam * 100 + "%"; $("stam").firstElementChild.style.background = P.tired ? "#a55" : "#cdb";
-  const sp = speedMul(GB.fx, clk()) * (P.crouch || LASER.on || MED.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
+  const sp = speedMul(GB.fx, clk(), tripSpeed(GB.trip, clk())) * (P.crouch || LASER.on || MED.on ? CROUCH_SPEED : P.running ? RUN_SPEED : WALK_SPEED) * (HELD.item === "shear" && GB.load && carries(GB.load, "shear") ? SHEAR_WALK : 1) * dt;          // the laser's beam holds you to a crouch's pace
   let wx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * side, wz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * side;
   const mag = Math.min(1, Math.hypot(wx, wz)), l = Math.hypot(wx, wz) || 1;
   const wet = waterAt(S.zones, P.p); P.swim = !!wet;                                          // deep water (shared/swim.js): you swim, slower, and Space rises, crouch sinks
@@ -4300,7 +4391,7 @@ await loadScene(net.on && net.start ? net.start : "B1");                 // a ro
 $("fade").style.transition = "opacity .35s";
 $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 700);
 mgDevHook();
-window.__game = {MED, QR, DRK, qDown, qUp, qTick, qMove, qRing, qChosen, useSupport, medStart, medCancel, medTick, drinkTick, medSpots, usePrimary, SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
+window.__game = {qKit, inPocket, faintNow, stalkerTick, needsTick, get SHADYST() { return SHADYST; }, set SHADYST(v) { SHADYST = v; }, tryShady, shadyPrompt, shadyNear, TV, tripVisuals, angerNear, simMonsters, MED, QR, DRK, qDown, qUp, qTick, qMove, qRing, qChosen, useSupport, medStart, medCancel, medTick, drinkTick, medSpots, usePrimary, SP, killMonster, targetList, GB_PAY: () => ({money: NEEDS.money}), earn, trySafe, safePrompt, openSafePanel, closeSafePanel, STASH, give, ZN, tryZine, zinePrompt, MG, tryMinigame, mgPrompt, mgOpen, CITY_ALL, HZ, hzClock, clearOfHazards, pickRound, renderOptions, RIDE, rideLift, get BR() { return BR; }, set BR(v) { BR = v; }, sceneLinksOf, sceneLinkNear, sceneLinkPrompt, trySceneLink, ART_TEST, setLightSet, camera, FST, FOREST_SCENES, tryForest, forestPrompt, SHEAR, shearTick, shearCut, BAR, buildBarricades, cutBarricade, tryBarricade, gotPack, LASER, laserTick, ROCKET, fireRocket, HP, HORN, blowHorn, callHorn, FLAME, swapCanister, flameTick, DART, fireDart, BAT, swingBaton, dischargeBaton, DRV, fireDriver, PT, openParty, closeParty, gotoState, goToFriend, placeName, roomShut, peerTag, TRAPS, useConsumable, doAction, mainRegion, GB, BOW, STN, fireBow, tryStation, nearStation, startGoingBackIn, setHeld, GUN, HELD, AIM, owned, portals, addPortal, crossPortals, enterGame, AUD, camIdxNow: () => camIdx, set camIdx(v) { camIdx = v; }, drawMapNow: () => drawMap(performance.now() / 1000), MAP_FADE_MS, feedCam, CAMHOT, hotCam, ctime, camHud, BUZZ, CL, BC, toggleCloak, throwBeacon, addBeacon, beaconLures, beaconSpots, spawnFor, floorGoals, HP, applyHit, GUN, fire, rayMonster, banishSpot, resolveShot, rayClear, LT, lockerSpots, packSpots, nearLoot, tryLoot, lootAct, NAV, NX0, NZ0, NW, NH, segClear, sim, astar, nearestWalk, cellOf, aimFeed, feedCam, MAPSEEN, camSees, updateSeen, MAP_FADE_MS, cellXZ, FIN, SOLO, OW, HEMI, CITY, saveCity, restoreCity, SH, openShift, workShift, closeShift, sleepNow, APP, QZ, openQuiz, get NEEDS() { return NEEDS; }, set NEEDS(v) { NEEDS = v; }, needsHud, PC, openComputer, closeComputer, drawComputer, cityState, tryCity, cityPrompt, openOptions, closeOptions, walkOut, heldFlags, startAlarm, exitCheck, showResults, goOut, EXIT_Z, POWER, powerAct, farSwitchSpot, nearPower, tryPower, KP, KPUI, kpAct, kpPress, keypadSpots, nearNote, tryNote, openKeypad, SW, swAct, switchSpots, nearSwitch, trySwitch, puzzle, FZ, fuseAct, fuseSpots, isLocked, upDoor, tryFuse, nearFuse, myCarry, keys, net, CHARS, reviveTarget, closeDoor, groupSpawn, doorBusy, revived, step, P, monsters, doors, update, teleport, move, collide, boxes, S, loadScene, die, respawn, useDoor, toggleDevice, toggleMode, cycleCam, levelOfY, randomSpawn, openDoor, devOn, get dead() { return dead; }, get loading() { return loading; }, get mode() { return devMode; }};
 frame();
 </script>
 </body>

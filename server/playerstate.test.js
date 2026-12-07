@@ -94,6 +94,6 @@ test("Going back in: a bolt costs one and the bow must reload; consumables are c
   assert.equal(gbiUse(ps, 0), "flash");
   hit(ps, 100, 20); assert.ok(isDown(ps)); assert.ok(!gbiGear(ps, "leave", "gun")); assert.equal(gbiUse(ps, 0), null); assert.ok(!shootBow(ps));
   assert.equal(tick(ps, 0.05, 20 + DOWNED_S), "respawn"); gbiDied(ps);
-  const v = view(ps); assert.deepEqual(v.carry, []); assert.equal(v.gun, false); assert.equal(v.cloak, null); assert.equal(v.rounds, 0); assert.equal(v.bolts, 0); assert.deepEqual(v.kit.n, {flash: 0, mine: 0, wire: 0, med: 0, old: 0, spicy: 0}); assert.equal(v.kit.e, "wire", "the E slot's choice is kept");
+  const v = view(ps); assert.deepEqual(v.carry, []); assert.equal(v.gun, false); assert.equal(v.cloak, null); assert.equal(v.rounds, 0); assert.equal(v.bolts, 0); assert.deepEqual(v.kit.n, {flash: 0, mine: 0, wire: 0, med: 0, old: 0, spicy: 0, leaf: 0, paper: 0, mush: 0, sugar: 0}); assert.equal(v.kit.e, "wire", "the E slot's choice is kept");
   for (const g of ["gun", "cloak", "crossbow"]) assert.ok(gbiGear(ps, "take", g)); assert.ok(ps.gun && ps.cloak); assert.equal(ps.rounds, 0);
 });

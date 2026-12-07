@@ -73,3 +73,12 @@ test("the mini-game state is saved and read back; an old save reads as a new sta
   assert.deepEqual(bad.mg, {day: 1, plays: {}, earned: {lockpick: 30}, cleared: {}, flags: {}});
   assert.deepEqual(readSave(JSON.stringify({...s, mg: "lots"})).mg, newMg());
 });
+
+test("the shady shop: met and the pocket are kept, each within the carry cap; an older save has met nothing", async () => {
+  const {cleanShady} = await import("./save.js");
+  const base = {t: 5, needs: {hunger: 50, rest: 50, money: 3, pantry: {}}, apps: {rejectedOn: {}, accepted: {}}};
+  const r = readSave(JSON.stringify(makeSave({...base, shady: {met: true, pocket: {leaf: 2, old: 9, sugar: 1.6, rounds: 4, mush: -1}}})));
+  assert.deepEqual(r.shady, {met: true, pocket: {leaf: 2, old: 5, sugar: 2}});
+  assert.deepEqual(readSave(JSON.stringify({v: SAVE_VERSION, t: 5})).shady, {met: false, pocket: {}});
+  assert.deepEqual(cleanShady({met: "yes", pocket: []}), {met: false, pocket: {}});
+});

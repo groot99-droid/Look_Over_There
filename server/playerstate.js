@@ -8,6 +8,7 @@ import {newBow, addBolts, tick as bowTick, shoot as bowShoot, START_BOLTS, PACK_
 import {newKit, setE, slotKind, useSlot, useMed, addPack as kitPack, lost as kitLost, MAX as KIT_MAX} from "../shared/consumables.js";
 import {canHeal, healed, holdDone, liftedWithKit} from "../shared/medkit.js";
 import {newEffects, drink as fxDrink, tick as fxTick, damageTaken, KINDS as BREWS} from "../shared/effects.js";
+import {newTrip, take as tripTake, tick as tripTick, passive as tripPassive, TRIPS} from "../shared/trips.js";
 import {newLoadout, carries, take as gearTake, leave as gearLeave, died as gearDied, GEAR} from "../shared/loadout.js";
 
 export const DOWNED_S = 20, IMMUNE_S = 4, REVIVE_R = 2.5, THROW_GAP_S = 1;
@@ -17,7 +18,7 @@ export const newPS = () => ({stats: newStats(), hp: newHealth(), gun: false, rou
 // ---- Going back in (session 16). `ps.gbi` exists only in a room of that mode: {load: the loadout (shared/loadout.js), bow: the crossbow (shared/crossbow.js),
 // kit: the Q and E consumables (shared/consumables.js)}.
 // You start carrying all your gear, with the ray's rounds and the crossbow's bolts, as the solo mode does (there is no Market yet).
-export const newGbiPS = () => { const ps = newPS(); gotLocker(ps); ps.gbi = {load: newLoadout(), bow: newBow(START_BOLTS), kit: newKit(), fx: newEffects()}; return ps; };
+export const newGbiPS = () => { const ps = newPS(); gotLocker(ps); ps.gbi = {load: newLoadout(), bow: newBow(START_BOLTS), kit: newKit(), fx: newEffects(), trip: newTrip(), calm: false}; return ps; };
 // what you hold follows the loadout: the ray and the cloak are the same flags the Original uses (ammunition is not part of it; a cloak taken back is a fresh one, as alone)
 function syncGear(ps) {
   ps.gun = carries(ps.gbi.load, "gun");
@@ -53,18 +54,19 @@ export function shootBow(ps) {
 // Called when the down time ran out with nobody lifting them.
 export function gbiDied(ps) {
   ps.rounds = 0; ps.beacons = 0; if (!ps.gbi) return;
-  ps.gbi.load = gearDied(ps.gbi.load); ps.gbi.bow = newBow(0); ps.gbi.kit = kitLost(ps.gbi.kit); ps.gbi.fx = newEffects(); syncGear(ps);          // a running drink ends with you
+  ps.gbi.load = gearDied(ps.gbi.load); ps.gbi.bow = newBow(0); ps.gbi.kit = kitLost(ps.gbi.kit); ps.gbi.fx = newEffects(); ps.gbi.trip = newTrip(); ps.gbi.calm = false; syncGear(ps);          // a running drink or trip ends with you
 }
 // the safe house (shared/safehouse.js): what the server owns of a Going back in player's ammo and consumables, given (a buy, or a take from the stash) or taken
 // (a put into the stash), `n` at a time, within the same caps as a pack; ammo only for a weapon carried. Returns whether anything changed. The wallet and the
 // stash are the browser's (the City's), as in the City; the server keeps the counts the fight runs on.
-export const GBI_COUNTED = ["rounds", "bolts", "flash", "mine", "wire", "beacon", "med", "old", "spicy"];
+const KIT_IDS = ["flash", "mine", "wire", "med", "old", "spicy", ...TRIPS];
+export const GBI_COUNTED = ["rounds", "bolts", "beacon", ...KIT_IDS];
 export function gbiGive(ps, id, n = 1) {
   if (!ps.gbi || isDown(ps) || !(n > 0)) return false;
   if (id === "rounds") { if (!carries(ps.gbi.load, "gun") || ps.rounds >= MAX_ROUNDS) return false; ps.rounds = Math.min(MAX_ROUNDS, ps.rounds + n); return true; }
   if (id === "bolts") { if (!carries(ps.gbi.load, "crossbow") || ps.gbi.bow.bolts >= MAX_BOLTS) return false; ps.gbi.bow = addBolts(ps.gbi.bow, n); return true; }
   if (id === "beacon") { if (ps.beacons >= MAX_BEACONS) return false; ps.beacons = Math.min(MAX_BEACONS, ps.beacons + n); return true; }
-  if (["flash", "mine", "wire", "med", "old", "spicy"].includes(id)) { const k = ps.gbi.kit; if ((k.n[id] || 0) >= KIT_MAX[id]) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: Math.min(KIT_MAX[id], (k.n[id] || 0) + n)}}; return true; }
+  if (KIT_IDS.includes(id)) { const k = ps.gbi.kit; if ((k.n[id] || 0) >= KIT_MAX[id]) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: Math.min(KIT_MAX[id], (k.n[id] || 0) + n)}}; return true; }
   return false;
 }
 export function gbiTake(ps, id, n = 1) {
@@ -72,7 +74,7 @@ export function gbiTake(ps, id, n = 1) {
   if (id === "rounds") { if (ps.rounds < n) return false; ps.rounds -= n; return true; }
   if (id === "bolts") { if (ps.gbi.bow.bolts < n) return false; ps.gbi.bow = {...ps.gbi.bow, bolts: ps.gbi.bow.bolts - n}; return true; }
   if (id === "beacon") { if (ps.beacons < n) return false; ps.beacons -= n; return true; }
-  if (["flash", "mine", "wire", "med", "old", "spicy"].includes(id)) { const k = ps.gbi.kit; if (!((k.n[id] || 0) >= n)) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: k.n[id] - n}}; return true; }
+  if (KIT_IDS.includes(id)) { const k = ps.gbi.kit; if (!((k.n[id] || 0) >= n)) return false; ps.gbi.kit = {...k, n: {...k.n, [id]: k.n[id] - n}}; return true; }
   return false;
 }
 export const isDown = ps => downed(ps.hp);
@@ -92,7 +94,7 @@ export function tick(ps, dt, now) {
   if (isDown(ps)) { if (now - ps.downAt >= DOWNED_S) { ps.stats.deaths++; ps.hp = newHealth(); ps.immUntil = now + IMMUNE_S; return "respawn"; } return null; }
   ps.hp = regen(ps.hp, now, dt);
   if (ps.cloak) ps.cloak = cloakTick(ps.cloak, dt);
-  if (ps.gbi) { ps.gbi.bow = bowTick(ps.gbi.bow, dt); ps.gbi.fx = fxTick(ps.gbi.fx, now); }
+  if (ps.gbi) { ps.gbi.bow = bowTick(ps.gbi.bow, dt); ps.gbi.fx = fxTick(ps.gbi.fx, now); ps.gbi.trip = tripTick(ps.gbi.trip, now); }
   return null;
 }
 // a teammate lifts them (the caller has checked who and where): 50 HP, safe for a moment
@@ -112,6 +114,13 @@ export function drinkBrew(ps, kind, now) {
   if (!ps.gbi || isDown(ps) || !BREWS.includes(kind) || !((ps.gbi.kit.n[kind] || 0) > 0)) return false;
   ps.gbi.kit = {...ps.gbi.kit, n: {...ps.gbi.kit.n, [kind]: ps.gbi.kit.n[kind] - 1}}; ps.gbi.fx = fxDrink(ps.gbi.fx, kind, now).e; return true;
 }
+// ---- the trips (shared/trips.js), Going back in only: the server owns the count and the trip running, so a Green Leaf player is nobody's target until they
+// kill a monster (a room's monsters are the server's; it ends their calm for the rest of the trip). The speed, the noise and the rest stay the page's.
+export function takeTrip(ps, kind, now) {
+  if (!ps.gbi || isDown(ps) || !TRIPS.includes(kind) || !((ps.gbi.kit.n[kind] || 0) > 0)) return false;
+  ps.gbi.kit = {...ps.gbi.kit, n: {...ps.gbi.kit.n, [kind]: ps.gbi.kit.n[kind] - 1}}; ps.gbi.trip = tripTake(ps.gbi.trip, kind, now); ps.gbi.calm = kind === "leaf"; return true;
+}
+export const calmNow = (ps, now) => !!(ps.gbi && ps.gbi.calm && tripPassive(ps.gbi.trip, now));
 // starved in a run (the page's hunger reached 0 with a Spicy Brew running): a death by the mode's rule, now (the caller applies gbiDied and the respawn)
 export function starve(ps, now) { if (!ps.gbi || isDown(ps)) return false; ps.hp = {hp: 0, hurtAt: now}; ps.downAt = now - DOWNED_S; ps.stats.downs++; return true; }
 // a lift with a med kit (the lifter's): they stand at 100 instead of 50, and the lifter's kit is used. False (and nothing used) when the lifter has none.
