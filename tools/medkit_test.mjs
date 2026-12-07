@@ -1,6 +1,7 @@
 // Going back in's med kit, solo (docs/ITEMS.md 6.1; the owner, 2026-12-06). A run from the store doors; in L4's first chamber its own med kit lies on the floor and
-// is taken once; a tap of Q still throws a flash-vial; a hold of Q for 2.5 s gives +60 HP and starts regeneration at once, at a crouch's pace and with nothing used
-// from your hands; letting go early keeps it; it is refused at 95 HP or more; the safe house sells it for $12, the stash keeps it, two at most; a death takes it.
+// is taken once; a tap of Q still throws a flash-vial; holding Q opens the support ring, where the med kit is chosen; then a tap starts it, and 2.5 s later it gives
+// +60 HP and starts regeneration at once, at a crouch's pace and with nothing used from your hands; a second press of Q, or a hit, stops it and keeps it; it is
+// refused at 95 HP or more; the safe house sells it for $12, the stash keeps it, two at most; a death takes it. (The ring is the owner's choice, 2026-12-07.)
 // Needs Playwright + Chromium and internet for three.js from unpkg. Usage: node tools/medkit_test.mjs
 import {createRequire} from "node:module";
 import fs from "node:fs";
@@ -19,8 +20,9 @@ const until = (fn, arg, ms = 30000) => page.waitForFunction(fn, arg, {timeout: m
 const away = () => page.evaluate(() => { const g = window.__game; g.P.imm = 1e6; g.monsters.forEach(m => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.path = []; m.wait = 1e9; m.pos.set(900, m.fy, 900); }); });          // the wave kept off, and you out of its reach
 const st = () => page.evaluate(() => { const g = window.__game; return {hp: Math.round(g.HP.h.hp), med: g.GB.kit.n.med || 0, flash: g.GB.kit.n.flash, on: g.MED.on, money: g.NEEDS.money}; });
 const hurtTo = hp => page.evaluate(hp => { const g = window.__game; g.HP.h = {hp, hurtAt: performance.now() / 1000}; }, hp);
-// the page's own clock runs the hold: simulate the frames (sim ticks update(), which ticks the kit)
-const hold = (s, down = true) => page.evaluate(([s, down]) => { const g = window.__game; if (down) g.qDown(); g.MED.at -= 0.4; for (let t = 0; t < s; t += 0.05) g.sim(0.05, t); }, [s, down]);
+// the page's own clock runs the kit: simulate the frames (sim ticks update(), which ticks it). A tap is a press and a release.
+const tap = () => page.evaluate(() => { const g = window.__game; g.qDown(); g.qUp(); });
+const run = s => page.evaluate(s => { const g = window.__game; for (let t = 0; t < s; t += 0.05) g.sim(0.05, t); }, s);
 try {
   await page.goto(`http://localhost:${srv.port}/`); await page.evaluate(k => { try { localStorage.removeItem(k); } catch (e) {} }, STASH_KEY);
   await page.click("#l-solo"); await page.waitForFunction(() => window.__game && !document.getElementById("load"), null, {timeout: 240000});
@@ -39,27 +41,34 @@ try {
   const f0 = (await st()).flash;
   await page.keyboard.down("KeyQ"); await page.keyboard.up("KeyQ"); await page.waitForTimeout(100);
   check("a tap of Q throws a flash-vial (and keeps the kit)", (await st()).flash === f0 - 1 && (await st()).med === 1, JSON.stringify(await st()));
+  // the ring: hold Q, move to the med kit, let go
+  await away();
+  const ring = await page.evaluate(() => { const g = window.__game; g.qDown(); g.QR.at -= 0.4; g.qTick(); const open = g.QR.ring, items = g.qRing(); while (g.qRing()[g.QR.sel] !== "med") g.qMove(1); g.qUp(); return {open, items, sel: g.GB.qSel, f: g.GB.kit.n.flash}; });
+  check("holding Q opens the ring (flash-vial, med kit); letting go on the med kit chooses it and uses nothing", ring.open && ring.items.join() === "flash,med" && ring.sel === "med" && ring.f === f0 - 1, JSON.stringify(ring));
   // refused at 95 or more
-  await away();
-  await hurtTo(97); await hold(0.2); await page.evaluate(() => window.__game.qUp());
+  await hurtTo(97); await tap();
   check("at 97 HP it is refused, and kept", (await st()).med === 1 && !(await st()).on);
-  // let go early: kept
+  // a second press stops it: kept
   await away();
-  await hurtTo(30); await hold(1.0);
+  await hurtTo(30); await tap(); await run(1.0);
   const mid = await st(), pace = await page.evaluate(() => { const g = window.__game; g.HELD.item = "gun"; const r0 = g.LT.rounds; return g.usePrimary() === false && g.LT.rounds === r0; });
-  check("holding it: the bar is on, partway", mid.on && mid.hp === 30, JSON.stringify(mid));
+  check("a tap starts it: the bar is on, partway", mid.on && mid.hp === 30, JSON.stringify(mid));
   check("and what you hold does nothing meanwhile (the ray keeps its rounds)", pace);
+  await page.evaluate(() => window.__game.qDown());
+  check("a second press of Q stops it: kept, and nothing healed", (await st()).med === 1 && (await st()).hp === 30 && !(await st()).on, JSON.stringify(await st()));
   await page.evaluate(() => window.__game.qUp());
-  check("letting go early keeps it and heals nothing", (await st()).med === 1 && (await st()).hp === 30 && !(await st()).on, JSON.stringify(await st()));
+  // a hit stops it too
+  await tap(); await run(0.5); await page.evaluate(() => { const g = window.__game; g.P.imm = 0; g.applyHit(10); g.P.imm = 1e6; });
+  check("a hit stops it: kept", (await st()).med === 1 && !(await st()).on && (await st()).hp === 20, JSON.stringify(await st()));
   // you move at a crouch's pace while you use it
   await away();
   const start = await page.evaluate(() => [window.__game.P.p.x, window.__game.P.p.z]);          // both walks from the same spot, a quarter-second each
-  const walked = on => page.evaluate(([on, [sx, sz]]) => { const g = window.__game; g.P.p.set(sx, g.S.floor + 0.02, sz); g.P.v.set(0, 0, 0); if (on) { g.qDown(); g.MED.at -= 0.4; g.sim(0.05, 0); g.P.p.set(sx, g.S.floor + 0.02, sz); } const x0 = g.P.p.x, z0 = g.P.p.z; g.keys.KeyW = true; for (let i = 0; i < 5; i++) g.sim(0.05, i); g.keys.KeyW = false; const d = Math.hypot(g.P.p.x - x0, g.P.p.z - z0); if (on) g.qUp(); return d; }, [on, start]);
+  const walked = on => page.evaluate(([on, [sx, sz]]) => { const g = window.__game; g.P.p.set(sx, g.S.floor + 0.02, sz); g.P.v.set(0, 0, 0); if (on) { g.qDown(); g.qUp(); g.sim(0.05, 0); g.P.p.set(sx, g.S.floor + 0.02, sz); } const x0 = g.P.p.x, z0 = g.P.p.z; g.keys.KeyW = true; for (let i = 0; i < 5; i++) g.sim(0.05, i); g.keys.KeyW = false; const d = Math.hypot(g.P.p.x - x0, g.P.p.z - z0); if (on) { g.qDown(); g.qUp(); } return d; }, [on, start]);
   const slow = await walked(true), quick = await walked(false);
   check("you move at a crouch's pace while you use it", slow > 0.1 && slow < quick * 0.7, JSON.stringify({slow, quick, s: await st()}));
   // a 2.5 s hold: +60, and regeneration starts at once
   await away();
-  await hurtTo(30); await hold(2.7);
+  await hurtTo(30); await tap(); await run(2.7);
   const done = await st();
   check("held 2.5 s: +60 HP and the kit is used", done.med === 0 && done.hp >= 90 && done.hp <= 92 && !done.on, JSON.stringify(done));
   const r0 = await page.evaluate(() => window.__game.HP.h.hp); await page.evaluate(() => { for (let t = 0; t < 2; t += 0.05) window.__game.sim(0.05, t); });

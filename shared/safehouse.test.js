@@ -35,7 +35,7 @@ test("standing in the safe house's zone, and not outside it", () => {
 });
 
 test("the shop: ammo and consumables at the Market's prices; ammo needs its weapon, a full pocket and an empty wallet refuse", () => {
-  assert.deepEqual(SHOP.map(i => [i.id, i.price]), [["rounds", 2], ["bolts", 1], ["nails", 1], ["darts", 3], ["propane", 4], ["battery_pack", 5], ["hydraulic", 3], ["car_battery", 4], ["rocket", 8], ["flash", 5], ["mine", 6], ["wire", 10], ["beacon", 6], ["med", 12]]);
+  assert.deepEqual(SHOP.map(i => [i.id, i.price]), [["rounds", 2], ["bolts", 1], ["nails", 1], ["darts", 3], ["propane", 4], ["battery_pack", 5], ["hydraulic", 3], ["car_battery", 4], ["rocket", 8], ["flash", 5], ["mine", 6], ["wire", 10], ["beacon", 6], ["med", 12], ["old", 5], ["spicy", 7]]);
   assert.deepEqual(canBuy(shopItem("bolts"), 10, w => w === "crossbow"), {ok: true});
   assert.deepEqual(canBuy(shopItem("nails"), 10, w => w === "crossbow"), {ok: false, why: "weapon"});
   assert.deepEqual(canBuy(shopItem("flash"), 4), {ok: false, why: "money"});

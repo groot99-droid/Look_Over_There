@@ -10,6 +10,7 @@ import {FLOORS} from "../shared/world.js";
 import {safeHouseOf} from "../shared/safehouse.js";
 import {MAX_BOLTS} from "../shared/crossbow.js";
 import {MAX as KIT_MAX} from "../shared/consumables.js";
+import * as PS from "./playerstate.js";
 
 function client(port) {
   const ws = new WebSocket(`ws://localhost:${port}/ws`), inbox = [], waiters = [];
@@ -90,5 +91,25 @@ test("the first chamber's med kit in a room: taken once, by one player", async (
   a.send({t: "loot", k: "med", i: 0}); await a.next(m => m.t === "me" && m.kit.n.med === 1);
   b.send({t: "loot", k: "med", i: 0}); await sleep(200);
   assert.equal(room.players.get(b.id).ps.gbi.kit.n.med, 0, "gone once taken"); assert.deepEqual(room.loot[first].meds, [a.id]);
+  a.ws.close(); b.ws.close(); await srv.close();
+});
+
+// the brews in a room (docs/ITEMS.md 6.2 and 7.5): the server owns the count and the drinks running, so an Old Brew takes its 5% off the hits it decides; a
+// starving (the page's hunger, with a Spicy Brew running) is a death by the mode's rule, which ends every drink and takes what you carried
+test("the brews in a room: bought, drunk, an Old Brew takes 5% off a hit, a starving is a death that clears the drinks", async () => {
+  const srv = await createServer({countdownMs: 60}), {ps: [a, b], room} = await party(srv, "SH5");
+  at(a, SAFE, house.spots.shop[0], house.spots.shop[2]); await sleep(150);
+  const A = room.players.get(a.id).ps, now = () => Date.now() / 1000;
+  a.send({t: "buy", id: "old"}); await a.next(m => m.t === "me" && m.kit.n.old === 1);
+  a.send({t: "buy", id: "spicy"}); await a.next(m => m.t === "me" && m.kit.n.spicy === 1);
+  for (let i = 0; i < 6; i++) a.send({t: "buy", id: "old"}); await sleep(200); assert.equal(A.gbi.kit.n.old, KIT_MAX.old, "five at most"); a.inbox.length = 0;
+  a.send({t: "drink", kind: "nothing"}); await sleep(100); assert.equal(A.gbi.fx.drinks.length, 0, "no such brew: nothing");
+  a.send({t: "drink", kind: "old"}); await a.next(m => m.t === "me" && m.kit.n.old === KIT_MAX.old - 1);
+  assert.equal(A.gbi.fx.drinks.length, 1, "one running");
+  A.hp = {hp: 100, hurtAt: 0}; assert.ok(PS.hit(A, 35, now())); assert.equal(A.hp.hp, 66.75, "a 35 hit costs 33.25");
+  a.inbox.length = 0; a.send({t: "drink", kind: "spicy"}); await a.next(m => m.t === "me" && m.kit.n.spicy === 0);
+  a.send({t: "drink", kind: "spicy"}); await sleep(150); assert.equal(A.gbi.fx.drinks.length, 2, "none left: nothing drunk");
+  a.inbox.length = 0; a.send({t: "starve"}); await a.next(m => m.t === "me" && m.respawn === 1);
+  assert.equal(A.gbi.fx.drinks.length, 0, "the death ends every drink"); assert.equal(A.gbi.kit.n.old, 0, "and takes the brews carried");
   a.ws.close(); b.ws.close(); await srv.close();
 });
