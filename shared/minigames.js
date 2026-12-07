@@ -1,4 +1,4 @@
-// Mini-games throughout the world (docs/MINIGAMES.md): the catalog of all 26, where each one stands, and what a result pays. Pure: no DOM, no Math.random.
+// Mini-games throughout the world (docs/MINIGAMES.md): the catalog of all 29, where each one stands, and what a result pays. Pure: no DOM, no Math.random.
 // Every game is a timing or logic overlay (rules in shared/mg_<id>.js, view in mg/<id>.js, both loaded by mg/host.js). None reads a physics object
 // (docs/PHYSICS.md: nothing that pays may), and the money is the City's in-game money only (docs/WORLD.md: no real-money gambling).
 //
@@ -8,11 +8,15 @@
 //   - every game has a cap: what it can pay in one City day, first clears and winnings included. At the cap a skill game pays $0 and a table is shut.
 
 // kind: skill (timing) | puzzle (logic) | lock | hack | wager. `verb` completes the prompt "Press F to ...". pay: {min, max, first?, cap} or, for a wager, {maxWin, cap}.
+// extra: {arcade: true} (played on the computer) | {world: true, scene} (played in the 3D world, in that scene: see WORLD below).
 const G = (id, title, kind, verb, what, pay, where, extra = {}) => ({id, title, kind, verb, what, pay, where, ...extra});
 export const STAKE = {min: 1, max: 10, steps: [1, 2, 5, 10]};          // a wager's stake: the player picks one of `steps` they can afford
 export const GAMES = [
-  G("lockpick", "Lock pick", "lock", "pick the lock", "Lift each pin to its set point and set it while the tension is in the band. Picks can snap.", {min: 3, max: 10, first: 15, cap: 30}, "vents on the Going back in floors; the key room"),
-  G("hack", "Hack terminal", "hack", "hack the terminal", "Find the route through the terminal before the trace finds you.", {min: 3, max: 12, first: 15, cap: 30}, "card readers and the control room in Secret Operations; the computers of Right Door, Wrong Exit's finale"),
+  G("lockpick", "Lock pick", "lock", "pick the lock", "Lift each pin to its set point and set it while the tension is in the band. Picks can snap.", {min: 3, max: 10, first: 15, cap: 30}, "the key room"),
+  G("padlock", "Padlock", "lock", "pick the padlock", "A small brass lock: fewer pins and a quicker needle than a door. Lift each pin to its set point and set it in the band.", {min: 2, max: 8, first: 12, cap: 24}, "the locked shed in the meadow"),
+  G("vent_grille", "Vent grille", "lock", "pick the grille's latch", "The latch behind a vent grille: a flimsy tool, only two picks and a pick may snap at the first slip.", {min: 4, max: 11, first: 16, cap: 30}, "the vents of Going back in"),
+  G("cell_door", "Cell door", "lock", "pick the cell door", "A heavy cell lock: more pins and a slow needle in a narrow band, with four picks and time to be careful.", {min: 4, max: 12, first: 18, cap: 30}, "the cell beside the control room in Secret Operations"),
+  G("hack", "Hack terminal", "hack", "hack the terminal", "Three boards in a row: outrun the trace, fetch the keys for the firewalls, slip past the security bots.", {min: 3, max: 12, first: 15, cap: 30}, "card readers and the control room in Secret Operations; the computers of Right Door, Wrong Exit's finale"),
   G("wires", "Wire splice", "puzzle", "splice the wires", "Join each wire to its own colour without crossing a live one.", {min: 2, max: 8, first: 12, cap: 24}, "breaker boxes; the puzzle spots of Going back in"),
   G("safe", "Safe cracking", "lock", "crack the safe", "Turn the dial and feel for each number of the combination.", {min: 4, max: 12, first: 18, cap: 30}, "the stash on the hotel roof and in each safe house"),
   G("cards", "Dealer's table", "wager", "sit at the dealer's table", "Twenty-one against the dealer: closer to 21 wins, over 21 loses.", {maxWin: 1.5, cap: 30}, "the three dealers in the hotel lobby"),
@@ -21,27 +25,30 @@ export const GAMES = [
   G("arcade_corridor", "Corridor", "skill", "play Corridor", "Run the corridors and pick up fuses without crossing your own trail.", {min: 2, max: 8, cap: 16}, "the apartment computer, GAMES", {arcade: true}),
   G("arcade_sweep", "Anomaly sweep", "puzzle", "play Anomaly sweep", "Clear the floor plan without opening a room that has an anomaly in it.", {min: 2, max: 10, cap: 20}, "the apartment computer, GAMES", {arcade: true}),
   G("arcade_filing", "Filing", "skill", "play Filing", "Sort each form into the right tray before the stack falls over.", {min: 2, max: 8, cap: 16}, "the apartment computer, GAMES", {arcade: true}),
-  G("pg_swing", "Swing", "skill", "ride the swing", "Push at the top of each swing: the higher, the more it pays.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_slide", "Slide", "skill", "go down the slide", "Lean into each bend and beat the clock to the bottom.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_seesaw", "Seesaw", "skill", "ride the seesaw", "Keep it level against a weight that keeps shifting.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_merry_go_round", "Merry-go-round", "skill", "spin the merry-go-round", "Spin it up, then hold on as it tries to throw you.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_monkey_bars", "Monkey bars", "skill", "cross the monkey bars", "Reach for each rung in time and cross without dropping.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_sandbox", "Sandbox", "skill", "dig in the sandbox", "Dig where the sand sounds hollow and find what is buried.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_spring_riders", "Spring riders", "skill", "ride a spring rider", "Ride out the bucking: a race between the three.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("pg_climbing_frame", "Climbing frame", "skill", "climb the frame", "Pick each hold and race to the deck.", {min: 2, max: 6, cap: 12}, "the playground"),
-  G("freethrow", "Free throws", "skill", "shoot hoops", "Set the angle, stop the power meter, sink as many as you can.", {min: 2, max: 8, cap: 16}, "the basketball court (sports)"),
-  G("rally", "Rally", "skill", "play a rally", "Serve, then meet each return in time and keep the rally going.", {min: 2, max: 8, cap: 16}, "the tennis court (sports)"),
-  G("lap", "Timed lap", "skill", "run a timed lap", "Brake before the bend, accelerate out of it, beat the lap time.", {min: 2, max: 10, cap: 20}, "the racetrack's start line"),
-  G("stones", "Stacking stones", "puzzle", "stack the stones", "Stack the stones by size without toppling the pile.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("ring", "Mushroom ring", "puzzle", "step into the mushroom ring", "Watch the mushrooms light, then step on them in the same order.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("doorframe", "Lone door frame", "puzzle", "study the door frame", "Walk round it and through it in the order the frame shows.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
-  G("hopscotch", "Hopscotch", "puzzle", "play hopscotch", "Hop the grid: one foot or two, and never the square with the stone on it.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills"),
+  G("pg_swing", "Swing", "skill", "ride the swing", "Push at the top of each swing: the higher, the more it pays.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_slide", "Slide", "skill", "go down the slide", "Lean into each bend and beat the clock to the bottom.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_seesaw", "Seesaw", "skill", "ride the seesaw", "Keep it level against a weight that keeps shifting.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_merry_go_round", "Merry-go-round", "skill", "spin the merry-go-round", "Spin it up, then hold on as it tries to throw you.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_monkey_bars", "Monkey bars", "skill", "cross the monkey bars", "Reach for each rung in time and cross without dropping.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_sandbox", "Sandbox", "skill", "dig in the sandbox", "Dig where the sand sounds hollow and find what is buried.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_spring_riders", "Spring riders", "skill", "ride a spring rider", "Ride out the bucking: a race between the three.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("pg_climbing_frame", "Climbing frame", "skill", "climb the frame", "Pick each hold and race to the deck.", {min: 2, max: 6, cap: 12}, "the playground", {world: true, scene: "playground"}),
+  G("freethrow", "Free throws", "skill", "shoot hoops", "Set the angle, stop the power meter, sink as many as you can.", {min: 2, max: 8, cap: 16}, "the basketball court (sports)", {world: true, scene: "sports"}),
+  G("rally", "Rally", "skill", "play a rally", "Serve, then meet each return in time and keep the rally going.", {min: 2, max: 8, cap: 16}, "the tennis court (sports)", {world: true, scene: "sports"}),
+  G("lap", "Timed lap", "skill", "run a timed lap", "Brake before the bend, accelerate out of it, beat the lap time.", {min: 2, max: 10, cap: 20}, "the racetrack's start line", {world: true, scene: "racetrack"}),
+  G("stones", "Stacking stones", "puzzle", "stack the stones", "Stack the stones by size without toppling the pile.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("ring", "Mushroom ring", "puzzle", "step into the mushroom ring", "Watch the mushrooms light, then step on them in the same order.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("doorframe", "Lone door frame", "puzzle", "study the door frame", "Walk round it and through it in the order the frame shows.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
+  G("hopscotch", "Hopscotch", "puzzle", "play hopscotch", "Hop the grid: one foot or two, and never the square with the stone on it.", {min: 2, max: 8, first: 12, cap: 24}, "the endless hills", {world: true, scene: "endless_hills"}),
   G("mirror", "The right mirror", "puzzle", "look into the mirrors", "One reflection is right. Find what is wrong in each of the others.", {min: 3, max: 10, first: 15, cap: 25}, "the mirror bathroom"),
 ];
 const BY_ID = new Map(GAMES.map(g => [g.id, g]));
 export const game = id => BY_ID.get(id) || null;
 export const isWager = g => !!g && g.kind === "wager";
-export const ARCADE = GAMES.filter(g => g.arcade);                               // played on the apartment computer: no place in the world
+export const ARCADE = GAMES.filter(g => g.arcade);
+// `world: true` marks a game that is played in the 3D world (docs/MINIGAMES.md, "In-world activities"): mg/world.js carries the player to the equipment and mg/w_<id>.js draws it,
+// with `scene` the scene the equipment stands in. The overlay (mg/<id>.js) stays for the gallery, for `?mgui=1` and for a scene that cannot take the activity.
+export const WORLD = GAMES.filter(g => g.world);                               // played on the apartment computer: no place in the world
 // The puzzle spots no game claims by name (the pools, the mazes, the tree house, ...) take one of these, chosen by the spot's own name: the same game there every visit.
 export const ROTATION = ["wires", "stones", "ring", "hopscotch", "mirror", "doorframe"];
 export const LEVELS = {min: 1, max: 5};
@@ -60,7 +67,7 @@ const GBI_LEVEL = {L4: 1, L3: 2, L2: 3, L1: 4, B1: 5};                          
 function gameOf(scene, s) {
   const gbi = /^gbi_/.test(scene);
   switch (s.kind) {
-    case "vent": return "lockpick";
+    case "vent": return "vent_grille";                                                  // the vents of Going back in: a latch behind a grille (the lock base: shared/lockbase.js)
     case "computer": return "hack";
     case "reader": return "hack";
     case "breaker": return "wires";
@@ -87,11 +94,23 @@ function levelOf(scene, s) {
   return 1 + hash(scene + "/" + s.name + "/level") % 3;
 }
 const ok3 = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+// Places the world files have no spot for yet, by explicit coordinate (never a change to collision data or to shared/farway.scenes.js; shared/minigames.test.js checks each one stands
+// on open ground). The meadow's shed is locked until its addon (docs/WORLD.md, "Dreamcore forest and house"); its padlock hangs at the front corner, 2.8 m from the door's own
+// spot (MEADOW.shed.door in shared/forest.js: [-11, -30], reach 2.4) so the door still says it is locked there. reach 2.2 keeps the two prompts apart.
+const EXTRA = {meadow: [{game: "padlock", name: "Shed_padlock", at: [-11, 0, -27.2], reach: 2.2, level: 2}]};
+const CELL_DOOR_IN = 0.7;                                                        // the cell door's lock stands this far in front of its hinge (x), the cell's side
 // Where the games stand in a scene: [{game, at: [x, y, z], reach, prompt, level, spot, flag?}]. `doc` is world/<sceneId>.json as fetched (only its `spots` are read).
 // `spot` names the place ("<scene>/<spot name>"): the first clear and anything a win opens are remembered by it. A spot that is malformed is left out, never guessed.
 export function placements(sceneId, doc) {
   const out = [], spots = doc && Array.isArray(doc.spots) ? doc.spots : [];
   if (typeof sceneId !== "string") return out;
+  // Locks that are not a `spots` record (docs/MINIGAMES.md, "The lock base"). They come first, so near them they win over a spot that is close by.
+  // The cell door is data: the scene file's own door that says `puzzle: "cell"` (world/control_room.json, DoorLeaf_cell, locked, opens from inside). It stands just inside the cell, at the hinge.
+  for (const d of doc && Array.isArray(doc.doors) ? doc.doors : []) {
+    if (!d || d.puzzle !== "cell" || typeof d.name !== "string" || !ok3(d.hinge)) continue;
+    out.push({game: "cell_door", at: [d.hinge[0] + CELL_DOOR_IN, d.hinge[1], d.hinge[2]], reach: 1.5, prompt: `Press F to ${BY_ID.get("cell_door").verb}`, level: 3, spot: `${sceneId}/${d.name}`});
+  }
+  for (const x of EXTRA[sceneId] || []) out.push({game: x.game, at: [...x.at], reach: x.reach, prompt: `Press F to ${BY_ID.get(x.game).verb}`, level: x.level, spot: `${sceneId}/${x.name}`});
   for (const s of spots) {
     if (!s || typeof s.kind !== "string" || typeof s.name !== "string" || !ok3(s.position)) continue;
     const id = gameOf(sceneId, s), g = id && BY_ID.get(id); if (!g) continue;
