@@ -16,14 +16,14 @@ const settled = id => page.waitForFunction(i => window.__game.S.id === i && !win
 const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__game.sim(0.05, i); }, n);
 const st = () => page.evaluate(() => { const g = window.__game, r = g.ROCKET.st, m = g.monsters; return {owned: g.owned(), held: g.HELD.item, rockets: r.rockets, cool: +r.cool.toFixed(2), flights: g.ROCKET.flights.length, mists: g.ROCKET.mists.length, mons: m.length, kills: g.GB.wave && g.GB.wave.kills, stash: g.GB.load && g.GB.load.stash, hp: g.HP.h.hp}; });
 // stand somewhere open facing a clear line of `clear` m (at eye and at body height); monster 0 is d0 m ahead, monster 1 d1 m ahead, monster 2 `back` m behind you; their speeds are zero
-// The line ahead (0 to `clear` m) and the spot behind are clear of the hazards too: a hazard kills a monster that is not on its rounds (shared/hazards.js hazardKills), and a moving part in the line would stop the rocket short.
+// The line ahead (0 to `clear` m) is walkable floor (no hole, pool or drop: the self-hit check stands you 9 m along it), and it and the spot behind are clear of the hazards: a hazard kills a monster that is not on its rounds (shared/hazards.js hazardKills), and a moving part in the line would stop the rocket short.
 const stage = ({d0, d1, back = 900, clear = 16}) => page.evaluate(({d0, d1, back, clear}) => {
   const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 20000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
     const o = [x, g.S.floor + g.P.eye, z], d = [fx, 0, fz];
     if (!g.rayClear(o, d, clear + 0.5) || !g.rayClear([x, g.S.floor + 1.0, z], d, clear + 0.5) || g.collide({x: x + fx * d0, y: g.S.floor + 0.02, z: z + fz * d0}) || g.collide({x, y: g.S.floor + 0.02, z})) continue;
-    let safe = true; for (let k = 0; k <= clear && safe; k += 0.5) safe = g.clearOfHazards([x + fx * k, z + fz * k]);
+    let safe = true; for (let k = 0; k <= clear && safe; k += 0.5) { const c = g.cellOf(x + fx * k, z + fz * k); safe = c >= 0 && !!g.S.nav[c] && g.clearOfHazards([x + fx * k, z + fz * k]); }          // floor all the way: the self-hit check stands you 9 m along it
     if (!safe || (back < 800 && !g.clearOfHazards([x - fx * back, z - fz * back]))) continue;
     g.P.p.set(x, g.S.floor + 0.02, z); g.P.v.set(0, 0, 0); g.P.yaw = a; g.P.pitch = 0; g.P.imm = 1e9;
     g.monsters.forEach((m, i) => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0}; m.state = "patrol"; m.stunT = 0; m.slowT = 0; m.hp = m.cfg.hp; const k = i === 0 ? d0 : i === 1 ? d1 : null; if (k !== null && k !== undefined) m.pos.set(x + fx * k, m.fy, z + fz * k); else if (back < 800) m.pos.set(x - fx * back, m.fy, z - fz * back); else m.pos.set(x + 900, m.fy, z + 900); });
