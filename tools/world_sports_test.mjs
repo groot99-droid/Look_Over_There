@@ -97,8 +97,8 @@ try {
     check("Left slides you into the left lane: the state's lane is 0 and the camera moved with you", iL.st.lane === 0 && iL.cam[0] < -16, JSON.stringify({lane: iL.st.lane, x: iL.cam[0]}));
     await pg.keyboard.press("ArrowRight"); await pg.keyboard.press("ArrowRight"); await pg.waitForFunction(() => window.__game.MG.w.view.eyeX > -11.5, null, {timeout: T, polling: "raf"}); const iR0 = await info();
     check("Right twice: the right lane (2), and the camera is over it", iR0.st.lane === 2 && iR0.cam[0] > -11.5, JSON.stringify({lane: iR0.st.lane, x: iR0.cam[0]}));
-    // serve, and look at the ball on its way to the wall
-    await pg.keyboard.press("Space"); await pg.waitForFunction(() => window.__game.MG.w.state.phase === "out" && window.__game.MG.w.state.u > 0.35, null, {timeout: T, polling: "raf"}); await shot("rally_2_out");
+    // serve, and look at the ball on its way to the wall: 60% of the way out (t = u / leg, shared/mgw_rally.js ballAt) is about 2 m past the net
+    await pg.keyboard.press("Space"); await pg.waitForFunction(() => window.__game.MG.w.state.phase === "out" && window.__game.MG.w.state.u / window.__game.MG.w.state.leg > 0.6, null, {timeout: T, polling: "raf"}); await shot("rally_2_out");
     const bo = await pg.evaluate(() => { const v = window.__game.MG.w.view, w = new v.ball.position.constructor(); v.ball.getWorldPosition(w); return w.toArray(); });
     check("A serves: the ball is out over the net on its way to the wall", bo[2] < 5 && bo[2] > -5, JSON.stringify(bo));
     // play: hold the lane the rules chose and swing when the ball is due; every key a real press
