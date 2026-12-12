@@ -1,6 +1,6 @@
 # esc-ZINE99
 
-The game was called Look Over There until 2026-12-06 (the owner's decision); that name now belongs to the showroom on L4. esc-ZINE99's eleven games are coming in as places in the world.
+The game was called Look Over There until 2026-12-06 (the owner's decision); that name now belongs to the showroom on L4. esc-ZINE99's eleven games are places in the world, each behind its own door (below).
 
 
 A walkable multi-level Backrooms building (flooded poolrooms, office maze, white plaster room, the "Look Over There" showroom, the parking lot), built in Blender and served as a static three.js page.
@@ -31,19 +31,19 @@ Models are in `monsters/`; the two Meshy exports that came with their own animat
 
 ## esc-ZINE99's games
 
-The owner, 2026-12-06: the game is called esc-ZINE99, and the eleven games of the esc-ZINE99 repository (`groot99-droid/esc-ZINE99`) are parts of it. Each has a door in a place that fits it (`shared/zine99.js`); F there opens the game's own loading screen, menu and playable 2D and 1D modes over the world, and leaving it brings you back out in front of the door. Dr. Tox comes in four episodes, four doors on the street of jobs. In a party room each player plays their own copy, and the party list shows which game you are in. No 3D scene of these games is built yet.
+The owner, 2026-12-06: the game is called esc-ZINE99, and the eleven games of the esc-ZINE99 repository (`groot99-droid/esc-ZINE99`) are parts of it. Each has a door in a place that fits it (`shared/zine99.js`); F there opens the game's own loading screen, menu and playable 2D and 1D modes over the world, and leaving it brings you back out in front of the door. Dr. Tox comes in four episodes, four doors on the street of jobs. In a party room each player plays their own copy, and the party list shows which game you are in. A door marked solo stands in a place a room cannot go (the mall, the laboratory, the museum). No 3D scene of these games is built yet.
 
 | Game | Door |
 |---|---|
-| The Stuffed Ones | the mall's entrance |
+| The Stuffed Ones | the mall's entrance (solo) |
 | Behind the Peephole | hotel floor 2, the corridor |
 | Missing Campsites | the dreamcore forest |
 | The Redacted Testament of Lira Calyx | the Overworld's endless hills |
 | WrymWretch | the Overworld market |
-| Project: Man Eater | the laboratory, 214 Hallam Row |
+| Project: Man Eater | the laboratory, 214 Hallam Row (solo) |
 | A Journey Into the Heartstream | the hotel's first sub-pool |
 | People of the Bark | the tree house |
-| The Endless Temple | the museum's galleries |
+| The Endless Temple | the museum's galleries (solo) |
 | The Lord of the Sea | B1, the pool level |
 | Dr. Tox: Rise, Fall, Finale, Altrulan | the street of jobs, east side |
 
