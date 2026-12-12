@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {GAMES, ARCADE, ROTATION, STAKE, game, isWager, placements, newMg, cleanMg, rollDay, settle, canPlay, stakes, capLeft, earnedToday, isCleared, arcadePage, hash, rngFrom, clampLevel} from "./minigames.js";
 
-const IDS = ["lockpick", "hack", "wires", "safe", "cards", "dice", "shell", "arcade_corridor", "arcade_sweep", "arcade_filing",
+const IDS = ["lockpick", "padlock", "vent_grille", "cell_door", "hack", "wires", "safe", "cards", "dice", "shell", "arcade_corridor", "arcade_sweep", "arcade_filing",
   "pg_swing", "pg_slide", "pg_seesaw", "pg_merry_go_round", "pg_monkey_bars", "pg_sandbox", "pg_spring_riders", "pg_climbing_frame",
   "freethrow", "rally", "lap", "stones", "ring", "doorframe", "hopscotch", "mirror"];
 const world = new URL("../world/", import.meta.url);
 const docs = fs.readdirSync(world).filter(f => f.endsWith(".json")).map(f => [f.slice(0, -5), JSON.parse(fs.readFileSync(new URL(f, world), "utf8"))]);
 const all = docs.flatMap(([id, doc]) => placements(id, doc).map(p => ({scene: id, ...p})));
 
-test("the catalog is the 26 games of the plan, each fully described", () => {
+test("the catalog is the 29 games of the plan, each fully described", () => {
   assert.deepEqual(GAMES.map(g => g.id), IDS);
-  assert.equal(new Set(GAMES.map(g => g.title)).size, 26);
+  assert.equal(new Set(GAMES.map(g => g.title)).size, 29);
   for (const g of GAMES) {
     assert.ok(/^[a-z][a-z0-9_]*$/.test(g.id) && g.title && g.what && g.verb && g.where, g.id);
     assert.ok(["skill", "puzzle", "lock", "hack", "wager"].includes(g.kind), g.id);
@@ -49,7 +49,10 @@ test("the placements are where the plan says", () => {
   assert.equal(of("playground").filter(p => p.game.startsWith("pg_")).length, 8);
   assert.deepEqual(of("sports").map(p => p.game).sort(), ["freethrow", "rally"]); assert.deepEqual(of("racetrack").map(p => p.game), ["lap"]);
   assert.equal(of("roof", "safe").length, 1); assert.ok(all.filter(p => p.game === "safe" && p.scene.startsWith("gbi_")).length >= 4);
-  assert.ok(all.filter(p => p.game === "lockpick" && p.scene.startsWith("gbi_")).length >= 4);
+  assert.equal(all.filter(p => p.game === "vent_grille" && p.scene.startsWith("gbi_")).length, 4, "the four vents of Going back in are vent grilles");
+  assert.deepEqual(all.filter(p => p.game === "lockpick").map(p => p.spot), ["key_room/Spot_puzzle_1"], "the plain lock pick keeps the key room");
+  assert.deepEqual(all.filter(p => p.game === "padlock").map(p => p.spot), ["meadow/Shed_padlock"]);
+  assert.deepEqual(all.filter(p => p.game === "cell_door").map(p => p.spot), ["control_room/DoorLeaf_cell"]);
   assert.ok(all.filter(p => p.game === "hack" && /^(checkpoint|labs|corridors|breaker_room)/.test(p.scene)).length >= 6, "the card readers");
   assert.ok(of("breaker_room", "wires").length === 3 && of("basement", "wires").length === 1);
   for (const p of all.filter(p => p.scene.startsWith("gbi_") && /Spot_puzzle/.test(p.spot))) assert.equal(p.game, "wires");
@@ -58,6 +61,24 @@ test("the placements are where the plan says", () => {
   const rotating = new Set(all.filter(p => /^(sub_pool|maze)_/.test(p.scene)).map(p => p.game));
   assert.ok(rotating.size >= 4, "the pools and mazes do not all get the same game: " + [...rotating]);
   for (const p of of("rdwe_finale")) assert.equal(p.flag, "cameras_off:rdwe_finale");
+});
+
+test("the lock placements outside the spots: the cell door is the scene file's own door, the shed's padlock an explicit coordinate on open ground beside its door", async () => {
+  const {MEADOW, meadowDoc} = await import("./forest.js");
+  const cd = all.find(p => p.game === "cell_door"), door = docs.find(([id]) => id === "control_room")[1].doors.find(d => d.puzzle === "cell");
+  assert.deepEqual(cd.at, [door.hinge[0] + 0.7, door.hinge[1], door.hinge[2]], "derived from the door, not typed in"); assert.equal(cd.level, 3); assert.equal(cd.reach, 1.5);
+  const cr = placements("control_room", docs.find(([id]) => id === "control_room")[1]), others = cr.filter(p => p.game !== "cell_door");
+  assert.equal(cr[0].game, "cell_door", "listed first, so it wins where it stands");
+  for (const o of others) assert.ok(Math.hypot(o.at[0] - cd.at[0], o.at[2] - cd.at[2]) > cd.reach, "the hack's own spot " + o.spot + " is not under the cell door's reach");
+  assert.equal(placements("control_room", {doors: [{name: "x", puzzle: "cell", hinge: [1, 2]}, {name: "y", hinge: [1, 2, 3]}, null]}).length, 0, "a malformed or other door is left out");
+  const pd = all.find(p => p.game === "padlock"), m = meadowDoc(), d = MEADOW.shed.door;
+  assert.equal(pd.scene, "meadow"); assert.equal(pd.at[1], 0);
+  assert.ok(Math.hypot(pd.at[0] - MEADOW.shed.at[0], pd.at[2] - MEADOW.shed.at[1]) < 6, "at the shed");
+  assert.ok(Math.hypot(pd.at[0] - d.at[0], pd.at[2] - d.at[1]) > d.reach + 0.2, "the shed door's own locked prompt still has its spot");
+  assert.ok(Math.hypot(pd.at[0] - d.at[0], pd.at[2] - d.at[1]) < 4, "but it is the shed's");
+  assert.equal(m.colliders.some(c => c.max[1] > 0.2 && pd.at[0] > c.min[0] - 0.3 && pd.at[0] < c.max[0] + 0.3 && pd.at[2] > c.min[2] - 0.3 && pd.at[2] < c.max[2] + 0.3), false, "nothing solid stands on it");
+  assert.equal(placements("meadow", {}).length, 1, "the meadow's file has no spots: the padlock does not depend on one");
+  assert.equal(pd.prompt, "Press F to pick the padlock");
 });
 
 test("a placement is complete and stable; a malformed spot is left out", () => {
@@ -73,7 +94,7 @@ test("a placement is complete and stable; a malformed spot is left out", () => {
   assert.deepEqual(placements("nowhere", {}), []); assert.deepEqual(placements("nowhere", null), []); assert.deepEqual(placements(7, doc), []);
   assert.deepEqual(placements("lobby", {spots: [null, 4, {kind: "dealer"}, {kind: "dealer", name: "x", position: [1, "2", 3]}, {kind: "dealer", name: "x", position: [1, 2]}, {kind: "nope", name: "x", position: [0, 0, 0]}]}), []);
   const dice = all.find(p => p.game === "dice"); assert.deepEqual(dice.at, [-19, 0, -15], "in front of the stall's counter, not on its keeper");
-  assert.equal(all.find(p => p.spot === "gbi_B1_3/Spot_vent_1").level, 5); assert.equal(all.find(p => p.spot === "gbi_L4_1/Spot_vent_1").level, 1);
+  assert.equal(all.find(p => p.spot === "gbi_B1_3/Spot_vent_1").game, "vent_grille"); assert.equal(all.find(p => p.spot === "gbi_B1_3/Spot_vent_1").level, 5); assert.equal(all.find(p => p.spot === "gbi_L4_1/Spot_vent_1").level, 1);
   assert.equal(all.find(p => p.spot === "checkpoint_3/Spot_reader_registrar_hall").level, 4);
 });
 
@@ -179,4 +200,18 @@ test("docs/MINIGAMES.md lists every game with its title, kind and cap", () => {
     else assert.ok(r[5].startsWith("$" + g.pay.min + " to $" + g.pay.max) && (!g.pay.first || r[5].endsWith("first clear $" + g.pay.first)), g.id + ": " + r[5]);
     assert.match(r[7], /^(\*\*built\*\*|not built)$/, g.id);
   }
+});
+
+test("a game marked world: true names its scene and has its in-world view and geometry on disk", async () => {
+  const {WORLD} = await import("./minigames.js"), {existsSync} = await import("node:fs"), here = new URL("./", import.meta.url);
+  assert.ok(WORLD.length >= 1 && WORLD.every(g => g.world === true));
+  for (const g of WORLD) {
+    assert.equal(typeof g.scene, "string", g.id + " names the scene it stands in");
+    assert.notEqual(g.kind, "wager", "a wager is not an in-world activity");
+    assert.ok(existsSync(new URL(`../mg/w_${g.id}.js`, here)), g.id + " has mg/w_" + g.id + ".js");
+    assert.ok(existsSync(new URL(`../mg/${g.id}.js`, here)), g.id + " keeps its overlay view");
+    assert.ok(existsSync(new URL(`mg_${g.id}.js`, here)));
+  }
+  assert.ok(WORLD.some(g => g.id === "pg_swing"), "the swing is the reference");
+  assert.deepEqual(GAMES.filter(g => !g.world).every(g => g.scene === undefined), true, "scene is only for in-world games");
 });
