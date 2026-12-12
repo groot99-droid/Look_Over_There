@@ -48,7 +48,7 @@ export class Floor {
   exited(p) { return !!(this.room.run && this.room.run.exits.some(e => e.id === p.id)); }
   // who the monsters can see and hear: living, not newly lifted (immune), still in the building, not inside a safe house; a shot counts as running noise for half a second
   targets() {
-    return this.players().filter(p => p.st && !this.exited(p) && !inSafe(this.safe, p.st)).map(p => ({p, f: this.flags(p)})).filter(({f}) => !f.dead && !f.imm).map(({p, f}) => {
+    return this.players().filter(p => p.st && !this.exited(p) && !inSafe(this.safe, p.st)).map(p => ({p, f: this.flags(p)})).filter(({f}) => !f.dead && !f.imm && !f.calm).map(({p, f}) => {
       const s = p.st, shot = (p.shotT || 0) > 0;
       return {id: p.id, x: s.x, y: s.y, z: s.z, crouch: !!s.crouch && !shot, moving: !!s.moving || shot, run: !!s.run || shot, carry: !!s.carry, cloak: f.cloak};
     });
@@ -85,6 +85,7 @@ export class Floor {
   kill(m, by = 0) {
     const i = this.monsters.indexOf(m); if (i < 0) return false;
     this.monsters.splice(i, 1); if (this.wave) this.wave = killed(this.wave);
+    const killer = by && this.room && this.room.players && this.room.players.get(by); if (killer && killer.ps && killer.ps.gbi) killer.ps.gbi.calm = false;          // a kill ends the killer's Green Leaf calm
     this.io.toFloor({t: "kill", scene: this.scene, id: m.wid, by, x: +m.pos.x.toFixed(2), z: +m.pos.z.toFixed(2), kills: this.wave ? this.wave.kills : 0, cleared: !!(this.wave && this.wave.cleared)});
     return true;
   }

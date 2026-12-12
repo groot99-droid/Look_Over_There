@@ -287,7 +287,7 @@ test("loot: the floor's state arrives with you; a pack is taken once and told to
   const srv = await createServer();
   const a = await join(srv, "R20", "Ann"), b = await join(srv, "R20", "Bob"), c = await join(srv, "R20", "Cy");
   a.send({t: "s", scene: "L2"}); b.send({t: "s", scene: "L2"}); c.send({t: "s", scene: "L1"});
-  const first = await a.next(kind("loot")); assert.equal(first.scene, "L2"); assert.deepEqual(first.st, {lockers: [], packs: [0, 0, 0], beacons: [0, 0]});
+  const first = await a.next(kind("loot")); assert.equal(first.scene, "L2"); assert.deepEqual(first.st, {lockers: [], packs: [0, 0, 0], beacons: [0, 0], meds: []});          // the Original's floors have no med kit
   a.send({t: "loot", k: "pack", i: 1, rounds: 3});
   const got = await b.next(m => m.t === "loot" && m.by === a.id); assert.deepEqual([got.st.packs[1], got.by, got.k], [a.id, a.id, "pack"]);
   b.send({t: "loot", k: "pack", i: 1, rounds: 0});

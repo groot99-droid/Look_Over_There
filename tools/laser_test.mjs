@@ -16,8 +16,10 @@ const settled = id => page.waitForFunction(i => window.__game.S.id === i && !win
 const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) window.__game.sim(0.05, i); }, n);
 const st = () => page.evaluate(() => { const g = window.__game, l = g.LASER.st, m = g.monsters[0]; return {owned: g.owned(), held: g.HELD.item, charge: +l.charge.toFixed(3), spares: l.spares, swapT: l.swapT, lock: +l.lock.toFixed(2), heat: +l.heat.toFixed(2), mons: g.monsters.length, hp: m ? +m.hp.toFixed(1) : null, state: m ? m.state : null, kills: g.GB.wave && g.GB.wave.kills, shotT: g.P.shotT, stash: g.GB.load && g.GB.load.stash, e: g.GB.kit.e}; });
 // stand somewhere with a clear line of `clear` m at eye and body height; monster 0 is d0 m ahead, standing still (speeds zero); the others far away.
-// `walk` m: the walker's body must also fit at every half metre of the way ahead (a low box the two rays pass over would stop a walk short)
-const stage = (d0, clear = d0 + 1, walk = 0) => page.evaluate(([d0, clear, walk]) => {
+// `walk` m: the walker's body must also fit at every half metre of the way ahead (a low box the two rays pass over would stop a walk short).
+// The line is clear of the hazards too: a hazard kills a monster that is not on its rounds (shared/hazards.js hazardKills), and the beam sets it chasing.
+// `side` [along, side]: a spot (metres ahead, metres to the right) that must be open floor clear of the hazards, with a clear view to the floor 8 m ahead, where the dot test points.
+const stage = (d0, clear = d0 + 1, walk = 0, side = null) => page.evaluate(([d0, clear, walk, side]) => {
   const g = window.__game, cells = g.mainRegion().map(g.cellXZ).filter(c => g.clearOfHazards(c));
   for (let t = 0; t < 40000; t++) {
     const [x, z] = cells[Math.floor(Math.random() * cells.length)], a = Math.random() * 6.28, fx = -Math.sin(a), fz = -Math.cos(a);
@@ -25,12 +27,16 @@ const stage = (d0, clear = d0 + 1, walk = 0) => page.evaluate(([d0, clear, walk]
     if (!g.rayClear(o, d, clear) || !g.rayClear([x, g.S.floor + 1.0, z], d, clear) || g.collide({x: x + fx * d0, y: g.S.floor + 0.02, z: z + fz * d0}) || g.collide({x, y: g.S.floor + 0.02, z})) continue;
     let blocked = false; for (let k = 0.5; k <= walk; k += 0.5) if (g.collide({x: x + fx * k, y: g.S.floor + 0.02, z: z + fz * k})) { blocked = true; break; }
     if (blocked) continue;
+    let safe = true; for (let k = 0; k <= clear && safe; k += 0.5) safe = g.clearOfHazards([x + fx * k, z + fz * k]);
+    if (!safe) continue;
+    if (side) { const sx = x + fx * side[0] + fz * side[1], sz = z + fz * side[0] - fx * side[1];
+      if (g.collide({x: sx, y: g.S.floor + 0.02, z: sz}) || !g.clearOfHazards([sx, sz]) || !g.segClear(sx, g.S.floor + 1.6, sz, x + fx * 8, g.S.floor + 0.3, z + fz * 8, 0.3)) continue; }
     g.P.p.set(x, g.S.floor + 0.02, z); g.P.v.set(0, 0, 0); g.P.yaw = a; g.P.pitch = 0; g.P.imm = 1e9;
     g.monsters.forEach((m, i) => { m.cfg = {...m.cfg, patrol: 0, alert: 0, chase: 0, sight: 0}; m.state = "patrol"; m.path = []; m.stunT = 0; m.hp = m.cfg.hp; if (i === 0) m.pos.set(x + fx * d0, m.fy, z + fz * d0); else m.pos.set(x + 900, m.fy, z + 900); });
     return true;
   }
   return false;
-}, [d0, clear, walk]);
+}, [d0, clear, walk, side]);
 // hold a button for n sim frames of 0.05 s in one go (the page's own frame loop would otherwise run in the gaps)
 const holdFor = (which, n) => page.evaluate(([which, n]) => { const g = window.__game; g.HELD[which] = true; for (let i = 0; i < n; i++) g.sim(0.05, i); g.HELD[which] = false; }, [which, n]);
 const fresh = () => page.evaluate(() => { const g = window.__game; g.LASER.st = {charge: 1, spares: 1, swapT: 0, heat: 0, lock: 0, target: null, onT: 0, offT: 0}; });
@@ -84,7 +90,7 @@ try {
   check("with the beam on you cover about 2.2 m in a second, against about 4 m without", slow > 1.6 && slow < 2.6 && quick > 3.2, JSON.stringify({slow, quick}));
 
   // the dot: a patrolling monster 5 m to the side of where you point goes to look; a chasing one does not
-  await stage(8, 12); await fresh();
+  await stage(8, 12, 0, [6, 3]); await fresh();
   await page.evaluate(() => { const g = window.__game, m = g.monsters[0], fx = -Math.sin(g.P.yaw), fz = -Math.cos(g.P.yaw); g.P.pitch = -0.2; m.pos.set(g.P.p.x + fx * 6 + fz * 3, m.fy, g.P.p.z + fz * 6 - fx * 3); m.state = "patrol"; });
   await holdFor("mouseAlt", 12); s = await st(); const dot = await page.evaluate(() => { const g = window.__game, m = g.monsters[0]; return {last: m.last, dotAt: g.LASER.dotAt, d: Math.hypot(m.pos.x - g.LASER.dotAt[0], m.pos.z - g.LASER.dotAt[2])}; });
   check("the dot sends a patrolling monster near it to look at it", s.state === "search" && dot.d < 12 && Math.abs(dot.last[0] - dot.dotAt[0]) < 0.01 && Math.abs(dot.last[1] - dot.dotAt[2]) < 0.01, JSON.stringify({s, dot}));
